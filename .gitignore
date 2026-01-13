@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# Django
+*.log
+db.sqlite3
+db.sqlite3-journal
+/media
+/staticfiles
+
+# Environment variables
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Google API Credentials (GÜVENLİK - ASLA GİT'E EKLEMEYİN!)
+credentials.json
+token.pickle
+token.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+

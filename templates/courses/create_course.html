@@ -1,0 +1,294 @@
+{% extends 'base.html' %}
+{% block title %}Ders Oluştur{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2 class="mb-0"><i class="bi bi-plus-circle"></i> Yeni Ders Oluştur</h2>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          
+          <div class="mb-4">
+            <label for="{{ form.name.id_for_label }}" class="form-label fw-bold">
+              <i class="bi bi-bookmark"></i> {{ form.name.label }}
+            </label>
+            {{ form.name }}
+            {% if form.name.errors %}
+              <div class="text-danger small mt-1">{{ form.name.errors }}</div>
+            {% endif %}
+          </div>
+          
+          <div class="row">
+            <div class="col-md-6 mb-4">
+              <label for="{{ form.course_date.id_for_label }}" class="form-label fw-bold">
+                <i class="bi bi-calendar"></i> {{ form.course_date.label }}
+              </label>
+              {{ form.course_date }}
+              {% if form.course_date.errors %}
+                <div class="text-danger small mt-1">{{ form.course_date.errors }}</div>
+              {% endif %}
+            </div>
+            
+            <div class="col-md-6 mb-4">
+              <label for="{{ form.schedule.id_for_label }}" class="form-label fw-bold">
+                <i class="bi bi-clock"></i> {{ form.schedule.label }}
+              </label>
+              {{ form.schedule }}
+              {% if form.schedule.errors %}
+                <div class="text-danger small mt-1">{{ form.schedule.errors }}</div>
+              {% endif %}
+            </div>
+          </div>
+          
+          <hr class="my-4">
+          
+          <h5 class="mb-4">
+            <i class="bi bi-shield-lock"></i> Sınıf Kısıtlamaları
+          </h5>
+          
+          <div class="row">
+            <div class="col-md-4 mb-4">
+              <label for="{{ form.allowed_faculty.id_for_label }}" class="form-label fw-bold">
+                <i class="bi bi-building"></i> {{ form.allowed_faculty.label }}
+              </label>
+              {{ form.allowed_faculty }}
+              {% if form.allowed_faculty.errors %}
+                <div class="text-danger small mt-1">{{ form.allowed_faculty.errors }}</div>
+              {% endif %}
+            </div>
+            
+            <div class="col-md-4 mb-4">
+              <label for="{{ form.allowed_department.id_for_label }}" class="form-label fw-bold">
+                <i class="bi bi-diagram-3"></i> {{ form.allowed_department.label }}
+              </label>
+              {{ form.allowed_department }}
+              {% if form.allowed_department.errors %}
+                <div class="text-danger small mt-1">{{ form.allowed_department.errors }}</div>
+              {% endif %}
+            </div>
+            
+            <div class="col-md-4 mb-4">
+              <label for="{{ form.allowed_grade.id_for_label }}" class="form-label fw-bold">
+                <i class="bi bi-people"></i> {{ form.allowed_grade.label }}
+              </label>
+              {{ form.allowed_grade }}
+              {% if form.allowed_grade.errors %}
+                <div class="text-danger small mt-1">{{ form.allowed_grade.errors }}</div>
+              {% endif %}
+            </div>
+          </div>
+          
+          <hr class="my-4">
+          
+          <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="mb-0">
+                <i class="bi bi-file-earmark-plus"></i> Ders Materyalleri (İsteğe Bağlı)
+              </h5>
+              <button type="button" class="btn btn-sm btn-outline-primary" id="addMaterialBtn">
+                <i class="bi bi-plus-circle"></i> Materyal Ekle
+              </button>
+            </div>
+            <div id="materialsContainer" class="mb-3">
+              <!-- Materyaller buraya eklenecek -->
+            </div>
+            <small class="text-muted">
+              <i class="bi bi-info-circle"></i> PDF veya video dosyaları ekleyebilirsiniz. Maksimum dosya boyutu: 250MB
+            </small>
+          </div>
+          
+          <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4 pt-4 border-top">
+            <a href="{% url 'teacher_panel' %}" class="btn btn-secondary">
+              <i class="bi bi-x-circle"></i> İptal
+            </a>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-check-circle"></i> Ders Oluştur
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.material-item {
+  background: #f8f9fa;
+  border: 2px dashed #dee2e6;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  position: relative;
+  transition: all 0.3s ease;
+}
+
+.material-item:hover {
+  border-color: var(--mtu-blue);
+  background: #f0f7ff;
+}
+
+.material-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.material-item-title {
+  font-weight: 600;
+  color: #333;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.remove-material-btn {
+  background: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.remove-material-btn:hover {
+  background: #c82333;
+  transform: scale(1.1);
+}
+
+.material-form-group {
+  margin-bottom: 0.75rem;
+}
+
+.material-form-group label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #495057;
+  margin-bottom: 0.25rem;
+}
+
+.material-form-group select,
+.material-form-group input,
+.material-form-group textarea {
+  border-radius: 6px;
+  border: 1px solid #ced4da;
+  transition: all 0.3s ease;
+}
+
+.material-form-group select:focus,
+.material-form-group input:focus,
+.material-form-group textarea:focus {
+  border-color: var(--mtu-blue);
+  box-shadow: 0 0 0 0.2rem rgba(14, 166, 198, 0.25);
+}
+</style>
+
+<script>
+let materialCount = 0;
+
+const departments = {
+    'ENG': [['Yazılım Mühendisliği', 'Yazılım Mühendisliği'], ['Bilgisayar Mühendisliği', 'Bilgisayar Mühendisliği'], ['Elektrik-Elektronik Mühendisliği', 'Elektrik-Elektronik Mühendisliği'], ['İnşaat Mühendisliği', 'İnşaat Mühendisliği'], ['Makine Mühendisliği', 'Makine Mühendisliği']],
+    'ECO': [['İşletme', 'İşletme'], ['İktisat', 'İktisat'], ['Siyaset Bilimi ve Kamu Yönetimi', 'Siyaset Bilimi ve Kamu Yönetimi'], ['Uluslararası Ticaret ve Lojistik', 'Uluslararası Ticaret ve Lojistik'], ['Yönetim Bilişim Sistemleri', 'Yönetim Bilişim Sistemleri']],
+    'HLT': [['Hemşirelik', 'Hemşirelik'], ['Fizyoterapi ve Rehabilitasyon', 'Fizyoterapi ve Rehabilitasyon'], ['Beslenme ve Diyetetik', 'Beslenme ve Diyetetik'], ['Sağlık Yönetimi', 'Sağlık Yönetimi']],
+    'MED': [['Tıp', 'Tıp']],
+    'DEN': [['Diş Hekimliği', 'Diş Hekimliği']],
+    'PHR': [['Eczacılık', 'Eczacılık']],
+    'ARC': [['Mimarlık', 'Mimarlık'], ['İç Mimarlık', 'İç Mimarlık']],
+    'AGR': [['Bitki Koruma', 'Bitki Koruma'], ['Bahçe Bitkileri', 'Bahçe Bitkileri'], ['Tarla Bitkileri', 'Tarla Bitkileri'], ['Tarım Ekonomisi', 'Tarım Ekonomisi']],
+    'SPO': [['Beden Eğitimi ve Spor Öğretmenliği', 'Beden Eğitimi ve Spor Öğretmenliği'], ['Antrenörlük Eğitimi', 'Antrenörlük Eğitimi'], ['Rekreasyon', 'Rekreasyon'], ['Spor Yöneticiliği', 'Spor Yöneticiliği']],
+    'OTH': [['Diğer', 'Diğer']]
+};
+
+// Fakülte seçimine göre bölüm listesini güncelle
+function updateDepartments() {
+    const facultySelect = document.getElementById('{{ form.allowed_faculty.id_for_label }}');
+    const departmentSelect = document.getElementById('{{ form.allowed_department.id_for_label }}');
+    
+    if (!facultySelect || !departmentSelect) return;
+    
+    const faculty = facultySelect.value;
+    
+    departmentSelect.innerHTML = '<option value="">---------</option>';
+    if (faculty && departments[faculty]) {
+        departments[faculty].forEach(function(dept) {
+            const option = document.createElement('option');
+            option.value = dept[0];
+            option.textContent = dept[1];
+            departmentSelect.appendChild(option);
+        });
+    }
+}
+
+// Sayfa yüklendiğinde fakülte seçiliyse bölümleri göster
+document.addEventListener('DOMContentLoaded', function() {
+    const facultySelect = document.getElementById('{{ form.allowed_faculty.id_for_label }}');
+    if (facultySelect) {
+        // İlk yüklemede bölümleri güncelle
+        updateDepartments();
+        
+        // Fakülte değiştiğinde bölümleri güncelle
+        facultySelect.addEventListener('change', updateDepartments);
+    }
+});
+
+// Materyal ekleme fonksiyonu
+document.getElementById('addMaterialBtn').addEventListener('click', function() {
+    materialCount++;
+    const container = document.getElementById('materialsContainer');
+    
+    const materialItem = document.createElement('div');
+    materialItem.className = 'material-item';
+    materialItem.id = `material-${materialCount}`;
+    
+    materialItem.innerHTML = `
+        <div class="material-item-header">
+            <span class="material-item-title">
+                <i class="bi bi-file-earmark"></i> Materyal ${materialCount}
+            </span>
+            <button type="button" class="remove-material-btn" onclick="removeMaterial(${materialCount})">
+                <i class="bi bi-x"></i>
+            </button>
+        </div>
+        <div class="material-form-group">
+            <label>Başlık *</label>
+            <input type="text" name="material_title_${materialCount}" class="form-control" required>
+        </div>
+        <div class="material-form-group">
+            <label>Materyal Türü *</label>
+            <select name="material_type_${materialCount}" class="form-select" required>
+                <option value="">Seçiniz...</option>
+                <option value="pdf">PDF</option>
+                <option value="video">Video</option>
+            </select>
+        </div>
+        <div class="material-form-group">
+            <label>Dosya *</label>
+            <input type="file" name="material_file_${materialCount}" class="form-control" accept="video/*,.pdf" required>
+        </div>
+        <div class="material-form-group">
+            <label>Açıklama</label>
+            <textarea name="material_description_${materialCount}" class="form-control" rows="2" placeholder="Materyal hakkında açıklama..."></textarea>
+        </div>
+    `;
+    
+    container.appendChild(materialItem);
+});
+
+// Materyal silme fonksiyonu
+function removeMaterial(id) {
+    const materialItem = document.getElementById(`material-${id}`);
+    if (materialItem) {
+        materialItem.remove();
+    }
+}
+</script>
+{% endblock %}

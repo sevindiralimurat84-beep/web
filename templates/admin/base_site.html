@@ -1,0 +1,167 @@
+{% extends "admin/base.html" %}
+{% load i18n static %}
+
+{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block branding %}
+<div class="mtu-brand">
+    <h1 id="site-name">
+        <a href="{% url 'admin:index' %}">Yönetim Paneli</a>
+    </h1>
+</div>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
+
+{% block body %}
+{% if 'login' not in request.path %}
+<div id="container">
+    {% if not is_popup %}
+    <!-- Header - Login sayfasında gösterilmez -->
+    {% block header %}
+      {% if 'login' not in request.path %}
+      <header id="header">
+        <div id="branding">
+        </div>
+        <form class="admin-header-search" method="get" action="{% url 'admin:index' %}">
+            <input type="text" name="q" placeholder="Ara..." value="{{ request.GET.q }}">
+            <button type="submit">Ara</button>
+        </form>
+        {% block usertools %}
+        {% if has_permission %}
+        <div id="user-tools">
+            {% block welcome-msg %}
+                {% translate 'Welcome,' %}
+                <strong>{% firstof user.get_short_name user.get_username %}</strong>.
+            {% endblock %}
+            {% block userlinks %}
+                {% if site_url %}
+                    <a href="{{ site_url }}">{% translate 'View site' %}</a> /
+                {% endif %}
+                {% if user.is_active and user.is_staff %}
+                    {% url 'django-admindocs-docroot' as docsroot %}
+                    {% if docsroot %}
+                        <a href="{{ docsroot }}">{% translate 'Documentation' %}</a> /
+                    {% endif %}
+                {% endif %}
+                {% if user.has_usable_password %}
+                <a href="{% url 'admin:password_change' %}">{% translate 'Change password' %}</a> /
+                {% endif %}
+                <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit">{% translate 'Log out' %}</button>
+                </form>
+                {% include "admin/color_theme_toggle.html" %}
+            {% endblock %}
+        </div>
+        {% endif %}
+        {% endblock %}
+      </header>
+      {% endif %}
+    {% endblock %}
+    <!-- END Header -->
+    {% block nav-breadcrumbs %}
+      {% if 'login' not in request.path %}
+      <nav aria-label="{% translate 'Breadcrumbs' %}">
+        {% block breadcrumbs %}
+          <div class="breadcrumbs">
+            <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+            {% if title %} &rsaquo; {{ title }}{% endif %}
+          </div>
+        {% endblock %}
+      </nav>
+      {% endif %}
+    {% endblock %}
+    {% endif %}
+    
+    {% if 'login' not in request.path %}
+    <div class="admin-wrapper">
+        <div class="admin-sidebar">
+            <div class="sidebar-search">
+                <input type="text" placeholder="Süzmek için yazmaya başlayın..." id="sidebar-search-input">
+            </div>
+            <div class="admin-sidebar-content">
+                <div class="sidebar-module">
+                    <div class="sidebar-module-header">DERSLER</div>
+                    <ul>
+                        {% url 'admin:courses_notification_changelist' as notifications_url %}
+                        {% if notifications_url %}
+                        <li class="{% if 'courses/notification' in request.path %}active{% endif %}">
+                            <a href="{{ notifications_url }}">Bildirimler</a>
+                            <a href="{% url 'admin:courses_notification_add' %}" class="add-btn">+ Ekle</a>
+                        </li>
+                        {% endif %}
+                        {% url 'admin:courses_coursematerial_changelist' as materials_url %}
+                        {% if materials_url %}
+                        <li class="{% if 'courses/coursematerial' in request.path %}active{% endif %}">
+                            <a href="{{ materials_url }}">Ders Materyalleri</a>
+                            <a href="{% url 'admin:courses_coursematerial_add' %}" class="add-btn">+ Ekle</a>
+                        </li>
+                        {% endif %}
+                        {% url 'admin:courses_course_changelist' as courses_url %}
+                        {% if courses_url %}
+                        <li class="{% if 'courses/course' in request.path %}active{% endif %}">
+                            <a href="{{ courses_url }}">Dersler</a>
+                            <a href="{% url 'admin:courses_course_add' %}" class="add-btn">+ Ekle</a>
+                        </li>
+                        {% endif %}
+                        {% url 'admin:courses_enrollment_changelist' as enrollments_url %}
+                        {% if enrollments_url %}
+                        <li class="{% if 'courses/enrollment' in request.path %}active{% endif %}">
+                            <a href="{{ enrollments_url }}">Kayıtlar</a>
+                            <a href="{% url 'admin:courses_enrollment_add' %}" class="add-btn">+ Ekle</a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+                
+                <div class="sidebar-module">
+                    <div class="sidebar-module-header">HESAPLAR</div>
+                    <ul>
+                        {% url 'admin:accounts_user_changelist' as users_url %}
+                        {% if users_url %}
+                        <li class="{% if 'accounts/user' in request.path %}active{% endif %}">
+                            <a href="{{ users_url }}">Kullanıcılar</a>
+                            <a href="{% url 'admin:accounts_user_add' %}" class="add-btn">+ Ekle</a>
+                        </li>
+                        {% endif %}
+                        {% url 'admin:accounts_studentprofile_changelist' as profiles_url %}
+                        {% if profiles_url %}
+                        <li class="{% if 'accounts/studentprofile' in request.path %}active{% endif %}">
+                            <a href="{{ profiles_url }}">Öğrenci Profilleri</a>
+                            <a href="{% url 'admin:accounts_studentprofile_add' %}" class="add-btn">+ Ekle</a>
+                        </li>
+                        {% endif %}
+                        {% url 'admin:accounts_passwordresetcode_changelist' as resetcodes_url %}
+                        {% if resetcodes_url %}
+                        <li class="{% if 'accounts/passwordresetcode' in request.path %}active{% endif %}">
+                            <a href="{{ resetcodes_url }}">Şifre Sıfırlama Kodları</a>
+                            <a href="{% url 'admin:accounts_passwordresetcode_add' %}" class="add-btn">+ Ekle</a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div id="content">
+            {% if messages %}
+                <ul class="messagelist">
+                    {% for message in messages %}
+                        <li class="{{ message.tags }}">{{ message|capfirst }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+{% block content %}{% endblock %}
+{% endblock %}
+

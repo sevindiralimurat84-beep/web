@@ -1,0 +1,537 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Profilim{% endblock %}
+{% block extra_css %}
+<style>
+  .profile-header {
+    background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%);
+    padding: 3rem 2rem 2rem;
+    border-radius: 16px 16px 0 0;
+    color: white;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .profile-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+    animation: pulse 3s ease-in-out infinite;
+  }
+  
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.5; }
+    50% { transform: scale(1.1); opacity: 0.8; }
+  }
+  
+  .profile-avatar {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: white;
+    padding: 4px;
+    margin: 0 auto 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    position: relative;
+    z-index: 1;
+    transition: transform 0.3s ease;
+  }
+  
+  .profile-avatar:hover {
+    transform: scale(1.05);
+  }
+  
+  .profile-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  
+  .profile-avatar-icon {
+    font-size: 4rem;
+    color: var(--mtu-blue);
+  }
+  
+  .profile-header h2 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin: 0.5rem 0;
+    position: relative;
+    z-index: 1;
+  }
+  
+  .profile-header p {
+    font-size: 1rem;
+    opacity: 0.9;
+    margin: 0;
+    position: relative;
+    z-index: 1;
+  }
+  
+  .profile-card {
+    background: white;
+    border-radius: 0 0 16px 16px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.12);
+    overflow: hidden;
+  }
+  
+  .profile-info-section {
+    padding: 2rem;
+    background: #f8f9fa;
+    border-bottom: 1px solid #e9ecef;
+  }
+  
+  .info-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #e9ecef;
+  }
+  
+  .info-item:last-child {
+    border-bottom: none;
+  }
+  
+  .info-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+  
+  .info-content {
+    flex: 1;
+  }
+  
+  .info-label {
+    font-size: 0.85rem;
+    color: #6c757d;
+    margin-bottom: 0.25rem;
+  }
+  
+  .info-value {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #212529;
+  }
+  
+  .profile-form-section {
+    padding: 2.5rem;
+  }
+  
+  .form-group-modern {
+    margin-bottom: 1.75rem;
+  }
+  
+  .form-label-modern {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 0.75rem;
+    display: block;
+    font-size: 0.95rem;
+  }
+  
+  .form-label-modern .required {
+    color: #dc3545;
+    margin-left: 0.25rem;
+  }
+  
+  .form-control-modern,
+  .form-select-modern {
+    width: 100%;
+    padding: 0.875rem 1rem;
+    font-size: 1rem;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    transition: all 0.3s ease;
+    background: white;
+  }
+  
+  .form-control-modern:focus,
+  .form-select-modern:focus {
+    border-color: var(--mtu-blue);
+    box-shadow: 0 0 0 0.2rem rgba(14, 166, 198, 0.15);
+    outline: none;
+  }
+  
+  .form-control-modern:hover,
+  .form-select-modern:hover {
+    border-color: #ced4da;
+  }
+  
+  .form-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: 2px solid #f0f0f0;
+  }
+  
+  .btn-profile {
+    padding: 0.75rem 2rem;
+    font-weight: 600;
+    border-radius: 10px;
+    transition: all 0.3s ease;
+    border: none;
+    font-size: 1rem;
+  }
+  
+  .btn-profile-cancel {
+    background: #6c757d;
+    color: white;
+    box-shadow: 0 4px 15px rgba(108, 117, 125, 0.3);
+  }
+  
+  .btn-profile-cancel:hover {
+    background: #5a6268;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(108, 117, 125, 0.4);
+    color: white;
+  }
+  
+  .btn-profile-save {
+    background: var(--mtu-blue);
+    color: white;
+    box-shadow: 0 4px 15px rgba(14, 166, 198, 0.3);
+  }
+  
+  .btn-profile-save:hover {
+    background: #0d8fa8;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(14, 166, 198, 0.4);
+    color: white;
+  }
+  
+  .error-list {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0 0;
+  }
+  
+  .error-list li {
+    color: #dc3545;
+    font-size: 0.875rem;
+    padding: 0.25rem 0;
+  }
+  
+  .role-badge {
+    display: inline-block;
+    padding: 0.4rem 1rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-top: 0.5rem;
+  }
+  
+  .role-badge.teacher {
+    background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%);
+    color: white;
+  }
+  
+  .role-badge.student {
+    background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%);
+    color: white;
+  }
+  
+  @media (max-width: 768px) {
+    .profile-header {
+      padding: 2rem 1.5rem 1.5rem;
+    }
+    
+    .profile-avatar {
+      width: 100px;
+      height: 100px;
+    }
+    
+    .profile-avatar-icon {
+      font-size: 3rem;
+    }
+    
+    .profile-header h2 {
+      font-size: 1.5rem;
+    }
+    
+    .profile-form-section {
+      padding: 1.5rem;
+    }
+    
+    .form-actions {
+      flex-direction: column;
+    }
+    
+    .btn-profile {
+      width: 100%;
+    }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10 col-xl-8">
+    <div class="profile-card">
+      <div class="profile-header">
+        <div class="profile-avatar">
+          {% if request.user.profile %}
+            <img src="{% static 'img/mtu-logo.png' %}" alt="Avatar">
+          {% else %}
+            <i class="bi bi-person-circle profile-avatar-icon"></i>
+          {% endif %}
+        </div>
+        <h2><i class="bi bi-person"></i> Profilim</h2>
+        <p>{{ request.user.get_full_name }}</p>
+        <span class="role-badge {% if request.user.role == 'teacher' %}teacher{% else %}student{% endif %}">
+          <i class="bi bi-{% if request.user.role == 'teacher' %}mortarboard{% else %}book{% endif %}"></i>
+          {{ request.user.get_role_display }}
+        </span>
+      </div>
+      
+      <div class="profile-info-section">
+        <div class="info-item">
+          <div class="info-icon">
+            <i class="bi bi-envelope"></i>
+          </div>
+          <div class="info-content">
+            <div class="info-label">E-posta</div>
+            <div class="info-value">{{ request.user.email }}</div>
+          </div>
+        </div>
+        
+        <div class="info-item">
+          <div class="info-icon">
+            <i class="bi bi-person"></i>
+          </div>
+          <div class="info-content">
+            <div class="info-label">Ad Soyad</div>
+            <div class="info-value">{{ request.user.get_full_name }}</div>
+          </div>
+        </div>
+        
+        {% if request.user.role != 'teacher' and request.user.profile %}
+          {% if request.user.profile.faculty %}
+          <div class="info-item">
+            <div class="info-icon">
+              <i class="bi bi-building"></i>
+            </div>
+            <div class="info-content">
+              <div class="info-label">Fakülte</div>
+              <div class="info-value">{{ request.user.profile.get_faculty_display }}</div>
+            </div>
+          </div>
+          {% endif %}
+          
+          {% if request.user.profile.department %}
+          <div class="info-item">
+            <div class="info-icon">
+              <i class="bi bi-diagram-3"></i>
+            </div>
+            <div class="info-content">
+              <div class="info-label">Bölüm</div>
+              <div class="info-value">{{ request.user.profile.department }}</div>
+            </div>
+          </div>
+          {% endif %}
+          
+          {% if request.user.profile.grade %}
+          <div class="info-item">
+            <div class="info-icon">
+              <i class="bi bi-people"></i>
+            </div>
+            <div class="info-content">
+              <div class="info-label">Sınıf</div>
+              <div class="info-value">{{ request.user.profile.grade }}. Sınıf</div>
+            </div>
+          </div>
+          {% endif %}
+          
+          {% if request.user.role == 'guest_student' and request.user.profile.university %}
+          <div class="info-item">
+            <div class="info-icon">
+              <i class="bi bi-building-check"></i>
+            </div>
+            <div class="info-content">
+              <div class="info-label">Geldiği Üniversite</div>
+              <div class="info-value">{{ request.user.profile.university }}</div>
+            </div>
+          </div>
+          {% endif %}
+        {% endif %}
+      </div>
+      
+      <div class="profile-form-section">
+        <h4 class="mb-4" style="color: var(--mtu-dark);">
+          <i class="bi bi-pencil-square"></i> Profil Bilgilerini Güncelle
+        </h4>
+        
+        {% if request.user.role == 'teacher' %}
+          <div class="alert alert-info" role="alert">
+            <i class="bi bi-info-circle"></i> Profil bilgileriniz kaydedilmiştir ve güncellenemez.
+          </div>
+        {% elif request.user.profile and request.user.profile.is_completed %}
+          <div class="alert alert-info" role="alert">
+            <i class="bi bi-info-circle"></i> Profil bilgileriniz tamamlanmıştır. Güncelleme yapılamaz.
+          </div>
+        {% endif %}
+        
+        <form method="post" id="profileForm">
+          {% csrf_token %}
+          
+          {% for field in form %}
+            {% if not field.field.widget|stringformat:"s"|slice:":6" == "Hidden" %}
+            <div class="form-group-modern">
+              <label for="{{ field.id_for_label }}" class="form-label-modern">
+                <i class="bi bi-{% if field.name == 'faculty' %}building{% elif field.name == 'department' %}diagram-3{% elif field.name == 'grade' %}people{% elif field.name == 'university' %}building-check{% elif field.name == 'email' %}envelope{% elif field.name == 'first_name' or field.name == 'last_name' %}person{% endif %}"></i>
+                {{ field.label }}
+                {% if field.field.required %}<span class="required">*</span>{% endif %}
+              </label>
+              
+              {% if field.field.widget.input_type == 'select' or field.field.widget|stringformat:"s" == "Select" %}
+                <select name="{{ field.name }}" id="{{ field.id_for_label }}" class="form-select-modern" {% if field.field.required %}required{% endif %} {% if request.user.profile and request.user.profile.is_completed or request.user.role == 'teacher' %}disabled{% endif %}>
+                  {% for choice in field.field.choices %}
+                    <option value="{{ choice.0 }}" {% if field.value == choice.0 or field.value|stringformat:"s" == choice.0|stringformat:"s" %}selected{% endif %}>{{ choice.1 }}</option>
+                  {% endfor %}
+                </select>
+              {% else %}
+                <input 
+                  type="{{ field.field.widget.input_type|default:'text' }}" 
+                  name="{{ field.name }}" 
+                  id="{{ field.id_for_label }}" 
+                  class="form-control-modern"
+                  value="{{ field.value|default:'' }}"
+                  {% if field.field.required %}required{% endif %}
+                  {% if request.user.profile and request.user.profile.is_completed or request.user.role == 'teacher' %}readonly style="background-color: #f8f9fa; cursor: not-allowed;"{% endif %}
+                  {% if field.field.widget.attrs.placeholder %}placeholder="{{ field.field.widget.attrs.placeholder }}"{% endif %}
+                >
+              {% endif %}
+              
+              {% if field.errors %}
+                <ul class="error-list">
+                  {% for error in field.errors %}
+                    <li><i class="bi bi-exclamation-circle"></i> {{ error }}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+              
+              {% if field.help_text %}
+                <small class="text-muted">{{ field.help_text }}</small>
+              {% endif %}
+            </div>
+            {% endif %}
+          {% endfor %}
+          
+          <div class="form-actions">
+            <a href="{% if request.user.role == 'teacher' %}{% url 'teacher_panel' %}{% else %}{% url 'my_courses' %}{% endif %}" class="btn btn-profile btn-profile-cancel">
+              <i class="bi bi-x-circle"></i> {% if request.user.profile and request.user.profile.is_completed or request.user.role == 'teacher' %}Geri Dön{% else %}İptal{% endif %}
+            </a>
+            {% if request.user.role == 'teacher' %}
+            <div class="alert alert-info" style="margin: 0; padding: 0.75rem 1rem; background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; border-radius: 8px;">
+              <i class="bi bi-info-circle"></i> Profil bilgileriniz kaydedilmiştir ve güncellenemez.
+            </div>
+            {% elif not request.user.profile or not request.user.profile.is_completed %}
+            <button type="submit" class="btn btn-profile btn-profile-save">
+              <i class="bi bi-check-circle"></i> Kaydet
+            </button>
+            {% else %}
+            <div class="alert alert-info" style="margin: 0; padding: 0.75rem 1rem; background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; border-radius: 8px;">
+              <i class="bi bi-info-circle"></i> Profil bilgileriniz kaydedilmiştir ve güncellenemez.
+            </div>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Fakülte seçimine göre bölüm listesini güncelle
+document.addEventListener('DOMContentLoaded', function() {
+  const facultySelect = document.querySelector('select[name="faculty"]');
+  const departmentSelect = document.querySelector('select[name="department"]');
+  
+  if (facultySelect && departmentSelect) {
+    const departments = {
+      'ENG': [
+        ['Yazılım Mühendisliği', 'Yazılım Mühendisliği'],
+        ['Bilgisayar Mühendisliği', 'Bilgisayar Mühendisliği'],
+        ['Elektrik-Elektronik Mühendisliği', 'Elektrik-Elektronik Mühendisliği'],
+        ['İnşaat Mühendisliği', 'İnşaat Mühendisliği'],
+        ['Makine Mühendisliği', 'Makine Mühendisliği']
+      ],
+      'ECO': [
+        ['İşletme', 'İşletme'],
+        ['İktisat', 'İktisat'],
+        ['Siyaset Bilimi ve Kamu Yönetimi', 'Siyaset Bilimi ve Kamu Yönetimi'],
+        ['Uluslararası Ticaret ve Lojistik', 'Uluslararası Ticaret ve Lojistik'],
+        ['Yönetim Bilişim Sistemleri', 'Yönetim Bilişim Sistemleri']
+      ],
+      'HLT': [
+        ['Hemşirelik', 'Hemşirelik'],
+        ['Fizyoterapi ve Rehabilitasyon', 'Fizyoterapi ve Rehabilitasyon'],
+        ['Beslenme ve Diyetetik', 'Beslenme ve Diyetetik'],
+        ['Sağlık Yönetimi', 'Sağlık Yönetimi']
+      ],
+      'MED': [['Tıp', 'Tıp']],
+      'DEN': [['Diş Hekimliği', 'Diş Hekimliği']],
+      'PHR': [['Eczacılık', 'Eczacılık']],
+      'ARC': [
+        ['Mimarlık', 'Mimarlık'],
+        ['İç Mimarlık', 'İç Mimarlık']
+      ],
+      'AGR': [
+        ['Bitki Koruma', 'Bitki Koruma'],
+        ['Bahçe Bitkileri', 'Bahçe Bitkileri'],
+        ['Tarla Bitkileri', 'Tarla Bitkileri'],
+        ['Tarım Ekonomisi', 'Tarım Ekonomisi']
+      ],
+      'SPO': [
+        ['Beden Eğitimi ve Spor Öğretmenliği', 'Beden Eğitimi ve Spor Öğretmenliği'],
+        ['Antrenörlük Eğitimi', 'Antrenörlük Eğitimi'],
+        ['Rekreasyon', 'Rekreasyon'],
+        ['Spor Yöneticiliği', 'Spor Yöneticiliği']
+      ],
+      'OTH': [['Diğer', 'Diğer']]
+    };
+    
+    facultySelect.addEventListener('change', function() {
+      const faculty = this.value;
+      departmentSelect.innerHTML = '<option value="">---</option>';
+      
+      if (faculty && departments[faculty]) {
+        departments[faculty].forEach(function(dept) {
+          const option = document.createElement('option');
+          option.value = dept[0];
+          option.textContent = dept[1];
+          departmentSelect.appendChild(option);
+        });
+      }
+    });
+    
+    // Sayfa yüklendiğinde mevcut fakülteye göre bölümleri yükle
+    if (facultySelect.value) {
+      facultySelect.dispatchEvent(new Event('change'));
+      // Mevcut bölüm değerini seç
+      if (departmentSelect.dataset.currentValue) {
+        departmentSelect.value = departmentSelect.dataset.currentValue;
+      }
+    }
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% load i18n %}
+<h2>
+  <i class="bi bi-info-circle"></i> Özet
+</h2>
+<ul>
+  {% for model_name, object_count in model_count %}
+    <li>
+      <strong>{{ model_name }}:</strong> 
+      <span>{{ object_count }}</span>
+    </li>
+  {% endfor %}
+</ul>

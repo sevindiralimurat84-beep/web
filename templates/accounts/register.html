@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Üye Ol{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-5">
+    <div class="card">
+      <div class="card-body p-4">
+        <div class="text-center mb-4">
+          <img src="{% static 'img/mtu-logo.png' %}" alt="MTÜ" width="80" height="80" class="rounded-circle bg-white p-2 shadow-sm">
+        </div>
+        <h3 class="text-center mb-2" style="color: var(--mtu-dark)">Üye Ol</h3>
+        <p class="text-center text-muted mb-4">Zaten hesabın var mı? <a href="/hesap/giris/">Giriş yap</a></p>
+        
+        <form method="post">
+          {% csrf_token %}
+          
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+          
+          <div class="mb-3">
+            <label for="{{ form.email.id_for_label }}" class="form-label">{{ form.email.label }}</label>
+            <input 
+              type="email" 
+              name="{{ form.email.name }}" 
+              id="{{ form.email.id_for_label }}" 
+              class="form-control" 
+              placeholder="E-mail adresinizi giriniz"
+              required
+              value="{{ form.email.value|default:register_email|default:'' }}"
+              {% if code_sent or register_email %}readonly style="background: #f8f9fa;"{% endif %}
+            >
+            {% if form.email.errors %}
+              <div class="text-danger small">{{ form.email.errors }}</div>
+            {% endif %}
+          </div>
+          
+          <div class="mb-3">
+            <label for="{{ form.first_name.id_for_label }}" class="form-label">{{ form.first_name.label }}</label>
+            <input 
+              type="text" 
+              name="{{ form.first_name.name }}" 
+              id="{{ form.first_name.id_for_label }}" 
+              class="form-control" 
+              placeholder="Adınızı giriniz"
+              required
+              value="{{ form.first_name.value|default:register_first_name|default:'' }}"
+              {% if code_sent or register_email %}readonly style="background: #f8f9fa;"{% endif %}
+            >
+            {% if form.first_name.errors %}
+              <div class="text-danger small">{{ form.first_name.errors }}</div>
+            {% endif %}
+          </div>
+          
+          <div class="mb-3">
+            <label for="{{ form.last_name.id_for_label }}" class="form-label">{{ form.last_name.label }}</label>
+            <input 
+              type="text" 
+              name="{{ form.last_name.name }}" 
+              id="{{ form.last_name.id_for_label }}" 
+              class="form-control" 
+              placeholder="Soyadınızı giriniz"
+              required
+              value="{{ form.last_name.value|default:register_last_name|default:'' }}"
+              {% if code_sent or register_email %}readonly style="background: #f8f9fa;"{% endif %}
+            >
+            {% if form.last_name.errors %}
+              <div class="text-danger small">{{ form.last_name.errors }}</div>
+            {% endif %}
+          </div>
+          
+          <div class="mb-3">
+            <label for="{{ form.role.id_for_label }}" class="form-label">{{ form.role.label }}</label>
+            <select 
+              name="{{ form.role.name }}" 
+              id="{{ form.role.id_for_label }}" 
+              class="form-control"
+              required
+              {% if code_sent or register_email %}disabled style="background: #f8f9fa;"{% endif %}
+            >
+              {% for value, label in form.role.field.choices %}
+                <option value="{{ value }}" {% if form.role.value|default:register_role == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            {% if code_sent or register_email %}
+              <input type="hidden" name="{{ form.role.name }}" value="{{ form.role.value|default:register_role }}">
+            {% endif %}
+            {% if form.role.errors %}
+              <div class="text-danger small">{{ form.role.errors }}</div>
+            {% endif %}
+          </div>
+          
+          {% if code_sent or register_email %}
+          <div class="mb-3">
+            <label for="id_code" class="form-label">Doğrulama Kodu</label>
+            <input 
+              type="text" 
+              name="code" 
+              id="id_code" 
+              class="form-control" 
+              placeholder="6 haneli doğrulama kodunu giriniz"
+              maxlength="6"
+              pattern="[0-9]{6}"
+              required
+              autofocus
+            >
+            {% if form.code.errors %}
+              <div class="text-danger small">{{ form.code.errors }}</div>
+            {% endif %}
+            <div class="mt-2" style="font-size: 0.85rem; color: #6c757d;">
+              Doğrulama kodu e-posta adresinize gönderildi. Lütfen e-postanızı kontrol edin.
+            </div>
+            <input type="hidden" name="email" value="{{ register_email|default:form.email.value }}">
+            <input type="hidden" name="first_name" value="{{ register_first_name|default:form.first_name.value }}">
+            <input type="hidden" name="last_name" value="{{ register_last_name|default:form.last_name.value }}">
+            <input type="hidden" name="role" value="{{ register_role|default:form.role.value }}">
+          </div>
+          {% else %}
+            <input type="hidden" name="code" value="">
+          {% endif %}
+          
+          <div class="d-grid mt-4">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-person-plus"></i> {% if code_sent or register_email %}Kaydı Tamamla{% else %}Kod Gönder{% endif %}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const codeInput = document.getElementById('id_code');
+  if (codeInput) {
+    codeInput.addEventListener('input', function(e) {
+      e.target.value = e.target.value.replace(/[^0-9]/g, '');
+      if (e.target.value.length > 6) {
+        e.target.value = e.target.value.substring(0, 6);
+      }
+    });
+    
+    codeInput.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter' && codeInput.value.length === 6) {
+        document.querySelector('form').submit();
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

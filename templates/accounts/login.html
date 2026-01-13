@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+{% load i18n static %}
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% if form.errors %}{% translate "Error:" %} {% endif %}Giriş - Online Eğitim Platformu</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    {{ form.media }}
+    <style>
+  :root {
+    --mtu-navy: #0c2d5a;
+    --mtu-blue: #0ea6c6;
+    --mtu-gradient: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%);
+  }
+
+  body {
+    background: #f5f5f5;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  #container {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #header {
+    background: var(--mtu-gradient);
+    padding: 2rem 0;
+    text-align: center;
+    color: white;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  }
+
+  .admin-login-logo {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: white;
+    padding: 6px;
+    margin: 0 auto 1.25rem;
+    display: block;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+
+  .admin-login-header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0 0 0.5rem 0;
+    letter-spacing: 0.5px;
+    line-height: 1.3;
+  }
+
+  .admin-login-header p {
+    font-size: 0.95rem;
+    margin: 0;
+    opacity: 0.9;
+  }
+
+  #content {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    background: #f5f5f5;
+  }
+
+  #content-main {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.12);
+    padding: 2.5rem;
+    max-width: 450px;
+    width: 100%;
+  }
+
+  .form-row {
+    margin-bottom: 1.5rem;
+  }
+
+  .form-row label {
+    display: block;
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  .form-group-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .form-group-icon i {
+    position: absolute;
+    left: 1rem;
+    color: #6c757d;
+    font-size: 1.1rem;
+    z-index: 2;
+  }
+
+  .form-group-icon input,
+  .form-group-icon input[type="text"],
+  .form-group-icon input[type="email"],
+  .form-group-icon input[type="password"] {
+    width: 100%;
+    padding: 0.75rem 1rem 0.75rem 3rem;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    transition: all 0.3s ease;
+    background: white;
+    box-sizing: border-box;
+    line-height: 1.5;
+  }
+
+  .form-group-icon input:focus {
+    outline: none;
+    border-color: var(--mtu-blue);
+    box-shadow: 0 0 0 0.2rem rgba(14, 166, 198, 0.25);
+  }
+
+  .password-field-wrapper {
+    position: relative;
+  }
+
+  .password-field-wrapper input {
+    padding-right: 3rem;
+  }
+
+  /* Tarayıcının otomatik göz ikonunu gizle - Tüm tarayıcılar için */
+  .password-field-wrapper input[type="password"]::-ms-reveal {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    visibility: hidden !important;
+    position: absolute !important;
+    left: -9999px !important;
+  }
+
+  .password-field-wrapper input[type="password"]::-ms-clear {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+
+  /* Chrome ve Edge için göz ikonunu tamamen gizle */
+  .password-field-wrapper input[type="password"] {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background-image: none !important;
+  }
+
+  /* Chrome'un göz ikonunu gizle */
+  .password-field-wrapper input[type="password"]::-webkit-credentials-auto-fill-button,
+  .password-field-wrapper input[type="password"]::-webkit-inner-spin-button,
+  .password-field-wrapper input[type="password"]::-webkit-outer-spin-button {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    opacity: 0 !important;
+    position: absolute !important;
+    left: -9999px !important;
+    margin: 0 !important;
+    -webkit-appearance: none !important;
+  }
+
+  /* Tüm pseudo-elementleri gizle */
+  .password-field-wrapper input[type="password"]::before,
+  .password-field-wrapper input[type="password"]::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  /* Input içindeki tüm butonları gizle */
+  .password-field-wrapper input[type="password"]::-webkit-contacts-auto-fill-button,
+  .password-field-wrapper input[type="password"]::-webkit-credentials-auto-fill-button {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    position: absolute !important;
+    left: -9999px !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+
+  .password-toggle-overlay {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 3.5rem;
+    background: white;
+    z-index: 2;
+    pointer-events: none;
+    border-radius: 0 8px 8px 0;
+    border: 2px solid #e0e0e0;
+    border-left: none;
+  }
+
+  .form-group-icon input:focus + .password-toggle-overlay {
+    border-color: var(--mtu-blue);
+    border-left: none;
+  }
+
+  .password-toggle {
+    position: absolute;
+    right: 0.875rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: #6c757d;
+    cursor: pointer;
+    padding: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+    margin: 0;
+    line-height: 0;
+  }
+
+  .password-toggle:hover {
+    color: var(--mtu-blue);
+    background: rgba(14, 166, 198, 0.1);
+  }
+
+  .password-toggle i {
+    font-size: 1.1rem;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  .remember-me {
+    display: flex;
+    align-items: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .remember-me input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-right: 0.5rem;
+    cursor: pointer;
+  }
+
+  .remember-me label {
+    font-weight: 500;
+    color: #495057;
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .submit-row {
+    margin: 0;
+    padding: 0;
+  }
+
+  .submit-row input[type="submit"] {
+    width: 100%;
+    background: var(--mtu-gradient);
+    color: white;
+    border: none;
+    padding: 0.875rem 1.5rem;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(12, 45, 90, 0.3);
+  }
+
+  .submit-row input[type="submit"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(12, 45, 90, 0.4);
+  }
+
+  .login-links {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 1.5rem;
+    font-size: 0.9rem;
+  }
+
+  .login-links a {
+    color: var(--mtu-blue);
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.3s ease;
+  }
+
+  .login-links a:hover {
+    color: var(--mtu-navy);
+    text-decoration: underline;
+  }
+
+  .errornote {
+    background: #dc3545;
+    color: white;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    font-size: 0.9rem;
+  }
+
+  #footer {
+    background: var(--mtu-gradient);
+    padding: 1.5rem 2rem;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .footer-logo {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: white;
+    padding: 4px;
+    margin-right: 1rem;
+  }
+
+  .footer-text {
+    font-size: 0.85rem;
+    opacity: 0.9;
+  }
+
+  @media (max-width: 768px) {
+    #footer {
+      flex-direction: column;
+      text-align: center;
+    }
+    
+    .footer-logo {
+      margin: 0 0 0.5rem 0;
+    }
+  }
+    </style>
+</head>
+<body>
+<div id="container">
+  <div id="header">
+    <div class="admin-login-header">
+      <img src="{% static 'img/mtu-logo.png' %}" alt="MTÜ" class="admin-login-logo">
+      <h1>MALATYA TURGUT ÖZAL<br>ÜNİVERSİTESİ</h1>
+      <p>Online Eğitim Platformu</p>
+    </div>
+  </div>
+
+  <div id="content">
+    <div id="content-main">
+      {% if form.errors and not form.non_field_errors %}
+      <p class="errornote">
+        {% blocktranslate count counter=form.errors.items|length %}Lütfen aşağıdaki hatayı düzeltin.{% plural %}Lütfen aşağıdaki hataları düzeltin.{% endblocktranslate %}
+      </p>
+      {% endif %}
+
+      {% if form.non_field_errors %}
+      {% for error in form.non_field_errors %}
+      <p class="errornote">{{ error }}</p>
+      {% endfor %}
+      {% endif %}
+
+      {% if user.is_authenticated %}
+      <p class="errornote">
+        {% blocktranslate trimmed %}
+          {{ username }} olarak giriş yaptınız, ancak bu sayfaya erişim yetkiniz yok. Farklı bir hesaba giriş yapmak ister misiniz?
+        {% endblocktranslate %}
+      </p>
+      {% endif %}
+
+      {% if form %}
+      <form method="post" id="login-form">{% csrf_token %}
+        <div class="form-row">
+          {% if form.email.errors %}
+            <div class="errornote">{{ form.email.errors }}</div>
+          {% endif %}
+          <label for="{{ form.email.id_for_label }}">Kullanıcı adı ya da e-posta adresi</label>
+          <div class="form-group-icon">
+            <i class="bi bi-envelope"></i>
+            <input 
+              type="email" 
+              name="{{ form.email.name }}" 
+              id="{{ form.email.id_for_label }}" 
+              class="form-control" 
+              placeholder="E-mail adresinizi giriniz"
+              required
+              autofocus
+              value="{{ form.email.value|default:login_email|default:'' }}"
+              {% if code_sent or login_email %}readonly style="background: #f8f9fa;"{% endif %}
+            >
+          </div>
+        </div>
+        
+        {% if code_sent or login_email %}
+        <div class="form-row">
+          {% if form.code.errors %}
+            <div class="errornote">{{ form.code.errors }}</div>
+          {% endif %}
+          <label for="id_code">Doğrulama Kodu</label>
+          <div class="form-group-icon">
+            <i class="bi bi-shield-lock"></i>
+            <input 
+              type="text" 
+              name="code" 
+              id="id_code" 
+              class="form-control" 
+              placeholder="6 haneli doğrulama kodunu giriniz"
+              maxlength="6"
+              pattern="[0-9]{6}"
+              required
+              autofocus
+            >
+          </div>
+          <div style="margin-top: 0.5rem; font-size: 0.85rem; color: #6c757d;">
+            Doğrulama kodu e-posta adresinize gönderildi. Lütfen e-postanızı kontrol edin.
+          </div>
+          <input type="hidden" name="email" value="{{ login_email|default:form.email.value }}">
+        </div>
+        {% else %}
+          <input type="hidden" name="code" value="">
+        {% endif %}
+        
+        <input type="hidden" name="next" value="{{ next|default:'' }}">
+
+        <div class="remember-me">
+          <input type="checkbox" name="remember_me" id="id_remember_me">
+          <label for="id_remember_me">Beni Hatırla</label>
+        </div>
+
+        <div class="submit-row">
+          <input type="submit" value="Giriş Yap">
+        </div>
+
+        <div class="login-links">
+          <a href="{% url 'password_reset_request' %}">Şifremi Unuttum</a>
+          <a href="{% url 'register' %}">Kayıt Ol</a>
+        </div>
+      </form>
+      {% else %}
+      <p>Form yüklenemedi. Lütfen sayfayı yenileyin.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div id="footer">
+    <div style="display: flex; align-items: center;">
+      <img src="{% static 'img/mtu-logo.png' %}" alt="MTÜ" class="footer-logo">
+      <div class="footer-text">
+        Malatya Turgut Özal Üniversitesi Dijital Dönüşüm Ofisi - Tüm hakları saklıdır.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Form alanlarına placeholder ve class ekle
+document.addEventListener('DOMContentLoaded', function() {
+  const form = document.getElementById('login-form');
+  if (!form) return;
+  
+  const emailInput = form.querySelector('input[name="email"]');
+  const codeInput = form.querySelector('input[name="code"]');
+  
+  if (emailInput) {
+    emailInput.placeholder = 'E-mail adresinizi giriniz';
+    emailInput.setAttribute('type', 'email');
+    emailInput.classList.add('form-control');
+  }
+  
+  if (codeInput) {
+    codeInput.placeholder = '6 haneli doğrulama kodunu giriniz';
+    codeInput.classList.add('form-control');
+    
+    // Sadece sayı girişi
+    codeInput.addEventListener('input', function(e) {
+      e.target.value = e.target.value.replace(/[^0-9]/g, '');
+      if (e.target.value.length > 6) {
+        e.target.value = e.target.value.substring(0, 6);
+      }
+    });
+    
+    // Enter tuşu ile submit
+    codeInput.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter' && codeInput.value.length === 6) {
+        form.submit();
+      }
+    });
+  }
+});
+</script>
+</body>
+</html>
