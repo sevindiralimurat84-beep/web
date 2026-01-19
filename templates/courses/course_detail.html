@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load date_filters %}
 {% block title %}Ders Detayı{% endblock %}
 {% block content %}
 <div class="row justify-content-center">
@@ -18,7 +19,7 @@
                   <td><code class="bg-light px-3 py-2 rounded fs-5">{{ course.code }}</code></td>
                 </tr>
                 <tr>
-                  <td class="fw-bold"><i class="bi bi-person"></i> Hoca:</td>
+                  <td class="fw-bold"><i class="bi bi-person"></i> Akademisyen:</td>
                   <td>{{ course.teacher.get_full_name|safe }}</td>
                 </tr>
                 {% if course.course_date %}
@@ -30,13 +31,15 @@
                 {% if course.schedule %}
                 <tr>
                   <td class="fw-bold"><i class="bi bi-clock"></i> Saat:</td>
-                  <td>{{ course.schedule }}</td>
+                  <td>{{ course.schedule|remove_weekday_from_schedule }}</td>
                 </tr>
                 {% endif %}
                 <tr>
                   <td class="fw-bold"><i class="bi bi-broadcast"></i> Durum:</td>
                   <td>
-                    {% if course.is_live %}
+                    {% if course|is_course_time_passed %}
+                      <span class="badge bg-warning"><i class="bi bi-clock-history"></i> Zamanı Geçti</span>
+                    {% elif course.is_live %}
                       <span class="badge bg-success"><i class="bi bi-check-circle"></i> Canlı</span>
                     {% else %}
                       <span class="badge bg-secondary"><i class="bi bi-pause-circle"></i> Pasif</span>
@@ -58,6 +61,19 @@
                     </li>
                   {% endfor %}
                 </ul>
+                <hr class="my-3">
+                <div class="d-flex flex-column gap-2">
+                  <div>
+                    <strong><i class="bi bi-people-fill text-primary"></i> Bu derste kayıtlı:</strong>
+                    <span class="badge bg-primary ms-2 fs-6">{{ total_enrolled_students }} kişi</span>
+                  </div>
+                  {% if pending_students_count > 0 %}
+                    <div>
+                      <strong><i class="bi bi-clock-history text-warning"></i> Onay bekleyen:</strong>
+                      <span class="badge bg-warning text-dark ms-2">{{ pending_students_count }} kişi</span>
+                    </div>
+                  {% endif %}
+                </div>
               </div>
             </div>
           </div>
@@ -107,7 +123,7 @@
           </a>
           {% if can_view_materials and course.is_live and course.meet_link and not course_time_passed %}
             {# Kayıtlı öğrenci ve ders başlamışsa #}
-            <a href="{{ course.meet_link }}" target="_blank" class="btn btn-success">
+            <a href="{% url 'join_meet_and_mark_attendance' course.id %}" target="_blank" class="btn btn-success">
               <i class="bi bi-play-circle"></i> Derse Katıl
             </a>
           {% elif can_view_materials and course.is_live and not course.meet_link and not course_time_passed %}
@@ -115,8 +131,8 @@
             <button class="btn btn-success" disabled title="Google Meet linki oluşturuluyor...">
               <i class="bi bi-play-circle"></i> Derse Katıl
             </button>
-          {% elif not can_view_materials and not course_time_passed %}
-            {# Kayıtlı olmayan öğrenci için katılma talebi #}
+          {% elif not can_view_materials and not course_time_passed and request.user.role != 'teacher' %}
+            {# Kayıtlı olmayan öğrenci için katılma talebi - sadece zamanı geçmemiş dersler için #}
             <form method="post" action="{% url 'join_by_code' %}" class="d-inline">
               {% csrf_token %}
               <input type="hidden" name="code" value="{{ course.code }}">
@@ -124,6 +140,11 @@
                 <i class="bi bi-plus-circle"></i> Derse Katıl
               </button>
             </form>
+          {% elif course_time_passed and request.user.role != 'teacher' %}
+            {# Zamanı geçen dersler için katılma butonu gösterilmez #}
+            <button class="btn btn-secondary" disabled title="Ders zamanı geçmiştir">
+              <i class="bi bi-clock-history"></i> Zamanı Geçti
+            </button>
           {% elif can_view_materials and not course.is_live %}
             {# Kayıtlı öğrenci ama ders başlamamışsa #}
             <button class="btn btn-success" disabled title="Ders henüz başlamadı">
@@ -131,6 +152,11 @@
             </button>
           {% endif %}
           {% if request.user.role == 'teacher' and course.teacher == request.user %}
+            <a href="{% url 'course_attendance' course.id %}" class="btn btn-primary">
+              <i class="bi bi-clipboard-check"></i> Yoklama
+            </a>
+          {% elif can_view_materials and request.user.role != 'teacher' %}
+            {# Öğrenci için yoklama butonu - zamanı geçen derslerde de aktif #}
             <a href="{% url 'course_attendance' course.id %}" class="btn btn-primary">
               <i class="bi bi-clipboard-check"></i> Yoklama
             </a>

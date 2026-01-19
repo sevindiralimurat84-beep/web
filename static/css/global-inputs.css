@@ -1,0 +1,322 @@
+/* Global Input ve Select Stilleri - Tüm Proje İçin */
+
+/* ============================================
+   INPUT ELEMENTLERİ
+   ============================================ */
+
+/* Tüm input tipleri için temel stil */
+input[type="text"],
+input[type="email"],
+input[type="number"],
+input[type="date"],
+input[type="time"],
+input[type="url"],
+input[type="password"],
+input[type="search"],
+input[type="tel"],
+textarea {
+  color: #333 !important;
+  -webkit-text-fill-color: #333 !important;
+  background-color: #ffffff !important;
+  border: 2px solid #e0e0e0 !important;
+  padding: 0.75rem !important;
+  border-radius: 8px !important;
+  transition: all 0.3s ease !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Input focus durumu */
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="number"]:focus,
+input[type="date"]:focus,
+input[type="time"]:focus,
+input[type="url"]:focus,
+input[type="password"]:focus,
+input[type="search"]:focus,
+input[type="tel"]:focus,
+textarea:focus {
+  color: #333 !important;
+  -webkit-text-fill-color: #333 !important;
+  background-color: #ffffff !important;
+  border-color: #0ea6c6 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 0.2rem rgba(14, 166, 198, 0.25) !important;
+}
+
+/* Input placeholder */
+input::placeholder,
+textarea::placeholder {
+  color: #999 !important;
+  opacity: 1 !important;
+}
+
+/* Input value dolu iken */
+input:not(:placeholder-shown),
+textarea:not(:placeholder-shown) {
+  color: #333 !important;
+  -webkit-text-fill-color: #333 !important;
+}
+
+/* ============================================
+   SELECT ELEMENTLERİ - AÇIK TEMA (Normal Formlar)
+   ============================================ */
+
+/* Tüm select elementleri için temel stil */
+select:not([multiple]),
+.form-select,
+.form-select-modern {
+  color: #333 !important;
+  -webkit-text-fill-color: #333 !important;
+  text-fill-color: #333 !important;
+  background-color: #ffffff !important;
+  border: 2px solid #e0e0e0 !important;
+  padding: 0.75rem 2.5rem 0.75rem 1rem !important;
+  border-radius: 8px !important;
+  transition: all 0.3s ease !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  cursor: pointer !important;
+  font-size: 1rem !important;
+  line-height: 1.5 !important;
+  overflow: visible !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* Select dropdown arrow */
+select:not([multiple]),
+.form-select,
+.form-select-modern {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23333' d='M6 9L1 4h10z'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 1rem center !important;
+  background-size: 12px !important;
+}
+
+/* Select focus durumu */
+select:not([multiple]):focus,
+.form-select:focus,
+.form-select-modern:focus {
+  color: #333 !important;
+  -webkit-text-fill-color: #333 !important;
+  text-fill-color: #333 !important;
+  background-color: #ffffff !important;
+  border-color: #0ea6c6 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 0.2rem rgba(14, 166, 198, 0.25) !important;
+}
+
+/* Select hover durumu */
+select:not([multiple]):hover,
+.form-select:hover,
+.form-select-modern:hover {
+  border-color: #ced4da !important;
+  color: #333 !important;
+  -webkit-text-fill-color: #333 !important;
+}
+
+/* Select active durumu */
+select:not([multiple]):active,
+.form-select:active,
+.form-select-modern:active {
+  color: #333 !important;
+  -webkit-text-fill-color: #333 !important;
+  background-color: #ffffff !important;
+}
+
+/* Select option'ları */
+select option,
+.form-select option,
+.form-select-modern option {
+  color: #333 !important;
+  background-color: #ffffff !important;
+  padding: 0.5rem 1rem !important;
+}
+
+/* Seçili option */
+select option:checked,
+select option[selected],
+.form-select option:checked,
+.form-select option[selected],
+.form-select-modern option:checked,
+.form-select-modern option[selected] {
+  color: #ffffff !important;
+  background-color: #0ea6c6 !important;
+  font-weight: 600 !important;
+}
+
+/* Option hover */
+select option:hover,
+.form-select option:hover,
+.form-select-modern option:hover {
+  background-color: #f8f9fa !important;
+  color: #333 !important;
+}
+
+/* Select disabled durumu */
+select:disabled,
+.form-select:disabled,
+.form-select-modern:disabled {
+  background-color: #e9ecef !important;
+  color: #6c757d !important;
+  cursor: not-allowed !important;
+  opacity: 0.6 !important;
+}
+
+/* ============================================
+   SELECT ELEMENTLERİ - DARK TEMA (Admin Panel)
+   ============================================ */
+
+/* Admin panel için select stilleri */
+#content select:not([multiple]),
+#content-main select:not([multiple]),
+.admin-wrapper select:not([multiple]),
+.form-row select:not([multiple]),
+.field-box select:not([multiple]) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  text-fill-color: #ffffff !important;
+  background-color: #1a1a1a !important;
+  border: 1px solid #444444 !important;
+  padding: 0.75rem 2.5rem 0.75rem 1rem !important;
+  border-radius: 6px !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  cursor: pointer !important;
+  overflow: visible !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* Admin panel select dropdown arrow */
+#content select:not([multiple]),
+#content-main select:not([multiple]),
+.admin-wrapper select:not([multiple]),
+.form-row select:not([multiple]),
+.field-box select:not([multiple]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23ffffff' d='M6 9L1 4h10z'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.75rem center !important;
+  background-size: 12px !important;
+}
+
+/* Admin panel select focus */
+#content select:not([multiple]):focus,
+#content-main select:not([multiple]):focus,
+.admin-wrapper select:not([multiple]):focus,
+.form-row select:not([multiple]):focus,
+.field-box select:not([multiple]):focus {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background-color: #1a1a1a !important;
+  border-color: var(--ideametrik-orange) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 0.2rem rgba(29, 75, 122, 0.5) !important;
+}
+
+/* Admin panel select option'ları */
+#content select option,
+#content-main select option,
+.admin-wrapper select option,
+.form-row select option,
+.field-box select option {
+  color: #ffffff !important;
+  background-color: #1a1a1a !important;
+  padding: 0.5rem 1rem !important;
+}
+
+/* Admin panel seçili option */
+#content select option:checked,
+#content select option[selected],
+#content-main select option:checked,
+#content-main select option[selected],
+.admin-wrapper select option:checked,
+.admin-wrapper select option[selected],
+.form-row select option:checked,
+.form-row select option[selected],
+.field-box select option:checked,
+.field-box select option[selected] {
+  color: #ffffff !important;
+  background-color: var(--ideametrik-orange) !important;
+  font-weight: 600 !important;
+}
+
+/* Admin panel option hover */
+#content select option:hover,
+#content-main select option:hover,
+.admin-wrapper select option:hover,
+.form-row select option:hover,
+.field-box select option:hover {
+  background-color: #2d2d2d !important;
+  color: #ffffff !important;
+}
+
+/* ============================================
+   TARAYICI ÖZEL DÜZELTMELERİ
+   ============================================ */
+
+/* Chrome, Safari, Edge için */
+select:not([multiple])::-webkit-select-value {
+  color: inherit !important;
+}
+
+/* Firefox için */
+select:not([multiple])::-moz-selection {
+  color: inherit !important;
+}
+
+/* IE ve Edge için */
+select::-ms-value {
+  color: inherit !important;
+  background: transparent !important;
+}
+
+select::-ms-expand {
+  display: block !important;
+}
+
+/* ============================================
+   OVERFLOW VE GÖRÜNÜRLÜK DÜZELTMELERİ
+   ============================================ */
+
+/* Select içindeki text'in taşmaması için */
+select:not([multiple]) {
+  overflow: visible !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  max-width: 100% !important;
+}
+
+/* Select container için */
+.select-wrapper,
+.form-group-modern,
+.form-group {
+  position: relative !important;
+  overflow: visible !important;
+}
+
+/* Seçili değerin her zaman görünür olması için */
+select:not([multiple]) option:checked {
+  display: block !important;
+  visibility: visible !important;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+

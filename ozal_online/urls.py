@@ -19,10 +19,12 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from accounts.views import home
+from ozal_online.views import admin_stats_api
 
 urlpatterns = [
     path('', home, name='home'),
     path('admin/', admin.site.urls),
+    path('admin/api/stats/', admin_stats_api, name='admin_stats_api'),
     path('hesap/', include('accounts.urls')),
     path('kurs/', include('courses.urls')),
 ]

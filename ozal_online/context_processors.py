@@ -30,3 +30,48 @@ def admin_stats(request):
             }
     return {}
 
+
+def site_settings(request):
+    """Site ayarlarını template'lere ekle"""
+    try:
+        from ozal_online.models import SiteSettings
+        settings = SiteSettings.load()
+        
+        # Logo URL'sini hazırla
+        site_logo = None
+        if settings.logo:
+            site_logo = settings.logo.url
+        
+        return {
+            'site_settings': settings,
+            'site_logo': site_logo,
+            'university_name': settings.university_name,
+            'platform_name': settings.platform_name,
+            'site_name': settings.site_name,
+            'primary_color': settings.primary_color,
+            'secondary_color': settings.secondary_color,
+            'accent_color': settings.accent_color,
+            'background_color': settings.background_color,
+            'text_color': settings.text_color,
+            'link_color': settings.link_color,
+            'button_color': settings.button_color,
+            'font_family': settings.font_family,
+        }
+    except Exception:
+        # Hata durumunda varsayılan değerler döndür (migrate edilmemiş olabilir)
+        return {
+            'site_settings': None,
+            'site_logo': None,
+            'university_name': 'Malatya Turgut Özal Üniversitesi',
+            'platform_name': 'Online Eğitim Platformu',
+            'site_name': 'MTÜ',
+            'primary_color': '#0c2d5a',
+            'secondary_color': '#0ea6c6',
+            'accent_color': '#0ea6c6',
+            'background_color': '#ffffff',
+            'text_color': '#333333',
+            'link_color': '#0ea6c6',
+            'button_color': '#0c2d5a',
+            'font_family': "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
+        }
+

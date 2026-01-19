@@ -155,24 +155,78 @@
   .form-control-modern,
   .form-select-modern {
     width: 100%;
-    padding: 0.875rem 1rem;
+    padding: 0.875rem 2.5rem 0.875rem 1rem;
     font-size: 1rem;
     border: 2px solid #e0e0e0;
     border-radius: 10px;
     transition: all 0.3s ease;
     background: white;
+    color: #333 !important;
+    -webkit-text-fill-color: #333 !important;
+    text-fill-color: #333 !important;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    cursor: pointer;
+    overflow: visible !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+  }
+  
+  .form-select-modern {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23333' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 12px;
+  }
+  
+  .form-select-modern option {
+    color: #333 !important;
+    background-color: #ffffff !important;
+    padding: 0.5rem 1rem !important;
+  }
+  
+  .form-select-modern option:checked,
+  .form-select-modern option[selected] {
+    color: #ffffff !important;
+    background-color: var(--mtu-blue) !important;
+    font-weight: 600 !important;
+  }
+  
+  .form-select-modern option:hover {
+    background-color: #f8f9fa !important;
+    color: #333 !important;
+  }
+  
+  .form-control-modern:disabled {
+    background-color: #e9ecef !important;
+    color: #6c757d !important;
+    cursor: not-allowed;
+    opacity: 0.6;
   }
   
   .form-control-modern:focus,
   .form-select-modern:focus {
     border-color: var(--mtu-blue);
-    box-shadow: 0 0 0 0.2rem rgba(14, 166, 198, 0.15);
+    box-shadow: 0 0 0 0.2rem rgba(14, 166, 198, 0.25);
     outline: none;
+    color: #333 !important;
+    -webkit-text-fill-color: #333 !important;
+    text-fill-color: #333 !important;
+    background-color: #ffffff !important;
   }
   
   .form-control-modern:hover,
   .form-select-modern:hover {
     border-color: #ced4da;
+  }
+  
+  .form-select-modern:disabled {
+    background-color: #e9ecef !important;
+    color: #6c757d !important;
+    cursor: not-allowed;
+    opacity: 0.6;
   }
   
   .form-actions {
@@ -360,7 +414,7 @@
           </div>
           {% endif %}
           
-          {% if request.user.role == 'guest_student' and request.user.profile.university %}
+          {% if request.user.role == 'guest' and request.user.profile.university %}
           <div class="info-item">
             <div class="info-icon">
               <i class="bi bi-building-check"></i>
@@ -384,8 +438,8 @@
             <i class="bi bi-info-circle"></i> Profil bilgileriniz kaydedilmiştir ve güncellenemez.
           </div>
         {% elif request.user.profile and request.user.profile.is_completed %}
-          <div class="alert alert-info" role="alert">
-            <i class="bi bi-info-circle"></i> Profil bilgileriniz tamamlanmıştır. Güncelleme yapılamaz.
+          <div class="alert alert-warning" role="alert">
+            <i class="bi bi-exclamation-triangle"></i> Profil bilgileriniz tamamlanmıştır. Değişiklik yapmak isterseniz formu düzenleyebilirsiniz.
           </div>
         {% endif %}
         
@@ -402,7 +456,7 @@
               </label>
               
               {% if field.field.widget.input_type == 'select' or field.field.widget|stringformat:"s" == "Select" %}
-                <select name="{{ field.name }}" id="{{ field.id_for_label }}" class="form-select-modern" {% if field.field.required %}required{% endif %} {% if request.user.profile and request.user.profile.is_completed or request.user.role == 'teacher' %}disabled{% endif %}>
+                <select name="{{ field.name }}" id="{{ field.id_for_label }}" class="form-select-modern" {% if field.field.required %}required{% endif %}{% if field.name == 'department' and field.value %} data-current-value="{{ field.value }}"{% endif %}>
                   {% for choice in field.field.choices %}
                     <option value="{{ choice.0 }}" {% if field.value == choice.0 or field.value|stringformat:"s" == choice.0|stringformat:"s" %}selected{% endif %}>{{ choice.1 }}</option>
                   {% endfor %}
@@ -461,77 +515,248 @@
 
 <script>
 // Fakülte seçimine göre bölüm listesini güncelle
-document.addEventListener('DOMContentLoaded', function() {
-  const facultySelect = document.querySelector('select[name="faculty"]');
-  const departmentSelect = document.querySelector('select[name="department"]');
+(function() {
+  'use strict';
   
-  if (facultySelect && departmentSelect) {
+  function initDropdowns() {
+    const facultySelect = document.querySelector('select[name="faculty"]');
+    const departmentSelect = document.querySelector('select[name="department"]');
+    const gradeSelect = document.querySelector('select[name="grade"]');
+    
+    // Select elementlerinin bulunduğundan emin ol
+    if (!facultySelect || !departmentSelect) {
+      console.log('Select elementleri bulunamadı, tekrar denenecek...');
+      setTimeout(initDropdowns, 500);
+      return;
+    }
+    
+    console.log('Select elementleri bulundu:', {
+      faculty: !!facultySelect,
+      department: !!departmentSelect,
+      grade: !!gradeSelect
+    });
+    // Malatya Turgut Özal Üniversitesi fakülte -> bölüm eşlemesi (Güncel ve Tam Liste)
     const departments = {
-      'ENG': [
-        ['Yazılım Mühendisliği', 'Yazılım Mühendisliği'],
+      'ENG': [  // Mühendislik ve Doğa Bilimleri Fakültesi
         ['Bilgisayar Mühendisliği', 'Bilgisayar Mühendisliği'],
+        ['Yazılım Mühendisliği', 'Yazılım Mühendisliği'],
         ['Elektrik-Elektronik Mühendisliği', 'Elektrik-Elektronik Mühendisliği'],
         ['İnşaat Mühendisliği', 'İnşaat Mühendisliği'],
-        ['Makine Mühendisliği', 'Makine Mühendisliği']
+        ['Endüstri Mühendisliği', 'Endüstri Mühendisliği'],
+        ['Makine Mühendisliği', 'Makine Mühendisliği'],
+        ['Kimya Mühendisliği', 'Kimya Mühendisliği'],
+        ['Gıda Mühendisliği', 'Gıda Mühendisliği'],
+        ['Biyomühendislik', 'Biyomühendislik'],
+        ['Matematik', 'Matematik'],
+        ['Fizik', 'Fizik'],
+        ['Kimya', 'Kimya'],
+        ['Biyoloji', 'Biyoloji'],
       ],
-      'ECO': [
+      'HLT': [  // Sağlık Bilimleri Fakültesi
+        ['Acil Yardım ve Afet Yönetimi', 'Acil Yardım ve Afet Yönetimi'],
+        ['Beslenme ve Diyetetik', 'Beslenme ve Diyetetik'],
+        ['Ebelik', 'Ebelik'],
+        ['Egzersiz ve Spor Bilimleri', 'Egzersiz ve Spor Bilimleri'],
+        ['Hemşirelik', 'Hemşirelik'],
+        ['Sosyal Hizmet', 'Sosyal Hizmet'],
+        ['Fizyoterapi ve Rehabilitasyon', 'Fizyoterapi ve Rehabilitasyon'],
+        ['Çocuk Gelişimi', 'Çocuk Gelişimi'],
+        ['Odyoloji', 'Odyoloji'],
+        ['Dil ve Konuşma Terapisi', 'Dil ve Konuşma Terapisi'],
+      ],
+      'ART': [  // Sanat, Tasarım ve Mimarlık Fakültesi
+        ['Görsel İletişim Tasarımı', 'Görsel İletişim Tasarımı'],
+        ['Radyo, Televizyon ve Sinema', 'Radyo, Televizyon ve Sinema'],
+        ['İç Mimarlık', 'İç Mimarlık'],
+        ['Mimarlık', 'Mimarlık'],
+        ['Endüstriyel Tasarım', 'Endüstriyel Tasarım'],
+        ['Grafik Tasarım', 'Grafik Tasarım'],
+        ['Moda Tasarımı', 'Moda Tasarımı'],
+      ],
+      'SOC': [  // Sosyal ve Beşeri Bilimler Fakültesi
+        ['İngilizce Mütercim ve Tercümanlık', 'İngilizce Mütercim ve Tercümanlık'],
+        ['Kültür Varlıklarını Koruma ve Onarım', 'Kültür Varlıklarını Koruma ve Onarım'],
+        ['Muhasebe ve Finans Yönetimi', 'Muhasebe ve Finans Yönetimi'],
+        ['Psikoloji', 'Psikoloji'],
+        ['Siyaset Bilimi ve Kamu Yönetimi', 'Siyaset Bilimi ve Kamu Yönetimi'],
+        ['Sosyoloji', 'Sosyoloji'],
+        ['Tarih', 'Tarih'],
+        ['Turizm İşletmeciliği', 'Turizm İşletmeciliği'],
+        ['Türk Dili ve Edebiyatı', 'Türk Dili ve Edebiyatı'],
+        ['Uluslararası İşletme Yönetimi', 'Uluslararası İşletme Yönetimi'],
+        ['Uluslararası Ticaret ve Finansman', 'Uluslararası Ticaret ve Finansman'],
+        ['Yeni Medya ve İletişim', 'Yeni Medya ve İletişim'],
+        ['Yönetim Bilişim Sistemleri', 'Yönetim Bilişim Sistemleri'],
         ['İşletme', 'İşletme'],
         ['İktisat', 'İktisat'],
-        ['Siyaset Bilimi ve Kamu Yönetimi', 'Siyaset Bilimi ve Kamu Yönetimi'],
-        ['Uluslararası Ticaret ve Lojistik', 'Uluslararası Ticaret ve Lojistik'],
-        ['Yönetim Bilişim Sistemleri', 'Yönetim Bilişim Sistemleri']
+        ['Halkla İlişkiler ve Tanıtım', 'Halkla İlişkiler ve Tanıtım'],
+        ['Reklamcılık', 'Reklamcılık'],
+        ['Coğrafya', 'Coğrafya'],
+        ['Felsefe', 'Felsefe'],
       ],
-      'HLT': [
-        ['Hemşirelik', 'Hemşirelik'],
-        ['Fizyoterapi ve Rehabilitasyon', 'Fizyoterapi ve Rehabilitasyon'],
-        ['Beslenme ve Diyetetik', 'Beslenme ve Diyetetik'],
-        ['Sağlık Yönetimi', 'Sağlık Yönetimi']
-      ],
-      'MED': [['Tıp', 'Tıp']],
-      'DEN': [['Diş Hekimliği', 'Diş Hekimliği']],
-      'PHR': [['Eczacılık', 'Eczacılık']],
-      'ARC': [
-        ['Mimarlık', 'Mimarlık'],
-        ['İç Mimarlık', 'İç Mimarlık']
-      ],
-      'AGR': [
-        ['Bitki Koruma', 'Bitki Koruma'],
-        ['Bahçe Bitkileri', 'Bahçe Bitkileri'],
+      'AGR': [  // Ziraat Fakültesi
+        ['Tarım Ekonomisi', 'Tarım Ekonomisi'],
         ['Tarla Bitkileri', 'Tarla Bitkileri'],
-        ['Tarım Ekonomisi', 'Tarım Ekonomisi']
+        ['Su Ürünleri Mühendisliği', 'Su Ürünleri Mühendisliği'],
+        ['Zootekni', 'Zootekni'],
+        ['Bitki Koruma', 'Bitki Koruma'],
+        ['Toprak Bilimi ve Bitki Besleme', 'Toprak Bilimi ve Bitki Besleme'],
+        ['Bahçe Bitkileri', 'Bahçe Bitkileri'],
+        ['Tarımsal Biyoteknoloji', 'Tarımsal Biyoteknoloji'],
       ],
-      'SPO': [
-        ['Beden Eğitimi ve Spor Öğretmenliği', 'Beden Eğitimi ve Spor Öğretmenliği'],
-        ['Antrenörlük Eğitimi', 'Antrenörlük Eğitimi'],
-        ['Rekreasyon', 'Rekreasyon'],
-        ['Spor Yöneticiliği', 'Spor Yöneticiliği']
+      'AVI': [  // Sivil Havacılık Yüksekokulu
+        ['Havacılık Yönetimi', 'Havacılık Yönetimi'],
+        ['Pilotaj', 'Pilotaj'],
+        ['Uçak Gövde Motor Bakım', 'Uçak Gövde Motor Bakım'],
+        ['Sivil Hava Ulaştırma İşletmeciliği', 'Sivil Hava Ulaştırma İşletmeciliği'],
       ],
-      'OTH': [['Diğer', 'Diğer']]
+      'MED': [  // Tıp Fakültesi
+        ['Tıp', 'Tıp'],
+      ],
+      'OTH': [  // Diğer
+        ['Diğer', 'Diğer'],
+      ],
     };
     
-    facultySelect.addEventListener('change', function() {
-      const faculty = this.value;
-      departmentSelect.innerHTML = '<option value="">---</option>';
+    // Seçili değerin görünür olması için renk ayarı
+    function ensureSelectVisibility(select) {
+      if (select) {
+        // Disabled değilse renkleri ayarla
+        if (!select.disabled) {
+          select.style.setProperty('color', '#333', 'important');
+          select.style.setProperty('-webkit-text-fill-color', '#333', 'important');
+          select.style.setProperty('text-fill-color', '#333', 'important');
+          select.style.setProperty('background-color', '#ffffff', 'important');
+          
+          // Seçili option'ın değerini kontrol et
+          if (select.selectedIndex >= 0 && select.options[select.selectedIndex]) {
+            const selectedText = select.options[select.selectedIndex].text;
+            // Select'in içindeki text'i görünür yap
+            select.style.setProperty('color', '#333', 'important');
+            select.style.setProperty('-webkit-text-fill-color', '#333', 'important');
+          }
+        }
+      }
+    }
+    
+    // Tüm select'leri kontrol et
+    document.querySelectorAll('.form-select-modern').forEach(function(select) {
+      ensureSelectVisibility(select);
       
-      if (faculty && departments[faculty]) {
-        departments[faculty].forEach(function(dept) {
+      // Change event'inde de güncelle
+      if (!select.dataset.changeListener) {
+        select.addEventListener('change', function() {
+          ensureSelectVisibility(this);
+        });
+        select.dataset.changeListener = 'true';
+      }
+      
+      // Focus ve blur event'lerinde de güncelle
+      if (!select.dataset.focusListener) {
+        select.addEventListener('focus', function() {
+          ensureSelectVisibility(this);
+        });
+        select.addEventListener('blur', function() {
+          ensureSelectVisibility(this);
+        });
+        select.dataset.focusListener = 'true';
+      }
+    });
+    
+    // Fakülte değiştiğinde bölümleri güncelle
+    if (!facultySelect.dataset.facultyListener) {
+      facultySelect.addEventListener('change', function() {
+        const faculty = this.value;
+        ensureSelectVisibility(this);
+        departmentSelect.innerHTML = '<option value="">---</option>';
+        
+        if (faculty && departments[faculty]) {
+          departments[faculty].forEach(function(dept) {
+            const option = document.createElement('option');
+            option.value = dept[0];
+            option.textContent = dept[1];
+            departmentSelect.appendChild(option);
+          });
+        }
+        
+        ensureSelectVisibility(departmentSelect);
+      });
+      facultySelect.dataset.facultyListener = 'true';
+    }
+    
+    // Bölüm değiştiğinde de görünürlüğü sağla
+    if (departmentSelect && !departmentSelect.dataset.departmentListener) {
+      departmentSelect.addEventListener('change', function() {
+        ensureSelectVisibility(this);
+      });
+      departmentSelect.dataset.departmentListener = 'true';
+    }
+    
+    // Sınıf değiştiğinde de görünürlüğü sağla
+    if (gradeSelect && !gradeSelect.dataset.gradeListener) {
+      gradeSelect.addEventListener('change', function() {
+        ensureSelectVisibility(this);
+      });
+      gradeSelect.dataset.gradeListener = 'true';
+    }
+    
+    // Sayfa yüklendiğinde mevcut fakülteye göre bölümleri yükle
+    if (facultySelect.value) {
+      // Mevcut fakülteye göre bölümleri yükle
+      const currentFaculty = facultySelect.value;
+      if (currentFaculty && departments[currentFaculty]) {
+        departmentSelect.innerHTML = '<option value="">---</option>';
+        departments[currentFaculty].forEach(function(dept) {
           const option = document.createElement('option');
           option.value = dept[0];
           option.textContent = dept[1];
+          // Mevcut seçili değeri kontrol et
+          const currentDeptValue = departmentSelect.getAttribute('data-current-value') || departmentSelect.value;
+          if (currentDeptValue === dept[0] || currentDeptValue === dept[1]) {
+            option.selected = true;
+          }
           departmentSelect.appendChild(option);
+        });
+      }
+      
+      ensureSelectVisibility(facultySelect);
+      ensureSelectVisibility(departmentSelect);
+    }
+    
+    // Tüm select'lerin görünürlüğünü sağla
+    setTimeout(function() {
+      document.querySelectorAll('.form-select-modern').forEach(function(select) {
+        ensureSelectVisibility(select);
+      });
+    }, 200);
+    
+    // MutationObserver ile dinamik eklenen select'leri de kontrol et
+    const observer = new MutationObserver(function(mutations) {
+      const newSelects = document.querySelectorAll('.form-select-modern:not([data-initialized])');
+      if (newSelects.length > 0) {
+        newSelects.forEach(function(select) {
+          ensureSelectVisibility(select);
+          select.dataset.initialized = 'true';
         });
       }
     });
     
-    // Sayfa yüklendiğinde mevcut fakülteye göre bölümleri yükle
-    if (facultySelect.value) {
-      facultySelect.dispatchEvent(new Event('change'));
-      // Mevcut bölüm değerini seç
-      if (departmentSelect.dataset.currentValue) {
-        departmentSelect.value = departmentSelect.dataset.currentValue;
-      }
-    }
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+    
+    console.log('Dropdown başlatıldı');
   }
-});
+  
+  // Sayfa yüklendiğinde çalıştır
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      setTimeout(initDropdowns, 100);
+    });
+  } else {
+    setTimeout(initDropdowns, 100);
+  }
+})();
 </script>
 {% endblock %}

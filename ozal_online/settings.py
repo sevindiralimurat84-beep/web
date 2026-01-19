@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     # Local apps
     'accounts',
     'courses',
+    'ozal_online',
 ]
 
 MIDDLEWARE = [
@@ -108,6 +109,8 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'ozal_online.context_processors.admin_stats',
+                'ozal_online.context_processors.site_settings',
+                'courses.context_processors.notifications',
             ],
         },
     },
@@ -180,7 +183,7 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'  # Production için
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-LOGIN_REDIRECT_URL = '/kurs/derslerim/'
+LOGIN_REDIRECT_URL = '/'  # Ana sayfaya yönlendir
 LOGOUT_REDIRECT_URL = '/hesap/giris/'
 LOGIN_URL = '/hesap/giris/'
 
@@ -191,14 +194,37 @@ CRISPY_TEMPLATE_PACK = "bootstrap5"
 # Custom user model
 AUTH_USER_MODEL = 'accounts.User'
 
-# Email backend (Gmail SMTP)
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'sevindiralimurat84@gmail.com'
-EMAIL_HOST_PASSWORD = 'nlhezgdgdotvngxs'  # Gmail uygulama şifresi
-DEFAULT_FROM_EMAIL = 'sevindiralimurat84@gmail.com'
+# Email backend - SiteSettings'ten alınacak
+# Eğer SiteSettings varsa ve email_enabled ise, ayarları oradan al
+try:
+    from ozal_online.models import SiteSettings
+    site_settings = SiteSettings.load()
+    if site_settings.email_enabled:
+        EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+        EMAIL_HOST = site_settings.email_host or 'smtp.gmail.com'
+        EMAIL_PORT = site_settings.email_port or 587
+        EMAIL_USE_TLS = site_settings.email_use_tls
+        EMAIL_HOST_USER = site_settings.email_host_user or ''
+        EMAIL_HOST_PASSWORD = site_settings.email_host_password or ''
+        DEFAULT_FROM_EMAIL = site_settings.email_from or site_settings.email_host_user or ''
+    else:
+        # E-posta devre dışı
+        EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+        EMAIL_HOST = 'smtp.gmail.com'
+        EMAIL_PORT = 587
+        EMAIL_USE_TLS = True
+        EMAIL_HOST_USER = ''
+        EMAIL_HOST_PASSWORD = ''
+        DEFAULT_FROM_EMAIL = ''
+except:
+    # SiteSettings yoksa varsayılan değerler
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_HOST = 'smtp.gmail.com'
+    EMAIL_PORT = 587
+    EMAIL_USE_TLS = True
+    EMAIL_HOST_USER = 'sevindiralimurat84@gmail.com'
+    EMAIL_HOST_PASSWORD = 'nlhezgdgdotvngxs'  # Gmail uygulama şifresi
+    DEFAULT_FROM_EMAIL = 'sevindiralimurat84@gmail.com'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field

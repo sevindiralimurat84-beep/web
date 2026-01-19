@@ -21,17 +21,17 @@
 {% if materials %}
   <div class="row g-4">
     {% for material in materials %}
-      <div class="col-12 col-sm-6 col-md-6 col-lg-4">
+      <div class="col-md-6 col-lg-4">
         <div class="card h-100">
           <div class="card-body">
-            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-              <h5 class="card-title mb-0 flex-grow-1" style="min-width: 0; word-wrap: break-word;">{{ material.title }}</h5>
-              <span class="badge bg-{% if material.material_type == 'video' %}primary{% else %}danger{% endif %} flex-shrink-0">
-                <i class="bi bi-{% if material.material_type == 'pdf' %}file-earmark-pdf{% else %}play-circle-fill{% endif %}"></i> {{ material.get_material_type_display }}
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <h5 class="card-title mb-0">{{ material.title }}</h5>
+              <span class="badge bg-{% if material.material_type == 'video' %}primary{% else %}danger{% endif %}">
+                {{ material.get_material_type_display }}
               </span>
             </div>
             {% if material.description %}
-              <p class="card-text text-muted mb-3" style="word-wrap: break-word;">{{ material.description }}</p>
+              <p class="card-text text-muted mb-3">{{ material.description }}</p>
             {% endif %}
             <p class="card-text">
               <small class="text-muted">
@@ -46,7 +46,7 @@
               </button>
               <div class="dropdown-content left">
                 <a href="{% url 'view_material' material.id %}" class="dropdown-item" target="_blank">
-                  <i class="bi bi-{% if material.material_type == 'pdf' %}file-earmark-pdf{% else %}play-circle{% endif %}"></i>
+                  <i class="bi bi-eye"></i>
                   <span>Görüntüle</span>
                 </a>
                 <div class="dropdown-divider"></div>

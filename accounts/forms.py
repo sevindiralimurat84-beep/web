@@ -214,54 +214,85 @@ class StudentProfileForm(forms.ModelForm):
         widget=forms.Select(attrs={'class': 'form-select'})
     )
     
-    # MTÜ fakülte -> bölüm eşlemesi (özet; gerekirse genişletilebilir)
+    # Malatya Turgut Özal Üniversitesi fakülte -> bölüm eşlemesi (Güncel ve Tam Liste)
     FACULTY_TO_DEPARTMENTS = {
-        'ENG': [
-            ('Yazılım Mühendisliği', 'Yazılım Mühendisliği'),
+        'ENG': [  # Mühendislik ve Doğa Bilimleri Fakültesi
             ('Bilgisayar Mühendisliği', 'Bilgisayar Mühendisliği'),
+            ('Yazılım Mühendisliği', 'Yazılım Mühendisliği'),
             ('Elektrik-Elektronik Mühendisliği', 'Elektrik-Elektronik Mühendisliği'),
             ('İnşaat Mühendisliği', 'İnşaat Mühendisliği'),
+            ('Endüstri Mühendisliği', 'Endüstri Mühendisliği'),
             ('Makine Mühendisliği', 'Makine Mühendisliği'),
+            ('Kimya Mühendisliği', 'Kimya Mühendisliği'),
+            ('Gıda Mühendisliği', 'Gıda Mühendisliği'),
+            ('Biyomühendislik', 'Biyomühendislik'),
+            ('Matematik', 'Matematik'),
+            ('Fizik', 'Fizik'),
+            ('Kimya', 'Kimya'),
+            ('Biyoloji', 'Biyoloji'),
         ],
-        'ECO': [
+        'HLT': [  # Sağlık Bilimleri Fakültesi
+            ('Acil Yardım ve Afet Yönetimi', 'Acil Yardım ve Afet Yönetimi'),
+            ('Beslenme ve Diyetetik', 'Beslenme ve Diyetetik'),
+            ('Ebelik', 'Ebelik'),
+            ('Egzersiz ve Spor Bilimleri', 'Egzersiz ve Spor Bilimleri'),
+            ('Hemşirelik', 'Hemşirelik'),
+            ('Sosyal Hizmet', 'Sosyal Hizmet'),
+            ('Fizyoterapi ve Rehabilitasyon', 'Fizyoterapi ve Rehabilitasyon'),
+            ('Çocuk Gelişimi', 'Çocuk Gelişimi'),
+            ('Odyoloji', 'Odyoloji'),
+            ('Dil ve Konuşma Terapisi', 'Dil ve Konuşma Terapisi'),
+        ],
+        'ART': [  # Sanat, Tasarım ve Mimarlık Fakültesi
+            ('Görsel İletişim Tasarımı', 'Görsel İletişim Tasarımı'),
+            ('Radyo, Televizyon ve Sinema', 'Radyo, Televizyon ve Sinema'),
+            ('İç Mimarlık', 'İç Mimarlık'),
+            ('Mimarlık', 'Mimarlık'),
+            ('Endüstriyel Tasarım', 'Endüstriyel Tasarım'),
+            ('Grafik Tasarım', 'Grafik Tasarım'),
+            ('Moda Tasarımı', 'Moda Tasarımı'),
+        ],
+        'SOC': [  # Sosyal ve Beşeri Bilimler Fakültesi
+            ('İngilizce Mütercim ve Tercümanlık', 'İngilizce Mütercim ve Tercümanlık'),
+            ('Kültür Varlıklarını Koruma ve Onarım', 'Kültür Varlıklarını Koruma ve Onarım'),
+            ('Muhasebe ve Finans Yönetimi', 'Muhasebe ve Finans Yönetimi'),
+            ('Psikoloji', 'Psikoloji'),
+            ('Siyaset Bilimi ve Kamu Yönetimi', 'Siyaset Bilimi ve Kamu Yönetimi'),
+            ('Sosyoloji', 'Sosyoloji'),
+            ('Tarih', 'Tarih'),
+            ('Turizm İşletmeciliği', 'Turizm İşletmeciliği'),
+            ('Türk Dili ve Edebiyatı', 'Türk Dili ve Edebiyatı'),
+            ('Uluslararası İşletme Yönetimi', 'Uluslararası İşletme Yönetimi'),
+            ('Uluslararası Ticaret ve Finansman', 'Uluslararası Ticaret ve Finansman'),
+            ('Yeni Medya ve İletişim', 'Yeni Medya ve İletişim'),
+            ('Yönetim Bilişim Sistemleri', 'Yönetim Bilişim Sistemleri'),
             ('İşletme', 'İşletme'),
             ('İktisat', 'İktisat'),
-            ('Siyaset Bilimi ve Kamu Yönetimi', 'Siyaset Bilimi ve Kamu Yönetimi'),
-            ('Uluslararası Ticaret ve Lojistik', 'Uluslararası Ticaret ve Lojistik'),
-            ('Yönetim Bilişim Sistemleri', 'Yönetim Bilişim Sistemleri'),
+            ('Halkla İlişkiler ve Tanıtım', 'Halkla İlişkiler ve Tanıtım'),
+            ('Reklamcılık', 'Reklamcılık'),
+            ('Coğrafya', 'Coğrafya'),
+            ('Felsefe', 'Felsefe'),
         ],
-        'HLT': [
-            ('Hemşirelik', 'Hemşirelik'),
-            ('Fizyoterapi ve Rehabilitasyon', 'Fizyoterapi ve Rehabilitasyon'),
-            ('Beslenme ve Diyetetik', 'Beslenme ve Diyetetik'),
-            ('Sağlık Yönetimi', 'Sağlık Yönetimi'),
+        'AGR': [  # Ziraat Fakültesi
+            ('Tarım Ekonomisi', 'Tarım Ekonomisi'),
+            ('Tarla Bitkileri', 'Tarla Bitkileri'),
+            ('Su Ürünleri Mühendisliği', 'Su Ürünleri Mühendisliği'),
+            ('Zootekni', 'Zootekni'),
+            ('Bitki Koruma', 'Bitki Koruma'),
+            ('Toprak Bilimi ve Bitki Besleme', 'Toprak Bilimi ve Bitki Besleme'),
+            ('Bahçe Bitkileri', 'Bahçe Bitkileri'),
+            ('Tarımsal Biyoteknoloji', 'Tarımsal Biyoteknoloji'),
         ],
-        'MED': [
+        'AVI': [  # Sivil Havacılık Yüksekokulu
+            ('Havacılık Yönetimi', 'Havacılık Yönetimi'),
+            ('Pilotaj', 'Pilotaj'),
+            ('Uçak Gövde Motor Bakım', 'Uçak Gövde Motor Bakım'),
+            ('Sivil Hava Ulaştırma İşletmeciliği', 'Sivil Hava Ulaştırma İşletmeciliği'),
+        ],
+        'MED': [  # Tıp Fakültesi
             ('Tıp', 'Tıp'),
         ],
-        'DEN': [
-            ('Diş Hekimliği', 'Diş Hekimliği'),
-        ],
-        'PHR': [
-            ('Eczacılık', 'Eczacılık'),
-        ],
-        'ARC': [
-            ('Mimarlık', 'Mimarlık'),
-            ('İç Mimarlık', 'İç Mimarlık'),
-        ],
-        'AGR': [
-            ('Bitki Koruma', 'Bitki Koruma'),
-            ('Bahçe Bitkileri', 'Bahçe Bitkileri'),
-            ('Tarla Bitkileri', 'Tarla Bitkileri'),
-            ('Tarım Ekonomisi', 'Tarım Ekonomisi'),
-        ],
-        'SPO': [
-            ('Beden Eğitimi ve Spor Öğretmenliği', 'Beden Eğitimi ve Spor Öğretmenliği'),
-            ('Antrenörlük Eğitimi', 'Antrenörlük Eğitimi'),
-            ('Rekreasyon', 'Rekreasyon'),
-            ('Spor Yöneticiliği', 'Spor Yöneticiliği'),
-        ],
-        'OTH': [
+        'OTH': [  # Diğer
             ('Diğer', 'Diğer'),
         ],
     }
@@ -338,9 +369,15 @@ class StudentProfileForm(forms.ModelForm):
             return ''
         return department
     
+    is_completed = forms.BooleanField(
+        label='Profil Tamamlandı mı?',
+        required=False,
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'})
+    )
+    
     class Meta:
         model = StudentProfile
-        fields = ('faculty', 'department', 'grade', 'university')
+        fields = ('faculty', 'department', 'grade', 'university', 'is_completed')
 
 
 class PasswordResetRequestForm(forms.Form):

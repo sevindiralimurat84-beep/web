@@ -27,7 +27,22 @@
 
 {% block content %}
   <div id="content-main">
-    <h1 style="margin-bottom: 1.5rem; color: #0c2d5a; font-size: 1.8rem; font-weight: 600;">{{ cl.opts.verbose_name_plural|capfirst }}</h1>
+    {# Geri dön butonu #}
+    <div style="margin-bottom: 20px; padding: 0;">
+      <a href="{% url 'admin:index' %}" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; transition: all 0.3s ease;">
+        <span style="font-size: 1.2rem;">←</span>
+        Geri Dön
+      </a>
+    </div>
+    <h1 style="margin-bottom: 1rem; color: #0c2d5a; font-size: 1.8rem; font-weight: 600;">{{ cl.opts.verbose_name_plural|capfirst }}</h1>
+    
+    {% if admin_description %}
+    <div style="margin-bottom: 1.5rem; padding: 1rem 1.5rem; background: linear-gradient(135deg, rgba(12, 45, 90, 0.1) 0%, rgba(14, 166, 198, 0.1) 100%); border-left: 4px solid #0ea6c6; border-radius: 8px; color: #e0e0e0;">
+      <p style="margin: 0; font-size: 0.95rem; line-height: 1.6;">
+        <i class="bi bi-info-circle" style="margin-right: 0.5rem; color: #0ea6c6;"></i>{{ admin_description }}
+      </p>
+    </div>
+    {% endif %}
     
     {% block object-tools %}
         <ul class="object-tools">

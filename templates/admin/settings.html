@@ -1,0 +1,365 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static admin_extras %}
+
+{% block title %}Ayarlar | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  .settings-container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 20px;
+  }
+  
+  .settings-header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+  
+  .settings-header h1 {
+    color: #0ea6c6;
+    font-size: 2rem;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  
+  .settings-header p {
+    color: #b0b0b0;
+    font-size: 1rem;
+  }
+  
+  .settings-list {
+    background: #2d2d44;
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid #3a3a52;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  
+  .settings-item {
+    background: linear-gradient(135deg, #1a1a2e 0%, #2d2d44 100%);
+    border: 1px solid #3a3a52;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .settings-item:last-child {
+    margin-bottom: 0;
+  }
+  
+  .settings-item:hover {
+    border-color: #0ea6c6;
+    transform: translateX(5px);
+    box-shadow: 0 4px 12px rgba(14, 166, 198, 0.3);
+  }
+  
+  .settings-item-link {
+    display: flex;
+    align-items: center;
+    padding: 18px 24px;
+    text-decoration: none;
+    color: white;
+    position: relative;
+  }
+  
+  .settings-item-icon {
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 20px;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(14, 166, 198, 0.3);
+  }
+  
+  .settings-item-content {
+    flex: 1;
+  }
+  
+  .settings-item-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #e0e0e0;
+    margin-bottom: 4px;
+  }
+  
+  .settings-item-description {
+    font-size: 0.85rem;
+    color: #b0b0b0;
+    line-height: 1.4;
+  }
+  
+  .settings-item-arrow {
+    font-size: 1.2rem;
+    color: #0ea6c6;
+    margin-left: 20px;
+    transition: transform 0.3s ease;
+  }
+  
+  .settings-item:hover .settings-item-arrow {
+    transform: translateX(5px);
+  }
+  
+  .settings-item:hover .settings-item-icon {
+    transform: scale(1.1);
+  }
+  
+  .settings-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent 0%, #3a3a52 50%, transparent 100%);
+    margin: 12px 0;
+  }
+  
+  .quick-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 30px;
+  }
+  
+  .stat-card {
+    background: #2d2d44;
+    border: 1px solid #3a3a52;
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+  }
+  
+  .stat-value {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #0ea6c6;
+    display: block;
+    margin-bottom: 5px;
+  }
+  
+  .stat-label {
+    color: #b0b0b0;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="settings-container">
+  {# Geri dön butonu #}
+  <div style="margin-bottom: 20px; padding: 0;">
+    <a href="{% url 'admin:index' %}" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; transition: all 0.3s ease;">
+      <span style="font-size: 1.2rem;">←</span>
+      Geri Dön
+    </a>
+  </div>
+  <div class="settings-header">
+    <h1>
+      <i class="bi bi-gear-fill"></i>
+      Site Ayarları
+    </h1>
+    <p>Tüm site ayarlarını buradan yönetebilirsiniz</p>
+  </div>
+  
+  {# Hızlı İstatistikler #}
+  <div class="quick-stats">
+    <div class="stat-card">
+      <span class="stat-value">{{ total_users }}</span>
+      <span class="stat-label">Toplam Kullanıcı</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value">{{ courses_count|default:0 }}</span>
+      <span class="stat-label">Toplam Ders</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value">{{ notifications_count|default:0 }}</span>
+      <span class="stat-label">Toplam Bildirim</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value">{{ live_courses_count|default:0 }}</span>
+      <span class="stat-label">Canlı Ders</span>
+    </div>
+  </div>
+  
+  {# Ayarlar Listesi #}
+  <div class="settings-list">
+    <a href="{% url 'admin:ozal_online_sitesettings_change' site_settings.pk %}?section=email" class="settings-item">
+      <div class="settings-item-link">
+        <div class="settings-item-icon">
+          <i class="bi bi-envelope-at"></i>
+        </div>
+        <div class="settings-item-content">
+          <div class="settings-item-title">E-posta Ayarları</div>
+          <div class="settings-item-description">E-posta sunucu yapılandırması, gönderen bilgileri ve bildirim şablonları</div>
+        </div>
+        <div class="settings-item-arrow">
+          <i class="bi bi-chevron-right"></i>
+        </div>
+      </div>
+    </a>
+    
+    <div class="settings-divider"></div>
+    
+    <a href="{% url 'admin:ozal_online_sitesettings_change' site_settings.pk %}?section=security" class="settings-item">
+      <div class="settings-item-link">
+        <div class="settings-item-icon">
+          <i class="bi bi-shield-lock"></i>
+        </div>
+        <div class="settings-item-content">
+          <div class="settings-item-title">Güvenlik Ayarları</div>
+          <div class="settings-item-description">Şifre politikası, oturum yönetimi ve iki faktörlü doğrulama</div>
+        </div>
+        <div class="settings-item-arrow">
+          <i class="bi bi-chevron-right"></i>
+        </div>
+      </div>
+    </a>
+    
+    <div class="settings-divider"></div>
+    
+    <a href="{% url 'admin:ozal_online_sitesettings_change' site_settings.pk %}?section=performance" class="settings-item">
+      <div class="settings-item-link">
+        <div class="settings-item-icon">
+          <i class="bi bi-speedometer2"></i>
+        </div>
+        <div class="settings-item-content">
+          <div class="settings-item-title">Performans Ayarları</div>
+          <div class="settings-item-description">Önbellek yapılandırması, sayfalama ve dosya yükleme limitleri</div>
+        </div>
+        <div class="settings-item-arrow">
+          <i class="bi bi-chevron-right"></i>
+        </div>
+      </div>
+    </a>
+    
+    <div class="settings-divider"></div>
+    
+    <a href="{% url 'admin:ozal_online_sitesettings_change' site_settings.pk %}?section=social" class="settings-item">
+      <div class="settings-item-link">
+        <div class="settings-item-icon">
+          <i class="bi bi-share"></i>
+        </div>
+        <div class="settings-item-content">
+          <div class="settings-item-title">Sosyal Medya ve SEO</div>
+          <div class="settings-item-description">Sosyal medya bağlantıları, meta etiketleri ve Google Analytics</div>
+        </div>
+        <div class="settings-item-arrow">
+          <i class="bi bi-chevron-right"></i>
+        </div>
+      </div>
+    </a>
+    
+    <div class="settings-divider"></div>
+    
+    <a href="{% url 'admin:ozal_online_sitesettings_change' site_settings.pk %}?section=payment" class="settings-item">
+      <div class="settings-item-link">
+        <div class="settings-item-icon">
+          <i class="bi bi-credit-card"></i>
+        </div>
+        <div class="settings-item-content">
+          <div class="settings-item-title">Ödeme ve Abonelik</div>
+          <div class="settings-item-description">Ödeme gateway yapılandırması ve abonelik sistemi ayarları</div>
+        </div>
+        <div class="settings-item-arrow">
+          <i class="bi bi-chevron-right"></i>
+        </div>
+      </div>
+    </a>
+    
+    <div class="settings-divider"></div>
+    
+    <a href="{% url 'admin:ozal_online_sitesettings_change' site_settings.pk %}?section=course" class="settings-item">
+      <div class="settings-item-link">
+        <div class="settings-item-icon">
+          <i class="bi bi-book"></i>
+        </div>
+        <div class="settings-item-content">
+          <div class="settings-item-title">Ders Ayarları</div>
+          <div class="settings-item-description">Ders kayıt politikaları, öğrenci limitleri ve değerlendirme ayarları</div>
+        </div>
+        <div class="settings-item-arrow">
+          <i class="bi bi-chevron-right"></i>
+        </div>
+      </div>
+    </a>
+    
+    <div class="settings-divider"></div>
+    
+    <a href="{% url 'admin:ozal_online_sitesettings_change' site_settings.pk %}?section=notification" class="settings-item">
+      <div class="settings-item-link">
+        <div class="settings-item-icon">
+          <i class="bi bi-envelope-paper"></i>
+        </div>
+        <div class="settings-item-content">
+          <div class="settings-item-title">Bildirim Şablonları</div>
+          <div class="settings-item-description">E-posta bildirim şablonları ve hatırlatma ayarları</div>
+        </div>
+        <div class="settings-item-arrow">
+          <i class="bi bi-chevron-right"></i>
+        </div>
+      </div>
+    </a>
+    
+    <div class="settings-divider"></div>
+    
+    <a href="{% url 'admin:ozal_online_sitesettings_change' site_settings.pk %}?section=api" class="settings-item">
+      <div class="settings-item-link">
+        <div class="settings-item-icon">
+          <i class="bi bi-code-slash"></i>
+        </div>
+        <div class="settings-item-content">
+          <div class="settings-item-title">API Ayarları</div>
+          <div class="settings-item-description">API erişim kontrolü, rate limit ve API anahtarı yönetimi</div>
+        </div>
+        <div class="settings-item-arrow">
+          <i class="bi bi-chevron-right"></i>
+        </div>
+      </div>
+    </a>
+    
+    <div class="settings-divider"></div>
+    
+    <a href="{% url 'admin:ozal_online_sitesettings_change' site_settings.pk %}?section=backup" class="settings-item">
+      <div class="settings-item-link">
+        <div class="settings-item-icon">
+          <i class="bi bi-archive"></i>
+        </div>
+        <div class="settings-item-content">
+          <div class="settings-item-title">Yedekleme Ayarları</div>
+          <div class="settings-item-description">Otomatik yedekleme yapılandırması ve saklama politikaları</div>
+        </div>
+        <div class="settings-item-arrow">
+          <i class="bi bi-chevron-right"></i>
+        </div>
+      </div>
+    </a>
+    
+    <div class="settings-divider"></div>
+    
+    <a href="{% url 'admin:ozal_online_sitesettings_change' site_settings.pk %}?section=locale" class="settings-item">
+      <div class="settings-item-link">
+        <div class="settings-item-icon">
+          <i class="bi bi-translate"></i>
+        </div>
+        <div class="settings-item-content">
+          <div class="settings-item-title">Dil ve Bölge</div>
+          <div class="settings-item-description">Varsayılan dil, zaman dilimi ve tarih/saat formatları</div>
+        </div>
+        <div class="settings-item-arrow">
+          <i class="bi bi-chevron-right"></i>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+{% endblock %}

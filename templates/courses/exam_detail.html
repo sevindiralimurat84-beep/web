@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+{% block title %}{{ exam.title }} - Soru Ekleme{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2 class="mb-2"><i class="bi bi-file-earmark-text"></i> {{ exam.title }}</h2>
+      <p class="mb-0 opacity-75">{{ exam.course.name }} - Soru Ekleme</p>
+    </div>
+    <div class="mt-3 mt-md-0">
+      <a href="{% url 'exam_list' %}" class="btn btn-light">
+        <i class="bi bi-arrow-left"></i> Geri Dön
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8">
+    {% if is_exam_passed %}
+      <div class="alert alert-warning mb-4">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <strong>⏰ Zamanı Geçen Sınav:</strong> Bu sınavın tarihi ve saati geçmiştir ({{ exam.end_date|date:"d.m.Y H:i" }}). Yeni soru eklenemez. Sadece mevcut sorular ve sonuçlar görüntülenebilir.
+      </div>
+    {% endif %}
+    {% if not is_exam_passed and request.user.role == 'teacher' %}
+    <div class="card mb-4">
+      <div class="card-header" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+        <h5 class="mb-0"><i class="bi bi-plus-circle"></i> Yeni Soru Ekle</h5>
+      </div>
+      <div class="card-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          
+          <div class="mb-3">
+            <label for="question_text" class="form-label"><i class="bi bi-question-circle"></i> Soru Metni <span class="text-danger">*</span></label>
+            <textarea name="question_text" id="question_text" class="form-control" rows="4" required placeholder="Soru metnini buraya yazın..."></textarea>
+          </div>
+          
+          <div class="mb-3">
+            <label for="question_image" class="form-label"><i class="bi bi-image"></i> Soru Fotoğrafı (İsteğe Bağlı)</label>
+            <input type="file" name="question_image" id="question_image" class="form-control" accept="image/*">
+            <small class="text-muted">Soru için görsel ekleyebilirsiniz (JPG, PNG, GIF)</small>
+          </div>
+          
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="question_points" class="form-label"><i class="bi bi-star"></i> Puan</label>
+              <input type="number" name="question_points" id="question_points" class="form-control" min="1" value="1">
+            </div>
+            <div class="col-md-6">
+              <label for="answer_count" class="form-label"><i class="bi bi-list-ul"></i> Cevap Sayısı</label>
+              <select name="answer_count" id="answer_count" class="form-select">
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4" selected>4</option>
+                <option value="5">5</option>
+              </select>
+            </div>
+          </div>
+          
+          <div id="answers-container">
+            <label class="form-label"><i class="bi bi-check-circle"></i> Cevaplar <span class="text-danger">*</span></label>
+            <div id="answers-list">
+              <!-- Cevaplar JavaScript ile dinamik olarak eklenecek -->
+            </div>
+            <div class="mb-3">
+              <label for="correct_answer" class="form-label"><i class="bi bi-check2-circle"></i> Doğru Cevap</label>
+              <select name="correct_answer" id="correct_answer" class="form-select" required>
+                <option value="0">Cevap 1</option>
+                <option value="1">Cevap 2</option>
+                <option value="2">Cevap 3</option>
+                <option value="3">Cevap 4</option>
+              </select>
+            </div>
+          </div>
+          
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check-circle"></i> Soruyu Ekle
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-info-circle"></i> Sınav Bilgileri</h5>
+      </div>
+      <div class="card-body">
+        <p><strong>Ders:</strong> {{ exam.course.name }}</p>
+        <p><strong>Süre:</strong> {{ exam.duration }} dakika</p>
+        <p><strong>Toplam Soru:</strong> {{ exam.total_questions }}</p>
+        <p><strong>Eklenen Soru:</strong> {{ questions.count }}</p>
+        <p><strong>Geçme Notu:</strong> {{ exam.passing_score }}%</p>
+        <hr>
+        <p><strong>Başlangıç:</strong> {{ exam.start_date|date:"d.m.Y H:i" }}</p>
+        <p><strong>Bitiş:</strong> {{ exam.end_date|date:"d.m.Y H:i" }}</p>
+        
+        {% if questions.count >= exam.total_questions %}
+          <div class="alert alert-success mt-3">
+            <i class="bi bi-check-circle"></i> Tüm sorular eklendi!
+          </div>
+        {% else %}
+          <div class="alert alert-warning mt-3">
+            <i class="bi bi-exclamation-triangle"></i> {{ exam.total_questions|add:"-"|add:questions.count }} soru daha eklenmeli.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if questions %}
+  <div class="card mt-4">
+    <div class="card-header">
+      <h5 class="mb-0"><i class="bi bi-list-ul"></i> Eklenen Sorular ({{ questions.count }}/{{ exam.total_questions }})</h5>
+    </div>
+    <div class="card-body">
+      <div class="list-group">
+        {% for question in questions %}
+          <div class="list-group-item">
+            <div class="d-flex justify-content-between align-items-start">
+              <div class="flex-grow-1">
+                <h6 class="mb-2">Soru {{ question.order }} ({{ question.points }} puan)</h6>
+                <p class="mb-2">{{ question.question_text }}</p>
+                {% if question.question_image %}
+                  <img src="{{ question.question_image.url }}" alt="Soru görseli" class="img-thumbnail" style="max-width: 200px;">
+                {% endif %}
+                <div class="mt-2">
+                  <small class="text-muted">Cevaplar:</small>
+                  <ul class="list-unstyled mb-0">
+                    {% for answer in question.answers.all %}
+                      <li>
+                        {% if answer.is_correct %}
+                          <span class="badge bg-success">{{ answer.answer_text }}</span>
+                        {% else %}
+                          <span class="badge bg-secondary">{{ answer.answer_text }}</span>
+                        {% endif %}
+                      </li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const answerCountSelect = document.getElementById('answer_count');
+  const answersList = document.getElementById('answers-list');
+  const correctAnswerSelect = document.getElementById('correct_answer');
+  
+  function updateAnswers() {
+    const count = parseInt(answerCountSelect.value);
+    answersList.innerHTML = '';
+    correctAnswerSelect.innerHTML = '';
+    
+    for (let i = 0; i < count; i++) {
+      const answerDiv = document.createElement('div');
+      answerDiv.className = 'mb-2';
+      answerDiv.innerHTML = `
+        <input type="text" name="answer_text_${i}" class="form-control" placeholder="Cevap ${i + 1}" required>
+      `;
+      answersList.appendChild(answerDiv);
+      
+      const option = document.createElement('option');
+      option.value = i;
+      option.textContent = `Cevap ${i + 1}`;
+      correctAnswerSelect.appendChild(option);
+    }
+  }
+  
+  answerCountSelect.addEventListener('change', updateAnswers);
+  updateAnswers();
+});
+</script>
+{% endblock %}
+
+
+
+
+
+
+

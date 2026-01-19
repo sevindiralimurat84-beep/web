@@ -1,15 +1,34 @@
 {% extends 'base.html' %}
-{% block title %}Hoca Paneli{% endblock %}
+{% load date_filters %}
+{% block title %}Akademisyen Paneli{% endblock %}
 {% block extra_css %}
 <style>
   .table thead th {
     border-bottom: 2px solid rgba(255,255,255,0.3);
+    position: sticky;
+    top: 0;
+    z-index: 10;
   }
+  
   .table tbody tr:hover {
-    background-color: #f8f9fa;
+    background-color: rgba(14, 166, 198, 0.1) !important;
   }
+  
   .table tbody td {
     vertical-align: middle;
+  }
+  
+  .table tbody tr.table-danger:hover {
+    background-color: rgba(220, 53, 69, 0.15) !important;
+  }
+  
+  .table-responsive {
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  
+  .table .btn {
+    white-space: nowrap;
   }
 </style>
 {% endblock %}
@@ -17,7 +36,7 @@
 <div class="page-header">
   <div class="d-flex justify-content-between align-items-center flex-wrap">
     <div>
-      <h2 class="mb-2"><i class="bi bi-speedometer2"></i> Hoca Paneli</h2>
+      <h2 class="mb-2"><i class="bi bi-speedometer2"></i> Akademisyen Paneli</h2>
       <p class="mb-0 opacity-75">Derslerinizi yönetin, materyal yükleyin ve yoklama alın</p>
     </div>
     <a href="{% url 'create_course' %}" class="btn btn-light mt-3 mt-md-0">
@@ -31,7 +50,11 @@
     <div class="d-flex justify-content-between align-items-center flex-wrap">
       <h5 class="mb-0" style="color: white;"><i class="bi bi-book"></i> Derslerim</h5>
       <div class="mt-2 mt-md-0">
-        <span class="badge bg-light text-dark">{{ courses_page.paginator.count }} ders</span>
+        {% if courses_page %}
+          <span class="badge bg-light text-dark">{{ courses_page.paginator.count }} ders</span>
+        {% else %}
+          <span class="badge bg-light text-dark">0 ders</span>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -91,100 +114,139 @@
       </div>
     </form>
     
-    {# Dersler Tablosu #}
-    {% if courses_page %}
+    {# Dersler Tablo Görünümü #}
+    {% if courses_page.object_list %}
       <div class="table-responsive">
         <table class="table table-hover align-middle">
           <thead style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
             <tr>
               <th style="color: white; font-weight: 600;"><i class="bi bi-book"></i> Ders Adı</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-key"></i> Ders Kodu</th>
+              <th style="color: white; font-weight: 600;"><i class="bi bi-key"></i> Kod</th>
               <th style="color: white; font-weight: 600;"><i class="bi bi-building"></i> Fakülte</th>
               <th style="color: white; font-weight: 600;"><i class="bi bi-diagram-3"></i> Bölüm</th>
               <th style="color: white; font-weight: 600;"><i class="bi bi-people"></i> Sınıf</th>
               <th style="color: white; font-weight: 600;"><i class="bi bi-calendar"></i> Tarih</th>
+              <th style="color: white; font-weight: 600;"><i class="bi bi-calendar-day"></i> Gün</th>
               <th style="color: white; font-weight: 600;"><i class="bi bi-clock"></i> Saat</th>
+              <th style="color: white; font-weight: 600;"><i class="bi bi-people-fill"></i> Öğrenciler</th>
               <th style="color: white; font-weight: 600;"><i class="bi bi-broadcast"></i> Durum</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-gear"></i> İşlemler</th>
+              <th style="color: white; font-weight: 600;"><i class="bi bi-gear"></i> Yönetim</th>
             </tr>
           </thead>
-            <tbody>
-            {% for course in courses_page %}
-              {% now "Y-m-d" as today %}
-              {% if course.course_date and course.course_date|date:"Y-m-d" < today %}
-                <tr class="table-danger" style="background-color: #f8d7da !important;">
-              {% else %}
-                <tr>
-              {% endif %}
-                <td>
-                  <strong>{{ course.name }}</strong>
-                </td>
-                <td>
-                  <code class="bg-light px-2 py-1 rounded">{{ course.code }}</code>
-                </td>
-                <td>{{ course.get_allowed_faculty_display|safe }}</td>
-                <td>{{ course.allowed_department }}</td>
-                <td>
-                  <span class="badge bg-info">{{ course.allowed_grade }}. Sınıf</span>
-                </td>
-                <td>
-                  {% if course.course_date %}
-                    {{ course.course_date|date:"d.m.Y" }}
-                  {% else %}
-                    <span class="text-muted">-</span>
-                  {% endif %}
-                </td>
-                <td>
-                  {% if course.schedule %}
-                    {{ course.schedule }}
-                  {% else %}
-                    <span class="text-muted">-</span>
-                  {% endif %}
-                </td>
-                <td>
-                  {% if course.is_live %}
-                    <span class="badge bg-success">
-                      <i class="bi bi-check-circle"></i> Canlı
-                    </span>
-                  {% else %}
-                    <span class="badge bg-secondary">
-                      <i class="bi bi-pause-circle"></i> Pasif
-                    </span>
-                  {% endif %}
-                </td>
-                <td>
-                  <div class="d-flex gap-2 flex-wrap">
-                    {% if not course.is_live %}
-                      {% now "Y-m-d" as today %}
-                      {% if course.course_date and course.course_date|date:"Y-m-d" <= today %}
-                        {% if course.schedule %}
-                          <a href="{% url 'start_course' course.id %}" class="btn btn-sm btn-success" title="Dersi Başlat">
-                            <i class="bi bi-play-circle"></i> Dersi Başlat
-                          </a>
+          <tbody>
+            {% for item in courses_page %}
+              {% with course=item.course %}
+                {% now "Y-m-d" as today %}
+                <tr {% if course.course_date and course|is_course_time_passed or course.is_finished %}class="table-danger" style="background-color: rgba(220, 53, 69, 0.1) !important;"{% endif %}>
+                  <td>
+                    <strong>{{ course.name }}</strong>
+                  </td>
+                  <td>
+                    <code class="bg-light px-2 py-1 rounded">{{ course.code }}</code>
+                  </td>
+                  <td>{{ course.get_allowed_faculty_display|safe }}</td>
+                  <td>{{ course.allowed_department }}</td>
+                  <td>
+                    <span class="badge bg-info">{{ course.allowed_grade }}. Sınıf</span>
+                  </td>
+                  <td>
+                    {% if course.course_date %}
+                      {{ course.course_date|date:"d.m.Y" }}
+                    {% else %}
+                      <span class="text-muted">-</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if course.course_date %}
+                      {{ course.course_date|weekday_tr }}
+                    {% else %}
+                      <span class="text-muted">-</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if course.schedule %}
+                      {{ course.schedule|remove_weekday_from_schedule }}
+                    {% else %}
+                      <span class="text-muted">-</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="d-flex flex-column gap-1">
+                      <div>
+                        <span class="badge bg-success">{{ item.approved_students }} Onaylı</span>
+                      </div>
+                      <div>
+                        <span class="badge bg-warning text-dark">{{ item.pending_students }} Bekleyen</span>
+                      </div>
+                      <div>
+                        <small class="text-muted">Toplam: <strong>{{ item.total_students }}</strong></small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    {% if course.is_finished %}
+                      <span class="badge bg-danger">
+                        <i class="bi bi-x-circle"></i> Bitirildi
+                      </span>
+                    {% elif course|is_course_time_passed %}
+                      <span class="badge bg-warning">
+                        <i class="bi bi-clock-history"></i> Zamanı Geçti
+                      </span>
+                    {% elif course.is_live %}
+                      <span class="badge bg-success">
+                        <i class="bi bi-check-circle"></i> Canlı
+                      </span>
+                    {% else %}
+                      <span class="badge bg-secondary">
+                        <i class="bi bi-pause-circle"></i> Pasif
+                      </span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="d-flex gap-2 flex-wrap">
+                      {% if not course.is_live and not course|is_course_time_passed and not course.is_finished %}
+                        {% now "Y-m-d" as today %}
+                        {% if course.course_date and course.course_date|date:"Y-m-d" <= today %}
+                          {% if course.schedule %}
+                            <a href="{% url 'start_course' course.id %}" class="btn btn-sm btn-success" title="Dersi Başlat" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;">
+                              <i class="bi bi-play-circle"></i> Başlat
+                            </a>
+                          {% else %}
+                            <button class="btn btn-sm btn-secondary" disabled title="Ders saati belirtilmemiş" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;">
+                              <i class="bi bi-play-circle"></i> Başlat
+                            </button>
+                          {% endif %}
                         {% else %}
-                          <button class="btn btn-sm btn-secondary" disabled title="Ders saati belirtilmemiş">
-                            <i class="bi bi-play-circle"></i> Dersi Başlat
+                          <button class="btn btn-sm btn-secondary" disabled title="Ders zamanı henüz gelmedi" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;">
+                            <i class="bi bi-clock-history"></i> Bekliyor
                           </button>
                         {% endif %}
-                      {% else %}
-                        <button class="btn btn-sm btn-secondary" disabled title="Ders zamanı henüz gelmedi">
-                          <i class="bi bi-play-circle"></i> Dersi Başlat
+                      {% elif course.is_live and course.meet_link and not course|is_course_time_passed and not course.is_finished %}
+                        <a href="{{ course.meet_link }}" target="_blank" class="btn btn-sm btn-success" title="Google Meet'e Katıl" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;">
+                          <i class="bi bi-camera-video"></i> Katıl
+                        </a>
+                        <button type="button" class="btn btn-sm btn-danger" title="Dersi Bitir" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;" onclick="showStopCourseModal({{ course.id }}, '{{ course.name|escapejs }}', '{% url 'stop_course' course.id %}')">
+                          <i class="bi bi-stop-circle"></i> Bitir
+                        </button>
+                      {% elif course.is_finished %}
+                        <button class="btn btn-sm btn-secondary" disabled title="Ders bitirilmiştir" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;">
+                          <i class="bi bi-x-circle"></i> Bitirildi
+                        </button>
+                      {% elif course|is_course_time_passed %}
+                        <button class="btn btn-sm btn-secondary" disabled title="Ders zamanı geçmiştir" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;">
+                          <i class="bi bi-clock-history"></i> Zamanı Geçti
                         </button>
                       {% endif %}
-                    {% elif course.is_live and course.meet_link %}
-                      <a href="{{ course.meet_link }}" target="_blank" class="btn btn-sm btn-success" title="Google Meet'e Katıl (Kurucu)">
-                        <i class="bi bi-camera-video"></i> Derse Katıl
+                      <a href="{% url 'course_attendance' course.id %}" class="btn btn-sm btn-primary" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 100px;">
+                        <i class="bi bi-clipboard-check"></i> Yoklama
                       </a>
-                    {% endif %}
-                    <a href="{% url 'course_attendance' course.id %}" class="btn btn-sm btn-primary">
-                      <i class="bi bi-clipboard-check"></i> Yoklama
-                    </a>
-                    <a href="{% url 'course_materials' course.id %}" class="btn btn-sm btn-info">
-                      <i class="bi bi-file-earmark"></i> Materyaller
-                    </a>
-                  </div>
-                </td>
-              </tr>
+                      <a href="{% url 'course_materials' course.id %}" class="btn btn-sm btn-info" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 100px;">
+                        <i class="bi bi-file-earmark"></i> Materyal
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+              {% endwith %}
             {% endfor %}
           </tbody>
         </table>
@@ -254,13 +316,22 @@
         </div>
       </nav>
       {% endif %}
+    {% elif courses_page.paginator.count == 0 %}
+      <div class="empty-state text-center py-5">
+        <i class="bi bi-book text-muted" style="font-size: 3rem;"></i>
+        <h4 class="text-muted mt-3">Henüz dersiniz yok</h4>
+        <p class="text-muted">Yeni ders oluşturmak için yukarıdaki "Yeni Ders Oluştur" butonunu kullanın</p>
+        <a href="{% url 'create_course' %}" class="btn btn-primary mt-3">
+          <i class="bi bi-plus-circle"></i> Yeni Ders Oluştur
+        </a>
+      </div>
     {% else %}
       <div class="empty-state text-center py-5">
         <i class="bi bi-book text-muted" style="font-size: 3rem;"></i>
         <h4 class="text-muted mt-3">Filtre kriterlerine uygun ders bulunamadı</h4>
         <p class="text-muted">Filtreleri değiştirerek tekrar deneyin veya yeni ders oluşturun</p>
         <a href="{% url 'create_course' %}" class="btn btn-primary mt-3">
-          <i class="bi bi-plus-circle"></i> Ders Oluştur
+          <i class="bi bi-plus-circle"></i> Yeni Ders Oluştur
         </a>
       </div>
     {% endif %}
@@ -291,7 +362,7 @@
         </thead>
         <tbody>
           {% for enrollment in pending_enrollments %}
-            <tr>
+            <tr id="enrollment-{{ enrollment.id }}" {% if highlighted_enrollment_id == enrollment.id %}class="table-warning" style="background-color: #fff3cd !important; animation: highlight 2s ease-in-out;"{% endif %}>
               <td><strong>{{ enrollment.user.get_full_name|safe }}</strong></td>
               <td>{{ enrollment.user.email }}</td>
               <td>{{ enrollment.course.name }}</td>
@@ -316,37 +387,411 @@
 </div>
 {% endif %}
 
-{# Bildirimler #}
-{% if notifications %}
-<div class="card mt-4">
-  <div class="card-header d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
-    <h5 class="mb-0" style="color: white;"><i class="bi bi-bell"></i> Bildirimler</h5>
-    {% if notifications %}
-      <span class="badge bg-light text-dark">{{ notifications|length }} yeni</span>
-    {% endif %}
-  </div>
-  <div class="card-body p-0">
-    <div class="list-group list-group-flush">
-      {% for notification in notifications %}
-        <div class="list-group-item {% if not notification.is_read %}border-start border-primary border-3 bg-light{% endif %}">
-          <div class="d-flex justify-content-between align-items-start">
-            <div class="flex-grow-1">
-              <p class="mb-1 {% if not notification.is_read %}fw-bold{% endif %}">
-                <i class="bi bi-{% if not notification.is_read %}bell-fill text-primary{% else %}bell{% endif %}"></i>
-                {{ notification.message }}
-              </p>
-              {% if notification.url %}
-                <a href="{{ notification.url }}" class="btn btn-sm btn-outline-primary mt-2">
-                  <i class="bi bi-eye"></i> Görüntüle
-                </a>
-              {% endif %}
-            </div>
-            <small class="text-muted">{{ notification.created_at|date:'d.m.Y H:i' }}</small>
-          </div>
+{# Bildirimler yukarıda gösteriliyor, header'daki butondan da erişilebilir #}
+
+{% if highlighted_enrollment_id %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const highlightedRow = document.getElementById('enrollment-{{ highlighted_enrollment_id }}');
+    if (highlightedRow) {
+      // Scroll to highlighted enrollment
+      setTimeout(function() {
+        highlightedRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 300);
+    }
+  });
+</script>
+<style>
+  @keyframes highlight {
+    0% { background-color: #ffc107 !important; }
+    50% { background-color: #fff3cd !important; }
+    100% { background-color: #fff3cd !important; }
+  }
+</style>
+{% endif %}
+
+<!-- Dersi Bitir Modal -->
+<div class="modal fade" id="stopCourseModal" tabindex="-1" aria-labelledby="stopCourseModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="background: linear-gradient(135deg, #1a1a2e 0%, #2d2d44 100%); border: 2px solid #0ea6c6; border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);">
+      <div class="modal-header" style="border-bottom: 2px solid rgba(14, 166, 198, 0.3); padding: 1.5rem;">
+        <h5 class="modal-title" id="stopCourseModalLabel" style="color: #ffd700; font-weight: 600; font-size: 1.25rem;">
+          <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>
+          Dersi Bitir
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+      </div>
+      <div class="modal-body" style="padding: 1.5rem; color: #e0e0e0;">
+        <div class="text-center mb-3">
+          <i class="bi bi-stop-circle-fill" style="font-size: 4rem; color: #dc3545; margin-bottom: 1rem; animation: pulse 2s infinite;"></i>
         </div>
-      {% endfor %}
+        <p class="text-center mb-2" style="font-size: 1.1rem; font-weight: 500; line-height: 1.6;">
+          <strong id="stopCourseName" style="color: #0ea6c6; font-size: 1.15rem;"></strong> dersini bitirmek istediğinizden emin misiniz?
+        </p>
+        <div class="alert alert-warning mt-3" style="background: rgba(255, 193, 7, 0.15); border: 1px solid rgba(255, 193, 7, 0.3); border-radius: 8px; color: #ffc107; padding: 1rem;">
+          <i class="bi bi-info-circle me-2"></i>
+          <small style="line-height: 1.6;">Ders bitirildikten sonra başlatılamaz ve öğrenciler katılamaz. Sadece yoklama ve materyal işlemleri yapılabilir.</small>
+        </div>
+      </div>
+      <div class="modal-footer" style="border-top: 2px solid rgba(14, 166, 198, 0.3); padding: 1.5rem; gap: 0.75rem;">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="background: #6c757d; border: none; padding: 0.6rem 1.5rem; border-radius: 8px; font-weight: 500; transition: all 0.3s;">
+          <i class="bi bi-x-circle me-2"></i>İptal
+        </button>
+        <button type="button" id="confirmStopCourseBtn" class="btn btn-danger" onclick="if(this.getAttribute('data-href')) window.location.href = this.getAttribute('data-href');" style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); border: none; padding: 0.6rem 1.5rem; border-radius: 8px; box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3); font-weight: 500; transition: all 0.3s;">
+          <i class="bi bi-check-circle me-2"></i>Evet, Bitir
+        </button>
+      </div>
     </div>
   </div>
 </div>
-{% endif %}
+
+<style>
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.1); opacity: 0.8; }
+  }
+  
+  #stopCourseModal .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(220, 53, 69, 0.4) !important;
+  }
+  
+  #stopCourseModal .btn-secondary:hover {
+    background: #5a6268 !important;
+    box-shadow: 0 4px 15px rgba(108, 117, 125, 0.3) !important;
+  }
+</style>
+
+<script>
+function showStopCourseModal(courseId, courseName, courseUrl) {
+  const modal = new bootstrap.Modal(document.getElementById('stopCourseModal'));
+  document.getElementById('stopCourseName').textContent = courseName;
+  const confirmBtn = document.getElementById('confirmStopCourseBtn');
+  confirmBtn.setAttribute('data-href', courseUrl);
+  modal.show();
+}
+
+// Modal kapatıldığında href'i temizle
+document.addEventListener('DOMContentLoaded', function() {
+  const modal = document.getElementById('stopCourseModal');
+  if (modal) {
+    modal.addEventListener('hidden.bs.modal', function() {
+      const confirmBtn = document.getElementById('confirmStopCourseBtn');
+      confirmBtn.removeAttribute('data-href');
+    });
+  }
+});
+</script>
+
+{# Katılma Talepleri Bölümü #}
+<div class="card mt-4" id="enrollment-requests">
+  <div class="card-header" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+    <div class="d-flex justify-content-between align-items-center flex-wrap">
+      <h5 class="mb-0" style="color: white;"><i class="bi bi-person-check"></i> Katılma Talepleri</h5>
+      <div class="mt-2 mt-md-0">
+        {% if enrollments_page %}
+          <span class="badge bg-light text-dark">{{ enrollments_page.paginator.count }} talep</span>
+        {% else %}
+          <span class="badge bg-light text-dark">0 talep</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="card-body">
+    {% if enrollments_page %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+            <tr>
+              <th style="color: white; font-weight: 600;"><i class="bi bi-person"></i> Öğrenci</th>
+              <th style="color: white; font-weight: 600;"><i class="bi bi-book"></i> Ders</th>
+              <th style="color: white; font-weight: 600;"><i class="bi bi-key"></i> Kod</th>
+              <th style="color: white; font-weight: 600;"><i class="bi bi-calendar"></i> Tarih</th>
+              <th style="color: white; font-weight: 600;"><i class="bi bi-clock"></i> Saat</th>
+              <th style="color: white; font-weight: 600;"><i class="bi bi-info-circle"></i> Bilgi</th>
+              <th style="color: white; font-weight: 600;"><i class="bi bi-gear"></i> İşlemler</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for enrollment in enrollments_page %}
+              <tr>
+                <td>
+                  <strong>{{ enrollment.user.get_full_name|default:enrollment.user.email }}</strong>
+                  <br>
+                  <small class="text-muted">{{ enrollment.user.email }}</small>
+                  {% if enrollment.user.role == 'guest_student' %}
+                    <br>
+                    <span class="badge bg-info" style="font-size: 0.7rem;">
+                      <i class="bi bi-person-badge"></i> Misafir Öğrenci
+                    </span>
+                  {% endif %}
+                </td>
+                <td>
+                  <strong>{{ enrollment.course.name }}</strong>
+                </td>
+                <td>
+                  <code class="bg-light px-2 py-1 rounded">{{ enrollment.course.code }}</code>
+                </td>
+                <td>
+                  {% if enrollment.course.course_date %}
+                    {{ enrollment.course.course_date|date:"d.m.Y" }}
+                  {% else %}
+                    <span class="text-muted">-</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if enrollment.course.schedule %}
+                    {{ enrollment.course.schedule|remove_weekday_from_schedule }}
+                  {% else %}
+                    <span class="text-muted">-</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <small class="text-muted">
+                    <i class="bi bi-clock-history"></i> {{ enrollment.created_at|date:"d.m.Y H:i" }}
+                  </small>
+                </td>
+                <td>
+                  <div class="d-flex gap-2 flex-wrap">
+                    <button type="button" class="btn btn-sm btn-success" onclick="showApproveModal({{ enrollment.id }}, '{{ enrollment.user.get_full_name|default:enrollment.user.email|escapejs }}', '{{ enrollment.course.name|escapejs }}', '{{ enrollment.course.code|escapejs }}')">
+                      <i class="bi bi-check-circle"></i> Onayla
+                    </button>
+                    <button type="button" class="btn btn-sm btn-danger" onclick="showRejectModal({{ enrollment.id }}, '{{ enrollment.user.get_full_name|default:enrollment.user.email|escapejs }}', '{{ enrollment.course.name|escapejs }}', '{{ enrollment.course.code|escapejs }}')">
+                      <i class="bi bi-x-circle"></i> Reddet
+                    </button>
+                    <a href="{% url 'course_detail' enrollment.course.id %}" class="btn btn-sm btn-primary">
+                      <i class="bi bi-eye"></i> Detaylar
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      
+      {# Sayfalama #}
+      {% if enrollments_page.has_other_pages %}
+      <nav aria-label="Sayfa navigasyonu" class="mt-4">
+        <ul class="pagination justify-content-center">
+          {% if enrollments_page.has_previous %}
+            <li class="page-item">
+              <a class="page-link" href="?page_enrollments=1{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">
+                <i class="bi bi-chevron-double-left"></i>
+              </a>
+            </li>
+            <li class="page-item">
+              <a class="page-link" href="?page_enrollments={{ enrollments_page.previous_page_number }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">
+                <i class="bi bi-chevron-left"></i>
+              </a>
+            </li>
+          {% else %}
+            <li class="page-item disabled">
+              <span class="page-link"><i class="bi bi-chevron-double-left"></i></span>
+            </li>
+            <li class="page-item disabled">
+              <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+            </li>
+          {% endif %}
+          
+          {% for num in enrollments_page.paginator.page_range %}
+            {% if enrollments_page.number == num %}
+              <li class="page-item active">
+                <span class="page-link">{{ num }}</span>
+              </li>
+            {% elif num > enrollments_page.number|add:'-3' and num < enrollments_page.number|add:'3' %}
+              <li class="page-item">
+                <a class="page-link" href="?page_enrollments={{ num }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">{{ num }}</a>
+              </li>
+            {% endif %}
+          {% endfor %}
+          
+          {% if enrollments_page.has_next %}
+            <li class="page-item">
+              <a class="page-link" href="?page_enrollments={{ enrollments_page.next_page_number }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">
+                <i class="bi bi-chevron-right"></i>
+              </a>
+            </li>
+            <li class="page-item">
+              <a class="page-link" href="?page_enrollments={{ enrollments_page.paginator.num_pages }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">
+                <i class="bi bi-chevron-double-right"></i>
+              </a>
+            </li>
+          {% else %}
+            <li class="page-item disabled">
+              <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+            </li>
+            <li class="page-item disabled">
+              <span class="page-link"><i class="bi bi-chevron-double-right"></i></span>
+            </li>
+          {% endif %}
+        </ul>
+        <div class="text-center mt-2">
+          <small class="text-muted">
+            Sayfa {{ enrollments_page.number }} / {{ enrollments_page.paginator.num_pages }} 
+            (Toplam {{ enrollments_page.paginator.count }} talep)
+          </small>
+        </div>
+      </nav>
+      {% endif %}
+    {% else %}
+      <div class="empty-state text-center py-5">
+        <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
+        <h4 class="text-muted mt-3">Henüz katılım talebi bulunmuyor</h4>
+        <p class="text-muted">Gelen katılım talepleri burada görüntülenecektir</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{# Onay Modal #}
+<div class="modal fade" id="approveEnrollmentModal" tabindex="-1" aria-labelledby="approveEnrollmentModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="background: linear-gradient(135deg, #1a1a2e 0%, #2d2d44 100%); border: 2px solid #28a745; border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);">
+      <div class="modal-header" style="border-bottom: 2px solid rgba(40, 167, 69, 0.3); padding: 1.5rem;">
+        <h5 class="modal-title" id="approveEnrollmentModalLabel" style="color: #28a745; font-weight: 600; font-size: 1.25rem;">
+          <i class="bi bi-check-circle-fill me-2"></i>
+          Katılım Talebini Onayla
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+      </div>
+      <div class="modal-body" style="padding: 1.5rem; color: #e0e0e0;">
+        <div class="text-center mb-3">
+          <i class="bi bi-person-check-fill" style="font-size: 4rem; color: #28a745; margin-bottom: 1rem; animation: pulse 2s infinite;"></i>
+        </div>
+        <p class="text-center mb-2" style="font-size: 1.1rem; font-weight: 500; line-height: 1.6;">
+          <strong id="approveStudentName" style="color: #0ea6c6; font-size: 1.15rem;"></strong> öğrencisini
+        </p>
+        <p class="text-center mb-3" style="font-size: 1.1rem; font-weight: 500; line-height: 1.6;">
+          <strong id="approveCourseName" style="color: #0ea6c6; font-size: 1.15rem;"></strong> dersine kabul etmek istediğinizden emin misiniz?
+        </p>
+        <div class="alert alert-success mt-3" style="background: rgba(40, 167, 69, 0.15); border: 1px solid rgba(40, 167, 69, 0.3); border-radius: 8px; color: #28a745; padding: 1rem;">
+          <i class="bi bi-info-circle me-2"></i>
+          <small style="line-height: 1.6;">Öğrenci derse kayıtlı olacak ve ders materyallerine erişebilecektir.</small>
+        </div>
+        <div class="mt-3 p-3" style="background: rgba(255, 255, 255, 0.05); border-radius: 8px; border-left: 3px solid #28a745;">
+          <small style="color: #b0b0b0;">
+            <i class="bi bi-key me-1"></i>
+            <strong>Ders Kodu:</strong> <span id="approveCourseCode"></span>
+          </small>
+        </div>
+      </div>
+      <div class="modal-footer" style="border-top: 2px solid rgba(40, 167, 69, 0.3); padding: 1.5rem; gap: 0.75rem;">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="background: #6c757d; border: none; padding: 0.6rem 1.5rem; border-radius: 8px; font-weight: 500; transition: all 0.3s;">
+          <i class="bi bi-x-circle me-2"></i>İptal
+        </button>
+        <a id="confirmApproveBtn" href="" class="btn btn-success" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); border: none; padding: 0.6rem 1.5rem; border-radius: 8px; box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3); font-weight: 500; transition: all 0.3s;">
+          <i class="bi bi-check-circle me-2"></i>Evet, Onayla
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Reddet Modal #}
+<div class="modal fade" id="rejectEnrollmentModal" tabindex="-1" aria-labelledby="rejectEnrollmentModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="background: linear-gradient(135deg, #1a1a2e 0%, #2d2d44 100%); border: 2px solid #dc3545; border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);">
+      <div class="modal-header" style="border-bottom: 2px solid rgba(220, 53, 69, 0.3); padding: 1.5rem;">
+        <h5 class="modal-title" id="rejectEnrollmentModalLabel" style="color: #dc3545; font-weight: 600; font-size: 1.25rem;">
+          <i class="bi bi-x-circle-fill me-2"></i>
+          Katılım Talebini Reddet
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+      </div>
+      <div class="modal-body" style="padding: 1.5rem; color: #e0e0e0;">
+        <div class="text-center mb-3">
+          <i class="bi bi-person-x-fill" style="font-size: 4rem; color: #dc3545; margin-bottom: 1rem; animation: pulse 2s infinite;"></i>
+        </div>
+        <p class="text-center mb-2" style="font-size: 1.1rem; font-weight: 500; line-height: 1.6;">
+          <strong id="rejectStudentName" style="color: #0ea6c6; font-size: 1.15rem;"></strong> öğrencisinin
+        </p>
+        <p class="text-center mb-3" style="font-size: 1.1rem; font-weight: 500; line-height: 1.6;">
+          <strong id="rejectCourseName" style="color: #0ea6c6; font-size: 1.15rem;"></strong> dersine katılım talebini reddetmek istediğinizden emin misiniz?
+        </p>
+        <div class="alert alert-danger mt-3" style="background: rgba(220, 53, 69, 0.15); border: 1px solid rgba(220, 53, 69, 0.3); border-radius: 8px; color: #dc3545; padding: 1rem;">
+          <i class="bi bi-exclamation-triangle me-2"></i>
+          <small style="line-height: 1.6;">Öğrenciye reddedildi bildirimi gönderilecektir. Bu işlem geri alınamaz.</small>
+        </div>
+        <div class="mt-3 p-3" style="background: rgba(255, 255, 255, 0.05); border-radius: 8px; border-left: 3px solid #dc3545;">
+          <small style="color: #b0b0b0;">
+            <i class="bi bi-key me-1"></i>
+            <strong>Ders Kodu:</strong> <span id="rejectCourseCode"></span>
+          </small>
+        </div>
+      </div>
+      <div class="modal-footer" style="border-top: 2px solid rgba(220, 53, 69, 0.3); padding: 1.5rem; gap: 0.75rem;">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="background: #6c757d; border: none; padding: 0.6rem 1.5rem; border-radius: 8px; font-weight: 500; transition: all 0.3s;">
+          <i class="bi bi-x-circle me-2"></i>İptal
+        </button>
+        <a id="confirmRejectBtn" href="" class="btn btn-danger" style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); border: none; padding: 0.6rem 1.5rem; border-radius: 8px; box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3); font-weight: 500; transition: all 0.3s;">
+          <i class="bi bi-x-circle me-2"></i>Evet, Reddet
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showApproveModal(enrollmentId, studentName, courseName, courseCode) {
+  const modal = new bootstrap.Modal(document.getElementById('approveEnrollmentModal'));
+  document.getElementById('approveStudentName').textContent = studentName;
+  document.getElementById('approveCourseName').textContent = courseName;
+  document.getElementById('approveCourseCode').textContent = courseCode;
+  
+  const baseUrl = "{% url 'approve_enrollment' 999999 'approve' %}";
+  const finalUrl = baseUrl.replace('999999', enrollmentId.toString());
+  document.getElementById('confirmApproveBtn').href = finalUrl;
+  
+  modal.show();
+}
+
+function showRejectModal(enrollmentId, studentName, courseName, courseCode) {
+  const modal = new bootstrap.Modal(document.getElementById('rejectEnrollmentModal'));
+  document.getElementById('rejectStudentName').textContent = studentName;
+  document.getElementById('rejectCourseName').textContent = courseName;
+  document.getElementById('rejectCourseCode').textContent = courseCode;
+  
+  const baseUrl = "{% url 'approve_enrollment' 999999 'reject' %}";
+  const finalUrl = baseUrl.replace('999999', enrollmentId.toString());
+  document.getElementById('confirmRejectBtn').href = finalUrl;
+  
+  modal.show();
+}
+
+// Modal kapatıldığında href'leri temizle
+document.addEventListener('DOMContentLoaded', function() {
+  const approveModal = document.getElementById('approveEnrollmentModal');
+  const rejectModal = document.getElementById('rejectEnrollmentModal');
+  
+  if (approveModal) {
+    approveModal.addEventListener('hidden.bs.modal', function() {
+      document.getElementById('confirmApproveBtn').href = '';
+    });
+  }
+  
+  if (rejectModal) {
+    rejectModal.addEventListener('hidden.bs.modal', function() {
+      document.getElementById('confirmRejectBtn').href = '';
+    });
+  }
+});
+
+// Hash ile katılım talepleri bölümüne scroll
+if (window.location.hash === '#enrollment-requests') {
+  const targetElement = document.getElementById('enrollment-requests');
+  if (targetElement) {
+    // Kısa bir gecikme ile scroll yap (sayfa yüklenmesi için)
+    setTimeout(function() {
+      targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Biraz highlight efekti ekle
+      targetElement.style.transition = 'box-shadow 0.3s ease';
+      targetElement.style.boxShadow = '0 0 20px rgba(14, 166, 198, 0.5)';
+      setTimeout(function() {
+        targetElement.style.boxShadow = '';
+      }, 2000);
+    }, 300);
+  }
+}
+</script>
 {% endblock %}

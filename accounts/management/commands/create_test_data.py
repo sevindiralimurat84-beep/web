@@ -53,7 +53,7 @@ class Command(BaseCommand):
             '--password',
             type=str,
             default='515546ams',
-            help='Öğrenci ve hoca şifreleri (varsayılan: 515546ams)',
+            help='Öğrenci ve akademisyen şifreleri (varsayılan: 515546ams)',
         )
 
     def handle(self, *args, **options):
@@ -104,10 +104,10 @@ class Command(BaseCommand):
         
         self.stdout.write(self.style.SUCCESS(f'{student_count} öğrenci oluşturuldu.'))
         
-        # Hoca oluştur
+        # Akademisyen oluştur
         teacher_first_name = random.choice(FIRST_NAMES)
         teacher_last_name = random.choice(LAST_NAMES)
-        teacher_email = f"{teacher_first_name.lower()}.{teacher_last_name.lower()}.hoca@test.edu.tr"
+        teacher_email = f"{teacher_first_name.lower()}.{teacher_last_name.lower()}.akademisyen@test.edu.tr"
         
         # Email benzersiz olmalı
         counter = 1
@@ -124,9 +124,11 @@ class Command(BaseCommand):
             role=User.Roles.TEACHER
         )
         
-        self.stdout.write(self.style.SUCCESS(f'Hoca oluşturuldu: {teacher.get_full_name()} ({teacher_email})'))
+        self.stdout.write(self.style.SUCCESS(f'Akademisyen oluşturuldu: {teacher.get_full_name()} ({teacher_email})'))
         self.stdout.write(self.style.SUCCESS(f'\nTüm kullanıcılar için şifre: {password}'))
-        self.stdout.write(self.style.SUCCESS(f'\nToplam: {student_count} öğrenci + 1 hoca = {student_count + 1} kullanıcı'))
+        self.stdout.write(self.style.SUCCESS(f'\nToplam: {student_count} öğrenci + 1 akademisyen = {student_count + 1} kullanıcı'))
+
+
 
 
 

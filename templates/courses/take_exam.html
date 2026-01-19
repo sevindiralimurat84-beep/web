@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% block title %}{{ exam.title }} - Sınav{% endblock %}
+{% block extra_css %}
+<style>
+  .question-card {
+    border-left: 4px solid #0ea6c6;
+    margin-bottom: 2rem;
+  }
+  .timer-alert {
+    position: sticky;
+    top: 20px;
+    z-index: 100;
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2 class="mb-2"><i class="bi bi-pencil-square"></i> {{ exam.title }}</h2>
+      <p class="mb-0 opacity-75">{{ exam.course.name }}</p>
+    </div>
+    <div class="text-end">
+      <div class="alert alert-warning timer-alert mb-0" id="timerAlert">
+        <i class="bi bi-clock"></i> Kalan Süre: <strong id="timer">--:--</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="alert alert-info">
+  <i class="bi bi-info-circle"></i> <strong>Bilgi:</strong> 
+  <ul class="mb-0 mt-2">
+    <li>Süre: {{ exam.duration }} dakika</li>
+    <li>Toplam Soru: {{ questions.count }}</li>
+    <li>Geçme Notu: {{ exam.passing_score }}%</li>
+    <li>Sınavı tamamladıktan sonra sonuçlarınızı görebilirsiniz.</li>
+  </ul>
+</div>
+
+<form method="post" id="examForm">
+  {% csrf_token %}
+  
+  {% for question in questions %}
+    <div class="card question-card">
+      <div class="card-header">
+        <h5 class="mb-0">
+          Soru {{ question.order }} 
+          <span class="badge bg-primary">{{ question.points }} puan</span>
+        </h5>
+      </div>
+      <div class="card-body">
+        <p class="mb-3">{{ question.question_text }}</p>
+        
+        {% if question.question_image %}
+          <div class="mb-3">
+            <img src="{{ question.question_image.url }}" alt="Soru görseli" class="img-fluid rounded" style="max-width: 100%; height: auto;">
+          </div>
+        {% endif %}
+        
+        <div class="answers">
+          {% for answer in question.answers.all %}
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="radio" name="question_{{ question.id }}" id="answer_{{ answer.id }}" value="{{ answer.id }}" required>
+              <label class="form-check-label" for="answer_{{ answer.id }}">
+                {{ answer.answer_text }}
+              </label>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+  
+  <div class="card">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <strong>Toplam Soru:</strong> {{ questions.count }}
+          <br>
+          <small class="text-muted">Lütfen tüm soruları cevaplayın.</small>
+        </div>
+        <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#completeExamModal">
+          <i class="bi bi-check-circle"></i> Sınavı Tamamla
+        </button>
+      </div>
+    </div>
+  </div>
+</form>
+
+<!-- Sınav Tamamlama Onay Modal -->
+<div class="modal fade" id="completeExamModal" tabindex="-1" aria-labelledby="completeExamModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white; border: none; border-radius: 12px;">
+      <div class="modal-header border-0" style="border-radius: 12px 12px 0 0;">
+        <h5 class="modal-title" id="completeExamModalLabel">
+          <i class="bi bi-exclamation-triangle-fill text-warning"></i> Sınavı Tamamlamak İstediğinizden Emin misiniz?
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" style="background: rgba(255, 255, 255, 0.1); border-radius: 8px; margin: 1rem; padding: 1.5rem;">
+        <div class="alert alert-warning mb-3" role="alert" style="background: rgba(255, 193, 7, 0.2); border-color: #ffc107; color: #ffc107;">
+          <i class="bi bi-info-circle"></i> <strong>Önemli:</strong>
+          <ul class="mb-0 mt-2" style="color: white;">
+            <li>Sınavı tamamladıktan sonra cevaplarınızı değiştiremezsiniz.</li>
+            <li>Sonuçlarınız otomatik olarak hesaplanacak ve görüntülenebilecek.</li>
+            <li>Lütfen tüm soruları cevapladığınızdan emin olun.</li>
+          </ul>
+        </div>
+        <div class="d-flex align-items-center gap-3 mb-3 p-3" style="background: rgba(255, 255, 255, 0.1); border-radius: 8px;">
+          <i class="bi bi-clock-history" style="font-size: 2rem; color: #ffc107;"></i>
+          <div>
+            <strong>Kalan Süre:</strong>
+            <span id="modalRemainingTime" class="badge bg-light text-dark ms-2 fs-6">--:--</span>
+          </div>
+        </div>
+        <p class="mb-0 text-light text-center">
+          <i class="bi bi-question-circle"></i> Devam etmek istediğinizden emin misiniz?
+        </p>
+      </div>
+      <div class="modal-footer border-0" style="border-radius: 0 0 12px 12px;">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius: 8px;">
+          <i class="bi bi-x-circle"></i> İptal
+        </button>
+        <button type="button" class="btn btn-light" id="confirmCompleteBtn" onclick="document.getElementById('examForm').submit();" style="border-radius: 8px; font-weight: 600;">
+          <i class="bi bi-check-circle"></i> Evet, Tamamla
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let remainingTime = {{ remaining_time|default:0 }};
+const timerElement = document.getElementById('timer');
+const timerAlert = document.getElementById('timerAlert');
+const examForm = document.getElementById('examForm');
+
+function formatTime(seconds) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = Math.floor(seconds % 60);
+  
+  return hours > 0 
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+    : `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function updateTimer() {
+  if (remainingTime <= 0) {
+    timerElement.textContent = '00:00';
+    timerAlert.className = 'alert alert-danger';
+    timerAlert.innerHTML = '<i class="bi bi-exclamation-triangle"></i> <strong>Süre Doldu!</strong> Sayfa yenilenecek...';
+    setTimeout(() => {
+      examForm.submit();
+    }, 2000);
+    return;
+  }
+  
+  const timeString = formatTime(remainingTime);
+  timerElement.textContent = timeString;
+  
+  // Modal'daki süreyi de güncelle
+  const modalTimeElement = document.getElementById('modalRemainingTime');
+  if (modalTimeElement) {
+    modalTimeElement.textContent = timeString;
+  }
+  
+  if (remainingTime < 300) { // Son 5 dakika
+    timerAlert.className = 'alert alert-danger';
+  } else if (remainingTime < 600) { // Son 10 dakika
+    timerAlert.className = 'alert alert-warning';
+  }
+  
+  remainingTime--;
+}
+
+updateTimer();
+setInterval(updateTimer, 1000);
+</script>
+{% endblock %}
+

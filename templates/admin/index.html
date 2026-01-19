@@ -1,54 +1,479 @@
 {% extends "admin/base_site.html" %}
 {% load i18n static %}
 
-{% block content %}
-<div id="content-main">
-    <h1>Ana Sayfa</h1>
-    
-    <div class="app-list">
-        {% if app_list %}
-            {% for app in app_list %}
-                {% if app.app_label != 'auth' and app.app_label != 'authtoken' and 'kimlik' not in app.name|lower and 'doğrulama' not in app.name|lower and 'yetkilendirme' not in app.name|lower and 'authentication' not in app.name|lower and 'authorization' not in app.name|lower %}
-                <div class="module">
-                    <table>
-                        <caption>
-                            <a href="{{ app.app_url }}" class="section" title="{% blocktranslate with name=app.name %}Models in the {{ name }} application{% endblocktranslate %}">{{ app.name }}</a>
-                        </caption>
-                        {% for model in app.models %}
-                            <tr class="model-{{ model.object_name|lower }}">
-                                {% if model.admin_url %}
-                                    <th scope="row"><a href="{{ model.admin_url }}">{{ model.name }}</a></th>
-                                {% else %}
-                                    <th scope="row">{{ model.name }}</th>
-                                {% endif %}
-
-                                {% if model.add_url %}
-                                    <td><a href="{{ model.add_url }}" class="addlink">{% translate 'Add' %}</a></td>
-                                {% else %}
-                                    <td>&nbsp;</td>
-                                {% endif %}
-
-                                {% if model.admin_url %}
-                                    {% if model.view_only %}
-                                        <td><a href="{{ model.admin_url }}" class="viewlink">{% translate 'View' %}</a></td>
-                                    {% else %}
-                                        <td><a href="{{ model.admin_url }}" class="changelink">{% translate 'Change' %}</a></td>
-                                    {% endif %}
-                                {% else %}
-                                    <td>&nbsp;</td>
-                                {% endif %}
-                            </tr>
-                        {% endfor %}
-                    </table>
-                </div>
-                {% endif %}
-            {% empty %}
-                <p>{% translate "You don't have permission to view or edit anything." %}</p>
-            {% endfor %}
-        {% else %}
-            <p>{% translate "You don't have permission to view or edit anything." %}</p>
-        {% endif %}
-    </div>
-</div>
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  body {
+    background: #1a1a2e !important;
+    color: #e0e0e0;
+  }
+  
+  body {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    height: auto !important;
+    min-height: 100vh !important;
+  }
+  
+  #content {
+    background: #1a1a2e !important;
+    padding: 1rem !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    min-width: 100% !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    min-height: calc(100vh - 80px) !important;
+    height: 100% !important;
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  
+  #content-main {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 100% !important;
+    box-sizing: border-box !important;
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  
+  /* Dark mode için module stilleri */
+  .module {
+    background: #2d2d44 !important;
+    border: 1px solid rgba(255,255,255,0.1) !important;
+    color: #e0e0e0 !important;
+  }
+  
+  .module table {
+    color: #e0e0e0 !important;
+  }
+  
+  .module th {
+    color: #0ea6c6 !important;
+    border-bottom: 1px solid rgba(255,255,255,0.1) !important;
+  }
+  
+  .module td {
+    border-bottom: 1px solid rgba(255,255,255,0.05) !important;
+  }
+  
+  .module caption a {
+    color: #0ea6c6 !important;
+  }
+  
+  .module .addlink {
+    color: #4ade80 !important;
+  }
+  
+  .module .changelink {
+    color: #fbbf24 !important;
+  }
+  
+  .dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding: 1rem !important;
+    background: linear-gradient(135deg, #1a1a2e 0%, #2d2d44 100%);
+    border-radius: 0 !important;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  
+  .dashboard-section {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    margin-top: 1.5rem;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 100% !important;
+    box-sizing: border-box !important;
+    flex: 1 1 auto !important;
+  }
+  
+  /* Dashboard section içindeki elementlerin padding'ini kaldır */
+  .dashboard-section > * {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  
+  .dashboard-header h1 {
+    color: #fff;
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 700;
+  }
+  
+  .dashboard-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: #fff;
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 1.25rem;
+  }
+  
+  .dashboard-title i {
+    font-size: 1.8rem;
+    color: #0ea6c6;
+  }
+  
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  
+  @media (min-width: 1400px) {
+    .stats-grid {
+      grid-template-columns: repeat(5, 1fr);
+    }
+  }
+  
+  @media (min-width: 1200px) and (max-width: 1399px) {
+    .stats-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  
+  @media (min-width: 768px) and (max-width: 1199px) {
+    .stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  
+  @media (max-width: 767px) {
+    .stats-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  
+  .stat-card {
+    background: linear-gradient(135deg, #2d2d44 0%, #3a3a52 100%);
+    border-radius: 12px;
+    padding: 1rem;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    transition: all 0.3s ease;
+    border: 1px solid rgba(255,255,255,0.1);
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  
+  .stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+  }
+  
+  .stat-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+  }
+  
+  .stat-icon {
+    font-size: 2.5rem;
+    opacity: 0.8;
+  }
+  
+  .stat-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #fff;
+    margin: 0.5rem 0;
+  }
+  
+  .stat-label {
+    font-size: 0.9rem;
+    color: #b0b0b0;
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  
+  .stat-trend {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    font-size: 0.85rem;
+    color: #4ade80;
+  }
+  
+  .stat-trend i {
+    font-size: 1rem;
+  }
+  
+  .module {
+    background: #2d2d44;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+  }
+  
+  .module table {
+    width: 100%;
+    color: #e0e0e0;
+  }
+  
+  .module caption {
+    background: transparent;
+    color: #fff;
+    font-weight: 600;
+    font-size: 1.1rem;
+    padding: 0;
+    margin-bottom: 1rem;
+  }
+  
+  .module caption a {
+    color: #0ea6c6;
+    text-decoration: none;
+  }
+  
+  .module caption a:hover {
+    color: #0ea6c6;
+    text-decoration: underline;
+  }
+  
+  .module th {
+    color: #fff;
+    font-weight: 600;
+    padding: 0.75rem;
+  }
+  
+  .module th a {
+    color: #0ea6c6;
+    text-decoration: none;
+  }
+  
+  .module th a:hover {
+    color: #0ea6c6;
+    text-decoration: underline;
+  }
+  
+  .module .addlink,
+  .module .changelink {
+    color: #4ade80;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  
+  .module .addlink:hover,
+  .module .changelink:hover {
+    color: #4ade80;
+    text-decoration: underline;
+  }
+</style>
 {% endblock %}
 
+{% block content %}
+<div id="content-main">
+  {# Dashboard Header #}
+  <div class="dashboard-header">
+    <h1>Site Yönetimi</h1>
+  </div>
+  
+  {# Dashboard Section #}
+  <div class="dashboard-section">
+    <div class="dashboard-title">
+      <i class="bi bi-speedometer2"></i>
+      Dashboard
+    </div>
+    
+    {# Statistics Cards #}
+    {% if stats %}
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <div>
+            <div class="stat-value">{{ stats.total_users }}</div>
+            <div class="stat-label">TOPLAM KULLANICI</div>
+          </div>
+          <i class="bi bi-people-fill stat-icon" style="color: #0ea6c6;"></i>
+        </div>
+        <div class="stat-trend">
+          <i class="bi bi-arrow-up"></i>
+          <span>Son 24 saat</span>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <div>
+            <div class="stat-value">{{ stats.total_courses }}</div>
+            <div class="stat-label">TOPLAM DERS</div>
+          </div>
+          <i class="bi bi-book-fill stat-icon" style="color: #4ade80;"></i>
+        </div>
+        <div class="stat-trend">
+          <i class="bi bi-arrow-up"></i>
+          <span>Son 24 saat</span>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <div>
+            <div class="stat-value">{{ stats.total_enrollments }}</div>
+            <div class="stat-label">TOPLAM KAYIT</div>
+          </div>
+          <i class="bi bi-person-plus-fill stat-icon" style="color: #fbbf24;"></i>
+        </div>
+        <div class="stat-trend">
+          <i class="bi bi-arrow-up"></i>
+          <span>Son 24 saat</span>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <div>
+            <div class="stat-value">{{ stats.total_notifications }}</div>
+            <div class="stat-label">TOPLAM BİLDİRİM</div>
+          </div>
+          <i class="bi bi-bell-fill stat-icon" style="color: #f87171;"></i>
+        </div>
+        <div class="stat-trend">
+          <i class="bi bi-arrow-up"></i>
+          <span>Son 24 saat</span>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <div>
+            <div class="stat-value">{{ stats.total_students }}</div>
+            <div class="stat-label">ÖĞRENCİ</div>
+          </div>
+          <i class="bi bi-mortarboard-fill stat-icon" style="color: #a78bfa;"></i>
+        </div>
+        <div class="stat-trend">
+          <i class="bi bi-arrow-up"></i>
+          <span>Son 24 saat</span>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <div>
+            <div class="stat-value">{{ stats.total_teachers }}</div>
+            <div class="stat-label">AKADEMİSYEN</div>
+          </div>
+          <i class="bi bi-person-badge-fill stat-icon" style="color: #60a5fa;"></i>
+        </div>
+        <div class="stat-trend">
+          <i class="bi bi-arrow-up"></i>
+          <span>Son 24 saat</span>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <div>
+            <div class="stat-value">{{ stats.total_attendances|default:0 }}</div>
+            <div class="stat-label">YOKLAMA</div>
+          </div>
+          <i class="bi bi-file-text-fill stat-icon" style="color: #34d399;"></i>
+        </div>
+        <div class="stat-trend">
+          <i class="bi bi-arrow-up"></i>
+          <span>Son 24 saat</span>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-card-header">
+          <div>
+            <div class="stat-value">{{ stats.live_courses }}</div>
+            <div class="stat-label">CANLI DERS</div>
+          </div>
+          <i class="bi bi-broadcast-pin-fill stat-icon" style="color: #fb7185;"></i>
+        </div>
+        <div class="stat-trend">
+          <i class="bi bi-arrow-up"></i>
+          <span>Son 24 saat</span>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    
+    {# Model Listesi #}
+    {% if app_list %}
+      {% for app in app_list %}
+        {% if app.app_label != 'auth' and app.app_label != 'authtoken' and 'kimlik' not in app.name|lower and 'doğrulama' not in app.name|lower and 'yetkilendirme' not in app.name|lower and 'authentication' not in app.name|lower and 'authorization' not in app.name|lower %}
+        <div class="module">
+          <table>
+            <caption>
+              <a href="{{ app.app_url }}" class="section" title="{% blocktranslate with name=app.name %}Models in the {{ name }} application{% endblocktranslate %}">{{ app.name }}</a>
+            </caption>
+            {% for model in app.models %}
+              <tr class="model-{{ model.object_name|lower }}">
+                {% if model.admin_url %}
+                  <th scope="row"><a href="{{ model.admin_url }}">{{ model.name }}</a></th>
+                {% else %}
+                  <th scope="row">{{ model.name }}</th>
+                {% endif %}
+
+                {% if model.add_url %}
+                  <td><a href="{{ model.add_url }}" class="addlink">{% translate 'Add' %}</a></td>
+                {% else %}
+                  <td>&nbsp;</td>
+                {% endif %}
+
+                {% if model.admin_url %}
+                  {% if model.view_only %}
+                    <td><a href="{{ model.admin_url }}" class="viewlink">{% translate 'View' %}</a></td>
+                  {% else %}
+                    <td><a href="{{ model.admin_url }}" class="changelink">{% translate 'Change' %}</a></td>
+                  {% endif %}
+                {% else %}
+                  <td>&nbsp;</td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </table>
+        </div>
+        {% endif %}
+      {% empty %}
+        <p>{% translate "You don't have permission to view or edit anything." %}</p>
+      {% endfor %}
+    {% else %}
+      <p>{% translate "You don't have permission to view or edit anything." %}</p>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

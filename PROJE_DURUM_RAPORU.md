@@ -50,8 +50,8 @@
 
 #### Kurs URL'leri (`/kurs/`)
 - `/derslerim/` - Öğrenci dersleri
-- `/hoca/panel/` - Hoca paneli
-- `/hoca/ders-olustur/` - Ders oluşturma
+- `/akademisyen/panel/` - Akademisyen paneli
+- `/akademisyen/ders-olustur/` - Ders oluşturma
 - `/ders-detay/<id>/` - Ders detayı
 - `/katil/` - Ders koduna göre katılma
 - `/materyal-yukle/<id>/` - Materyal yükleme
@@ -110,6 +110,8 @@ python manage.py collectstatic --noinput
 python manage.py migrate
 gunicorn ozal_online.wsgi:application
 ```
+
+
 
 
 

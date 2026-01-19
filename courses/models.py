@@ -4,27 +4,135 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.crypto import get_random_string
 
 
+class Semester(models.Model):
+    """Akademik dönem (Güz/Bahar)"""
+    class Period(models.TextChoices):
+        FALL = 'guz', _('Güz')
+        SPRING = 'bahar', _('Bahar')
+    
+    academic_year = models.CharField(_('Akademik Yıl'), max_length=9, help_text=_('Örn: 2024-2025'))
+    period = models.CharField(_('Dönem'), max_length=10, choices=Period.choices)
+    
+    class Meta:
+        verbose_name = _('Dönem')
+        verbose_name_plural = _('Dönemler')
+        unique_together = ('academic_year', 'period')
+        ordering = ['-academic_year', 'period']
+    
+    def __str__(self):
+        return f"{self.academic_year} {self.get_period_display()}"
+
+
+class CurriculumCourse(models.Model):
+    """Müfredat dersi - bölüm/sınıf/döneme göre ders tanımı"""
+    semester = models.ForeignKey(
+        Semester,
+        on_delete=models.CASCADE,
+        related_name='curriculum_courses',
+        verbose_name=_('Dönem')
+    )
+    name = models.CharField(_('Ders Adı'), max_length=150)
+    code = models.CharField(_('Ders Kodu'), max_length=20, blank=True)
+    
+    # Course.Faculty ile uyum için aynı choices
+    class Faculty(models.TextChoices):
+        ENGINEERING = 'ENG', _('Mühendislik ve Doğa Bilimleri Fakültesi')
+        HEALTH = 'HLT', _('Sağlık Bilimleri Fakültesi')
+        ART = 'ART', _('Sanat, Tasarım ve Mimarlık Fakültesi')
+        SOCIAL = 'SOC', _('Sosyal ve Beşeri Bilimler Fakültesi')
+        AGRICULTURE = 'AGR', _('Ziraat Fakültesi')
+        AVIATION = 'AVI', _('Sivil Havacılık Yüksekokulu')
+        MEDICINE = 'MED', _('Tıp Fakültesi')
+        OTHER = 'OTH', _('Diğer')
+    
+    faculty = models.CharField(_('Fakülte'), max_length=8, choices=Faculty.choices)
+    department = models.CharField(_('Bölüm'), max_length=128)
+    grade = models.PositiveSmallIntegerField(_('Sınıf'))
+    
+    class Meta:
+        verbose_name = _('Müfredat Dersi')
+        verbose_name_plural = _('Müfredat Dersleri')
+        ordering = ['semester', 'faculty', 'department', 'grade', 'name']
+        indexes = [
+            models.Index(fields=['semester', 'faculty', 'department', 'grade']),
+        ]
+    
+    def __str__(self):
+        return f"{self.name} ({self.department} {self.grade}. Sınıf)"
+
+
+class CurriculumSchedule(models.Model):
+    """Müfredat ders programı - hangi gün/saatte"""
+    class Day(models.IntegerChoices):
+        MONDAY = 1, _('Pazartesi')
+        TUESDAY = 2, _('Salı')
+        WEDNESDAY = 3, _('Çarşamba')
+        THURSDAY = 4, _('Perşembe')
+        FRIDAY = 5, _('Cuma')
+    
+    curriculum_course = models.ForeignKey(
+        CurriculumCourse,
+        on_delete=models.CASCADE,
+        related_name='schedules',
+        verbose_name=_('Müfredat Dersi')
+    )
+    day_of_week = models.PositiveSmallIntegerField(_('Gün'), choices=Day.choices)
+    start_time = models.TimeField(_('Başlangıç'))
+    end_time = models.TimeField(_('Bitiş'))
+    
+    class Meta:
+        verbose_name = _('Ders Programı')
+        verbose_name_plural = _('Ders Programları')
+        ordering = ['curriculum_course', 'day_of_week', 'start_time']
+    
+    def __str__(self):
+        from django.utils.dateformat import time_format
+        return f"{self.curriculum_course.name} - {self.get_day_of_week_display()} {self.start_time.strftime('%H:%M')}-{self.end_time.strftime('%H:%M')}"
+
+
 class Course(models.Model):
     name = models.CharField(_('Ders Adı'), max_length=150)
     code = models.CharField(_('Kod'), max_length=8, unique=True, editable=False)
     teacher = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        verbose_name=_('Hoca'),
+        verbose_name=_('Akademisyen'),
         on_delete=models.CASCADE,
         related_name='taught_courses',
         limit_choices_to={'role': 'teacher'},
     )
+    semester = models.ForeignKey(
+        Semester,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='courses',
+        verbose_name=_('Dönem')
+    )
+    curriculum_course = models.ForeignKey(
+        CurriculumCourse,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='course_instances',
+        verbose_name=_('Müfredat Dersi')
+    )
     schedule = models.CharField(_('Ders Saati'), max_length=128, blank=True)
     course_date = models.DateField(_('Ders Tarihi'), null=True, blank=True)
     is_live = models.BooleanField(_('Canlı'), default=False)
+    is_finished = models.BooleanField(_('Bitirildi'), default=False, help_text=_('Ders bitirildi mi?'))
     meet_link = models.URLField(_('Google Meet Linki'), blank=True, null=True, help_text=_('Ders başlatıldığında otomatik oluşturulur'))
+    google_event_id = models.CharField(_('Google Calendar Event ID'), max_length=255, blank=True, null=True, help_text=_('Google Calendar event ID\'si'))
     note = models.TextField(_('Not'), blank=True, default='')
     
     # Sınıf kısıtlamaları (Zorunlu)
     class Faculty(models.TextChoices):
-        ENGINEERING = 'ENG', _('Mühendislik Fakültesi')
-        ECONOMICS = 'ECO', _('İktisadi ve İdari Bilimler Fakültesi')
+        ENGINEERING = 'ENG', _('Mühendislik ve Doğa Bilimleri Fakültesi')
         HEALTH = 'HLT', _('Sağlık Bilimleri Fakültesi')
+        ART = 'ART', _('Sanat, Tasarım ve Mimarlık Fakültesi')
+        SOCIAL = 'SOC', _('Sosyal ve Beşeri Bilimler Fakültesi')
+        AGRICULTURE = 'AGR', _('Ziraat Fakültesi')
+        AVIATION = 'AVI', _('Sivil Havacılık Yüksekokulu')
+        MEDICINE = 'MED', _('Tıp Fakültesi')
         OTHER = 'OTH', _('Diğer')
     
     allowed_faculty = models.CharField(
@@ -140,6 +248,139 @@ class CourseMaterial(models.Model):
     
     def __str__(self):
         return f"{self.title} ({self.get_material_type_display()})"
+
+
+class Exam(models.Model):
+    """Sınav modeli"""
+    course = models.ForeignKey(Course, verbose_name=_('Ders'), on_delete=models.CASCADE, related_name='exams')
+    title = models.CharField(_('Sınav Başlığı'), max_length=200)
+    description = models.TextField(_('Açıklama'), blank=True)
+    duration = models.PositiveIntegerField(_('Süre (dakika)'), help_text=_('Sınav süresi dakika cinsinden'))
+    total_questions = models.PositiveIntegerField(_('Toplam Soru Sayısı'))
+    passing_score = models.PositiveIntegerField(_('Geçme Notu'), default=50, help_text=_('Yüzde olarak'))
+    is_active = models.BooleanField(_('Aktif'), default=True, help_text=_('Sınav aktif mi?'))
+    start_date = models.DateTimeField(_('Başlangıç Tarihi'))
+    end_date = models.DateTimeField(_('Bitiş Tarihi'))
+    created_at = models.DateTimeField(_('Oluşturma Tarihi'), auto_now_add=True)
+    updated_at = models.DateTimeField(_('Güncelleme Tarihi'), auto_now=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_('Oluşturan'), on_delete=models.CASCADE, related_name='created_exams')
+    
+    class Meta:
+        verbose_name = _('Sınav')
+        verbose_name_plural = _('Sınavlar')
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['course', 'is_active']),
+            models.Index(fields=['start_date', 'end_date']),
+        ]
+    
+    def __str__(self):
+        return f"{self.title} - {self.course.name}"
+    
+    def get_total_participants(self):
+        """Sınava katılan toplam öğrenci sayısı"""
+        return self.results.count()
+    
+    def get_average_score(self):
+        """Ortalama puan"""
+        results = self.results.all()
+        if results.exists():
+            return round(sum(r.score for r in results) / results.count(), 2)
+        return 0
+
+
+class Question(models.Model):
+    """Sınav sorusu"""
+    exam = models.ForeignKey(Exam, verbose_name=_('Sınav'), on_delete=models.CASCADE, related_name='questions')
+    question_text = models.TextField(_('Soru Metni'))
+    question_image = models.ImageField(_('Soru Fotoğrafı'), upload_to='exam_questions/%Y/%m/%d/', blank=True, null=True)
+    order = models.PositiveIntegerField(_('Sıra'), default=1)
+    points = models.PositiveIntegerField(_('Puan'), default=1)
+    created_at = models.DateTimeField(_('Oluşturma Tarihi'), auto_now_add=True)
+    
+    class Meta:
+        verbose_name = _('Soru')
+        verbose_name_plural = _('Sorular')
+        ordering = ['order', 'id']
+        indexes = [
+            models.Index(fields=['exam', 'order']),
+        ]
+    
+    def __str__(self):
+        return f"{self.exam.title} - Soru {self.order}"
+
+
+class Answer(models.Model):
+    """Soru cevabı (çoktan seçmeli)"""
+    question = models.ForeignKey(Question, verbose_name=_('Soru'), on_delete=models.CASCADE, related_name='answers')
+    answer_text = models.CharField(_('Cevap Metni'), max_length=500)
+    is_correct = models.BooleanField(_('Doğru Cevap'), default=False)
+    order = models.PositiveIntegerField(_('Sıra'), default=1)
+    
+    class Meta:
+        verbose_name = _('Cevap')
+        verbose_name_plural = _('Cevaplar')
+        ordering = ['order', 'id']
+        indexes = [
+            models.Index(fields=['question', 'is_correct']),
+        ]
+    
+    def __str__(self):
+        return f"{self.question} - {self.answer_text[:50]}"
+
+
+class ExamResult(models.Model):
+    """Öğrenci sınav sonucu"""
+    exam = models.ForeignKey(Exam, verbose_name=_('Sınav'), on_delete=models.CASCADE, related_name='results')
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_('Öğrenci'), on_delete=models.CASCADE, related_name='exam_results')
+    score = models.DecimalField(_('Puan'), max_digits=5, decimal_places=2, default=0)
+    correct_answers = models.PositiveIntegerField(_('Doğru Cevap Sayısı'), default=0)
+    wrong_answers = models.PositiveIntegerField(_('Yanlış Cevap Sayısı'), default=0)
+    total_questions = models.PositiveIntegerField(_('Toplam Soru Sayısı'), default=0)
+    started_at = models.DateTimeField(_('Başlangıç Zamanı'), auto_now_add=True)
+    completed_at = models.DateTimeField(_('Tamamlanma Zamanı'), null=True, blank=True)
+    is_passed = models.BooleanField(_('Geçti'), default=False)
+    
+    class Meta:
+        verbose_name = _('Sınav Sonucu')
+        verbose_name_plural = _('Sınav Sonuçları')
+        unique_together = ('exam', 'student')
+        ordering = ['-completed_at', '-started_at']
+        indexes = [
+            models.Index(fields=['exam', 'student']),
+            models.Index(fields=['score']),
+        ]
+    
+    def __str__(self):
+        return f"{self.student.get_full_name()} - {self.exam.title} - {self.score}%"
+    
+    def calculate_score(self):
+        """Puanı hesapla"""
+        if self.total_questions > 0:
+            percentage = (self.correct_answers / self.total_questions) * 100
+            self.score = round(percentage, 2)
+            self.is_passed = self.score >= self.exam.passing_score
+        return self.score
+
+
+class StudentAnswer(models.Model):
+    """Öğrencinin verdiği cevaplar"""
+    exam_result = models.ForeignKey(ExamResult, verbose_name=_('Sınav Sonucu'), on_delete=models.CASCADE, related_name='student_answers')
+    question = models.ForeignKey(Question, verbose_name=_('Soru'), on_delete=models.CASCADE)
+    selected_answer = models.ForeignKey(Answer, verbose_name=_('Seçilen Cevap'), on_delete=models.CASCADE, null=True, blank=True)
+    is_correct = models.BooleanField(_('Doğru mu?'), default=False)
+    answered_at = models.DateTimeField(_('Cevaplama Zamanı'), auto_now_add=True)
+    
+    class Meta:
+        verbose_name = _('Öğrenci Cevabı')
+        verbose_name_plural = _('Öğrenci Cevapları')
+        unique_together = ('exam_result', 'question')
+        indexes = [
+            models.Index(fields=['exam_result', 'question']),
+        ]
+    
+    def __str__(self):
+        return f"{self.exam_result.student.get_full_name()} - {self.question} - {'Doğru' if self.is_correct else 'Yanlış'}"
 
 
 # Create your models here.

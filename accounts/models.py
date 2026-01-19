@@ -39,7 +39,7 @@ class User(AbstractUser):
     class Roles(models.TextChoices):
         GUEST_STUDENT = 'guest', _('Misafir Öğrenci')
         STUDENT = 'student', _('Öğrenci')
-        TEACHER = 'teacher', _('Hoca')
+        TEACHER = 'teacher', _('Akademisyen')
 
     username = None
     email = models.EmailField(_('E-posta adresi'), unique=True)
@@ -59,9 +59,13 @@ class User(AbstractUser):
 
 class StudentProfile(models.Model):
     class Faculty(models.TextChoices):
-        ENGINEERING = 'ENG', _('Mühendislik Fakültesi')
-        ECONOMICS = 'ECO', _('İktisadi ve İdari Bilimler Fakültesi')
+        ENGINEERING = 'ENG', _('Mühendislik ve Doğa Bilimleri Fakültesi')
         HEALTH = 'HLT', _('Sağlık Bilimleri Fakültesi')
+        ART = 'ART', _('Sanat, Tasarım ve Mimarlık Fakültesi')
+        SOCIAL = 'SOC', _('Sosyal ve Beşeri Bilimler Fakültesi')
+        AGRICULTURE = 'AGR', _('Ziraat Fakültesi')
+        AVIATION = 'AVI', _('Sivil Havacılık Yüksekokulu')
+        MEDICINE = 'MED', _('Tıp Fakültesi')
         OTHER = 'OTH', _('Diğer')
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profile')

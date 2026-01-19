@@ -7,15 +7,24 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     {% load static %}
+    {% if site_favicon %}
+    <link rel="icon" href="{{ site_favicon }}">
+    {% else %}
     <link rel="icon" href="{% static 'img/mtu-logo.png' %}">
+    {% endif %}
     <link rel="stylesheet" href="{% static 'css/dropdown.css' %}">
     <style>
       :root {
-        --mtu-navy: #0c2d5a;
-        --mtu-blue: #0ea6c6;
+        --mtu-navy: {{ primary_color|default:'#0c2d5a' }};
+        --mtu-blue: {{ secondary_color|default:'#0ea6c6' }};
+        --mtu-accent: {{ accent_color|default:'#0ea6c6' }};
         --mtu-dark: #0a203f;
         --mtu-light-blue: #e6f7fb;
-        --mtu-gradient: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%);
+        --mtu-gradient: linear-gradient(135deg, {{ primary_color|default:'#0c2d5a' }} 0%, {{ secondary_color|default:'#0ea6c6' }} 100%);
+        --mtu-background: {{ background_color|default:'#ffffff' }};
+        --mtu-text: {{ text_color|default:'#333333' }};
+        --mtu-link: {{ link_color|default:'#0ea6c6' }};
+        --mtu-button: {{ button_color|default:'#0c2d5a' }};
       }
       
       * {
@@ -23,9 +32,10 @@
       }
       
       body {
-        background: linear-gradient(to bottom, #f8f9fa 0%, #ffffff 100%);
+        background: {{ background_color|default:'linear-gradient(to bottom, #f8f9fa 0%, #ffffff 100%)' }};
         min-height: 100vh;
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        font-family: {{ font_family|default:"'Segoe UI', Tahoma, Geneva, Verdana, sans-serif" }};
+        color: {{ text_color|default:'#333333' }};
       }
       
       .navbar {
@@ -36,6 +46,19 @@
         top: 0;
         z-index: 1000;
         backdrop-filter: blur(10px);
+      }
+      
+      a {
+        color: {{ link_color|default:'#0ea6c6' }};
+      }
+      
+      .btn-primary {
+        background: {{ button_color|default:'#0c2d5a' }};
+        border: none;
+      }
+      
+      .btn-primary:hover {
+        background: {{ secondary_color|default:'#0ea6c6' }};
       }
       
       .navbar .nav-link, .navbar .navbar-brand {
@@ -101,6 +124,17 @@
         background: rgba(255,255,255,0.2);
         border-color: white;
         transform: translateY(-2px);
+      }
+      
+      /* Hamburger Menü Butonu Stili */
+      #navbarMenuDropdown {
+        transition: all 0.3s ease;
+      }
+      
+      #navbarMenuDropdown:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important;
+        background: #f8f9fa !important;
       }
       
       .navbar-toggler {
@@ -309,36 +343,167 @@
     {% if request.resolver_match.url_name != 'login' and request.resolver_match.url_name != 'register' and request.resolver_match.url_name != 'password_reset_request' and request.resolver_match.url_name != 'password_reset_code' and request.resolver_match.url_name != 'password_reset_confirm' %}
     <nav class="navbar navbar-expand-lg">
       <div class="container-fluid px-4">
-        <a class="navbar-brand" href="/">
-          <img src="{% static 'img/mtu-logo.png' %}" alt="MTÜ">
-          <span class="brand-text d-none d-md-inline">Malatya Turgut Özal Üniversitesi</span>
-          <span class="brand-text d-md-none">MTÜ</span>
+        <a class="navbar-brand" href="https://www.ozal.edu.tr/" target="_blank" rel="noopener noreferrer">
+          {% if site_logo %}
+          <img src="{{ site_logo }}" alt="{{ university_name|default:'MTÜ' }}" style="max-width: {{ site_settings.logo_width|default:50 }}px; max-height: {{ site_settings.logo_height|default:50 }}px; object-fit: contain;">
+          {% else %}
+          <img src="{% static 'img/mtu-logo.png' %}" alt="{{ university_name|default:'MTÜ' }}">
+          {% endif %}
+          <div class="d-none d-md-inline">
+            <div class="brand-text">{{ university_name|default:'Malatya Turgut Özal Üniversitesi' }}</div>
+            <div class="brand-subtitle" style="font-size: 0.75rem; opacity: 0.9; font-weight: 400;">{{ platform_name|default:'Online Eğitim Platformu' }}</div>
+          </div>
+          <span class="brand-text d-md-none">{{ site_name|default:'MTÜ' }}</span>
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
           <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navbarNav">
           <div class="ms-auto d-flex align-items-center gap-2 flex-wrap">
-            {% if request.user.is_authenticated and request.resolver_match and request.resolver_match.url_name != 'login' and request.resolver_match.url_name != 'register' %}
+            {% if request.user.is_authenticated %}
               <span class="text-white me-2 d-none d-md-inline">
                 <i class="bi bi-person-circle"></i> Hoş geldiniz, <strong>{{ request.user.first_name }}</strong>!
               </span>
-              {% if request.user.role == 'teacher' %}
-                <a class="btn btn-sm btn-outline-light" href="/kurs/hoca/panel/">
-                  <i class="bi bi-speedometer2"></i> <span class="d-none d-sm-inline">Hoca Paneli</span>
-                </a>
-              {% else %}
-                <a class="btn btn-sm btn-outline-light" href="/kurs/derslerim/">
-                  <i class="bi bi-book"></i> <span class="d-none d-sm-inline">Derslerim</span>
-                </a>
-              {% endif %}
-              <a class="btn btn-sm btn-outline-light" href="{% url 'profile' %}">
-                <i class="bi bi-person"></i> <span class="d-none d-sm-inline">Profilim</span>
-              </a>
-              <a class="btn btn-sm btn-outline-light" href="{% url 'logout' %}">
-                <i class="bi bi-box-arrow-right"></i> <span class="d-none d-sm-inline">Çıkış</span>
-              </a>
+              
+              {# Bildirimler Butonu #}
+              <div class="dropdown-wrapper position-relative">
+                <button class="btn btn-sm btn-outline-light position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="notificationDropdownBtn">
+                  <i class="bi bi-bell"></i>
+                  {% if unread_notification_count > 0 %}
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.7rem;">
+                      {{ unread_notification_count }}
+                    </span>
+                  {% endif %}
+                  <span class="d-none d-sm-inline ms-1">Bildirimler</span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end p-0" aria-labelledby="notificationDropdownBtn" style="min-width: 350px; max-width: 400px; max-height: 500px; overflow-y: auto;">
+                  <div class="p-3 border-bottom bg-light">
+                    <h6 class="mb-0"><i class="bi bi-bell"></i> Bildirimler</h6>
+                    <small class="text-muted" id="notificationCountText">
+                      {% if unread_notification_count > 0 %}
+                        {{ unread_notification_count }} okunmamış bildirim
+                      {% endif %}
+                    </small>
+                  </div>
+                  <div id="notificationsList">
+                    {% if recent_notifications %}
+                      {% for notification in recent_notifications %}
+                        <div class="dropdown-item-text p-3 {% if not notification.is_read %}bg-light border-start border-primary border-3{% endif %}" id="notification-{{ notification.id }}">
+                          <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div class="flex-grow-1">
+                              {% if not notification.is_read %}
+                                <span class="badge bg-primary mb-1">Yeni</span>
+                              {% endif %}
+                              <p class="mb-1 {% if not notification.is_read %}fw-bold{% else %}text-muted{% endif %}" style="font-size: 0.9rem;">
+                                {{ notification.message }}
+                              </p>
+                              <small class="text-muted">
+                                <i class="bi bi-clock"></i> {{ notification.created_at|date:"d.m.Y H:i" }}
+                              </small>
+                            </div>
+                            <div class="ms-2 d-flex gap-1">
+                              {% if notification.url %}
+                                {# Bildirim tipine göre URL belirle #}
+                                {% with msg_lower=notification.message|lower %}
+                                  {% if "katılım talebi" in msg_lower or "katılım isteği" in msg_lower %}
+                                    {# Katılım talebi bildirimi - Akademisyen paneline git #}
+                                    <a href="/kurs/akademisyen/panel/#enrollment-requests" class="btn btn-sm btn-outline-primary notification-go-btn" data-notification-id="{{ notification.id }}" data-href="/kurs/akademisyen/panel/#enrollment-requests" title="Git">
+                                      <i class="bi bi-arrow-right"></i>
+                                    </a>
+                                  {% elif "yeni ders" in msg_lower %}
+                                    {# Yeni ders bildirimi - Ders detayına git #}
+                                    <a href="{{ notification.url }}" class="btn btn-sm btn-outline-primary notification-go-btn" data-notification-id="{{ notification.id }}" data-href="{{ notification.url }}" title="Git">
+                                      <i class="bi bi-arrow-right"></i>
+                                    </a>
+                                  {% elif "yeni sınav" in msg_lower %}
+                                    {# Yeni sınav bildirimi - Sınavlar sayfasına git #}
+                                    <a href="/kurs/sinavlar/" class="btn btn-sm btn-outline-primary notification-go-btn" data-notification-id="{{ notification.id }}" data-href="/kurs/sinavlar/" title="Git">
+                                      <i class="bi bi-arrow-right"></i>
+                                    </a>
+                                  {% elif "kabul edildiniz" in msg_lower %}
+                                    {# Kabul bildirimi - Ders detayına git #}
+                                    <a href="{{ notification.url }}" class="btn btn-sm btn-outline-primary notification-go-btn" data-notification-id="{{ notification.id }}" data-href="{{ notification.url }}" title="Git">
+                                      <i class="bi bi-arrow-right"></i>
+                                    </a>
+                                  {% else %}
+                                    {# Diğer bildirimler için mevcut URL'yi kullan #}
+                                    <a href="{{ notification.url }}" class="btn btn-sm btn-outline-primary notification-go-btn" data-notification-id="{{ notification.id }}" data-href="{{ notification.url }}" title="Git">
+                                      <i class="bi bi-arrow-right"></i>
+                                    </a>
+                                  {% endif %}
+                                {% endwith %}
+                              {% endif %}
+                              {% if not notification.is_read %}
+                                <a href="{% url 'mark_notification_read' notification.id %}" class="btn btn-sm btn-outline-success mark-read-btn" data-notification-id="{{ notification.id }}" title="Okundu İşaretle">
+                                  <i class="bi bi-check"></i>
+                                </a>
+                              {% endif %}
+                              <a href="{% url 'delete_notification' notification.id %}" class="btn btn-sm btn-outline-danger delete-notification-btn" data-notification-id="{{ notification.id }}" title="Sil">
+                                <i class="bi bi-trash"></i>
+                              </a>
+                            </div>
+                          </div>
+                        </div>
+                        {% if not forloop.last %}
+                          <hr class="my-0">
+                        {% endif %}
+                      {% endfor %}
+                    {% else %}
+                      <div class="dropdown-item-text p-4 text-center text-muted">
+                        <i class="bi bi-bell-slash" style="font-size: 2rem;"></i>
+                        <p class="mb-0 mt-2">Bildirim bulunmuyor</p>
+                      </div>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+              
+              {# Hamburger Menü Butonu - Tüm authenticated kullanıcılar için #}
+              <div class="dropdown">
+                <button class="btn btn-light dropdown-toggle d-flex align-items-center gap-2" type="button" id="navbarMenuDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius: 25px; padding: 0.5rem 1rem; background: white; color: #333; border: none; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                  <i class="bi bi-list" style="font-size: 1.1rem;"></i>
+                  <span>Menü</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="navbarMenuDropdown" style="border-radius: 12px; min-width: 250px; border: none; box-shadow: 0 4px 20px rgba(0,0,0,0.15);">
+                  <li class="dropdown-header">
+                    <i class="bi bi-person-circle"></i> {{ request.user.get_full_name|default:request.user.email }}
+                    <br>
+                    <small class="text-muted">{{ request.user.email }}</small>
+                  </li>
+                  <li><hr class="dropdown-divider"></li>
+                  
+                  {# Akademisyen Menüsü #}
+                  {% if request.user.role == 'teacher' %}
+                    <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person"></i> Profilim</a></li>
+                    <li><a class="dropdown-item" href="{% url 'teacher_panel' %}"><i class="bi bi-book"></i> Derslerim</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item" href="{% url 'exam_list' %}"><i class="bi bi-file-earmark-text"></i> Önceki Sınavlarım</a></li>
+                    <li><a class="dropdown-item" href="{% url 'create_exam' %}"><i class="bi bi-plus-circle"></i> Sınav Oluştur</a></li>
+                  
+                  {# Öğrenci Menüsü #}
+                  {% elif request.user.role == 'student' %}
+                    <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person"></i> Profilim</a></li>
+                    <li><a class="dropdown-item" href="{% url 'my_courses' %}"><i class="bi bi-book"></i> Derslerim</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item" href="{% url 'student_exam_list' %}"><i class="bi bi-file-earmark-text"></i> Sınavlarım</a></li>
+                  
+                  {# Misafir Öğrenci Menüsü #}
+                  {% elif request.user.role == 'guest' %}
+                    <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person"></i> Profilim</a></li>
+                    <li><a class="dropdown-item" href="{% url 'my_courses' %}"><i class="bi bi-book"></i> Derslerim</a></li>
+                  
+                  {# Diğer Roller #}
+                  {% else %}
+                    <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person"></i> Profilim</a></li>
+                    <li><a class="dropdown-item" href="{% url 'my_courses' %}"><i class="bi bi-book"></i> Derslerim</a></li>
+                  {% endif %}
+                  
+                  <li><hr class="dropdown-divider"></li>
+                  <li><a class="dropdown-item" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right"></i> Çıkış Yap</a></li>
+                </ul>
+              </div>
             {% else %}
+              {# Giriş yapmamış kullanıcılar için #}
               <a class="btn btn-sm btn-outline-light" href="/hesap/giris/">
                 <i class="bi bi-box-arrow-in-right"></i> Giriş
               </a>
@@ -351,6 +516,45 @@
       </div>
     </nav>
     {% endif %}
+    
+    {# Modern Silme Onay Modal #}
+    <div class="modal fade" id="deleteNotificationModal" tabindex="-1" aria-labelledby="deleteNotificationModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 16px; border: none; box-shadow: 0 10px 40px rgba(0,0,0,0.2);">
+          <div class="modal-header" style="border-bottom: none; padding: 2rem 2rem 1rem 2rem; background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); border-radius: 16px 16px 0 0;">
+            <div class="d-flex align-items-center gap-3">
+              <div class="rounded-circle bg-white d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+                <i class="bi bi-exclamation-triangle-fill text-danger" style="font-size: 1.5rem;"></i>
+              </div>
+              <div>
+                <h5 class="modal-title text-white mb-0" id="deleteNotificationModalLabel" style="font-weight: 700; font-size: 1.25rem;">Bildirimi Sil</h5>
+                <p class="text-white-50 mb-0" style="font-size: 0.9rem; margin-top: 0.25rem;">Bu işlem geri alınamaz</p>
+              </div>
+            </div>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" style="padding: 2rem;">
+            <p class="mb-0" style="font-size: 1.1rem; color: #495057; line-height: 1.6;">
+              Bu bildirimi silmek istediğinizden <strong>emin misiniz?</strong>
+            </p>
+            <div class="mt-3 p-3 rounded" style="background: #f8f9fa; border-left: 4px solid #dc3545;">
+              <small class="text-muted d-flex align-items-center gap-2">
+                <i class="bi bi-info-circle"></i>
+                Silinen bildirimler geri getirilemez.
+              </small>
+            </div>
+          </div>
+          <div class="modal-footer" style="border-top: none; padding: 1.5rem 2rem 2rem 2rem; gap: 0.75rem;">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal" style="border-radius: 10px; padding: 0.75rem 1.5rem; font-weight: 600; border: 2px solid #e0e0e0;">
+              <i class="bi bi-x-circle me-2"></i>İptal
+            </button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteNotification" style="border-radius: 10px; padding: 0.75rem 1.5rem; font-weight: 600; box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);">
+              <i class="bi bi-trash me-2"></i>Evet, Sil
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
     
     {% if request.resolver_match.url_name != 'login' and request.resolver_match.url_name != 'register' and request.resolver_match.url_name != 'password_reset_request' and request.resolver_match.url_name != 'password_reset_code' and request.resolver_match.url_name != 'password_reset_confirm' %}
     <div class="container mt-4 mb-5">
@@ -420,6 +624,411 @@
       })();
     </script>
     <script src="{% static 'js/dropdown.js' %}"></script>
+    <script>
+      // Bildirim işlemleri
+      document.addEventListener('DOMContentLoaded', function() {
+        // Git butonları - Bildirimi okundu olarak işaretle ve yönlendir
+        document.querySelectorAll('.notification-go-btn').forEach(function(btn) {
+          btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const notificationId = this.getAttribute('data-notification-id');
+            const targetUrl = this.getAttribute('data-href');
+            
+            if (notificationId) {
+              // Bildirimi okundu olarak işaretle
+              fetch(`/kurs/bildirim-okundu/${notificationId}/`, {
+                method: 'GET',
+                headers: {
+                  'X-Requested-With': 'XMLHttpRequest',
+                },
+                credentials: 'same-origin'
+              })
+              .then(response => response.json())
+              .then(data => {
+                // Bildirim güncellendi, şimdi yönlendir (başarılı olsun ya da olmasın)
+                if (targetUrl) {
+                  window.location.href = targetUrl;
+                }
+              })
+              .catch(error => {
+                console.error('Bildirim okundu işaretleme hatası:', error);
+                // Hata olsa bile yönlendir
+                if (targetUrl) {
+                  window.location.href = targetUrl;
+                }
+              });
+            } else {
+              // Notification ID yoksa direkt yönlendir
+              if (targetUrl) {
+                window.location.href = targetUrl;
+              }
+            }
+          });
+        });
+        
+        // Okundu işaretle
+        document.querySelectorAll('.mark-read-btn').forEach(function(btn) {
+          btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const notificationId = this.getAttribute('data-notification-id');
+            const url = this.getAttribute('href');
+            
+            fetch(url, {
+              method: 'GET',
+              headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+              }
+            })
+            .then(response => response.json())
+            .then(data => {
+              if (data.success) {
+                // Bildirimleri otomatik yenile
+                refreshNotificationsAfterAction();
+              }
+            })
+            .catch(function(error) {
+              console.error('Bildirim okundu işaretleme hatası:', error);
+            });
+          });
+        });
+        
+        // Bildirim sil - Modern Modal ile
+        let deleteNotificationUrl = '';
+        let deleteNotificationId = '';
+        const deleteModal = new bootstrap.Modal(document.getElementById('deleteNotificationModal'));
+        
+        document.querySelectorAll('.delete-notification-btn').forEach(function(btn) {
+          btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            deleteNotificationId = this.getAttribute('data-notification-id');
+            deleteNotificationUrl = this.getAttribute('href');
+            deleteModal.show();
+          });
+        });
+        
+        // Modal'daki onay butonu
+        document.getElementById('confirmDeleteNotification').addEventListener('click', function() {
+          if (!deleteNotificationUrl || !deleteNotificationId) return;
+          
+          fetch(deleteNotificationUrl, {
+            method: 'GET',
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest'
+            }
+          })
+            .then(response => response.json())
+            .then(data => {
+              if (data.success) {
+                deleteModal.hide();
+                
+                // Bildirimleri otomatik yenile
+                setTimeout(function() {
+                  refreshNotificationsAfterAction();
+                }, 100);
+                
+                // Başarı mesajı göster (toast)
+                showToast('Bildirim başarıyla silindi', 'success');
+              }
+            })
+            .catch(function(error) {
+              deleteModal.hide();
+              showToast('Bir hata oluştu', 'error');
+            });
+          
+          // Reset
+          deleteNotificationUrl = '';
+          deleteNotificationId = '';
+        });
+        
+        // Bildirim butonları için event listener'ları ekle
+        function attachNotificationListeners() {
+          // Git butonları - Bildirimi okundu olarak işaretle ve yönlendir
+          document.querySelectorAll('.notification-go-btn').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+              e.preventDefault();
+              const notificationId = this.getAttribute('data-notification-id');
+              const targetUrl = this.getAttribute('data-href');
+              
+              if (notificationId) {
+                // Bildirimi okundu olarak işaretle
+                fetch(`/kurs/bildirim-okundu/${notificationId}/`, {
+                  method: 'GET',
+                  headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                  },
+                  credentials: 'same-origin'
+                })
+                .then(response => response.json())
+                .then(data => {
+                  // Bildirim güncellendi, şimdi yönlendir (başarılı olsun ya da olmasın)
+                  if (targetUrl) {
+                    window.location.href = targetUrl;
+                  }
+                })
+                .catch(error => {
+                  console.error('Bildirim okundu işaretleme hatası:', error);
+                  // Hata olsa bile yönlendir
+                  if (targetUrl) {
+                    window.location.href = targetUrl;
+                  }
+                });
+              } else {
+                // Notification ID yoksa direkt yönlendir
+                if (targetUrl) {
+                  window.location.href = targetUrl;
+                }
+              }
+            });
+          });
+          
+          // Okundu işaretle butonları
+          document.querySelectorAll('.mark-read-btn').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+              e.preventDefault();
+              const notificationId = this.getAttribute('data-notification-id');
+              const url = this.getAttribute('href');
+              
+              fetch(url, {
+                method: 'GET',
+                headers: {
+                  'X-Requested-With': 'XMLHttpRequest'
+                }
+              })
+              .then(response => response.json())
+              .then(data => {
+                if (data.success) {
+                  // Bildirimleri otomatik yenile
+                  refreshNotificationsAfterAction();
+                }
+              })
+              .catch(function(error) {
+                console.error('Bildirim okundu işaretleme hatası:', error);
+              });
+            });
+          });
+          
+          // Silme butonları
+          document.querySelectorAll('.delete-notification-btn').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+              e.preventDefault();
+              deleteNotificationId = this.getAttribute('data-notification-id');
+              deleteNotificationUrl = this.getAttribute('href');
+              deleteModal.show();
+            });
+          });
+        }
+        
+        // İlk yüklemede event listener'ları ekle
+        attachNotificationListeners();
+        
+        // Bildirimleri otomatik yenile (her 30 saniyede bir)
+        let notificationRefreshInterval = null;
+        let lastUnreadCount = {{ unread_notification_count|default:0 }};
+        
+        function refreshNotifications() {
+          // Dropdown açık değilse yenile
+          const dropdown = document.getElementById('notificationDropdownBtn');
+          const dropdownMenu = dropdown ? dropdown.nextElementSibling : null;
+          const isDropdownOpen = dropdownMenu && dropdownMenu.classList.contains('show');
+          
+          if (!isDropdownOpen) {
+            fetch('{% url "get_notifications" %}', {
+              method: 'GET',
+              headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+              }
+            })
+            .then(response => response.json())
+            .then(data => {
+              if (data.success) {
+                // Sadece sayı değiştiyse listeyi yenile
+                if (data.unread_count !== lastUnreadCount) {
+                  lastUnreadCount = data.unread_count;
+                  
+                  // Badge sayısını güncelle
+                  updateNotificationBadge(data.unread_count);
+                  
+                  // Header'daki bildirim sayısını güncelle
+                  const headerCountText = document.getElementById('notificationCountText');
+                  if (headerCountText) {
+                    if (data.unread_count > 0) {
+                      headerCountText.textContent = data.unread_count + ' okunmamış bildirim';
+                      headerCountText.style.display = '';
+                    } else {
+                      headerCountText.textContent = '';
+                      headerCountText.style.display = 'none';
+                    }
+                  }
+                  
+                  // Bildirim listesini yenile (dropdown açık değilse)
+                  const list = document.getElementById('notificationsList');
+                  if (list && data.notifications_html) {
+                    list.innerHTML = data.notifications_html;
+                    attachNotificationListeners();
+                  }
+                }
+              }
+            })
+            .catch(function(error) {
+              // Sessizce hata yok say
+            });
+          }
+        }
+        
+        // Bildirim işlemlerinden sonra otomatik yenile
+        function refreshNotificationsAfterAction() {
+          fetch('{% url "get_notifications" %}', {
+            method: 'GET',
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest'
+            }
+          })
+          .then(response => response.json())
+          .then(data => {
+            if (data.success) {
+              lastUnreadCount = data.unread_count;
+              
+              // Badge sayısını güncelle
+              updateNotificationBadge(data.unread_count);
+              
+              // Header'daki bildirim sayısını güncelle
+              const headerCountText = document.getElementById('notificationCountText');
+              if (headerCountText) {
+                if (data.unread_count > 0) {
+                  headerCountText.textContent = data.unread_count + ' okunmamış bildirim';
+                  headerCountText.style.display = '';
+                } else {
+                  headerCountText.textContent = '';
+                  headerCountText.style.display = 'none';
+                }
+              }
+              
+              // Bildirim listesini yenile
+              const list = document.getElementById('notificationsList');
+              if (list && data.notifications_html) {
+                list.innerHTML = data.notifications_html;
+                attachNotificationListeners();
+              }
+            }
+          })
+          .catch(function(error) {
+            console.error('Bildirim yenileme hatası:', error);
+          });
+        }
+        
+        function startNotificationRefresh() {
+          if (notificationRefreshInterval) return; // Zaten çalışıyorsa başlatma
+          
+          notificationRefreshInterval = setInterval(refreshNotifications, 30000); // 30 saniye
+        }
+        
+        // Sayfa yüklendiğinde otomatik yenilemeyi başlat
+        if (document.visibilityState === 'visible') {
+          startNotificationRefresh();
+        }
+        
+        // Sayfa görünür olduğunda otomatik yenilemeyi başlat
+        document.addEventListener('visibilitychange', function() {
+          if (document.visibilityState === 'visible') {
+            startNotificationRefresh();
+          } else {
+            if (notificationRefreshInterval) {
+              clearInterval(notificationRefreshInterval);
+              notificationRefreshInterval = null;
+            }
+          }
+        });
+        
+        // Badge sayısını güncelle
+        function updateNotificationBadge(count) {
+          const badgeEl = document.querySelector('#notificationDropdownBtn .badge');
+          const headerCount = document.querySelector('.p-3.border-bottom.bg-light small');
+          
+          if (count !== undefined) {
+            if (count > 0) {
+              if (badgeEl) {
+                badgeEl.textContent = count;
+              } else {
+                const btn = document.getElementById('notificationDropdownBtn');
+                const badge = document.createElement('span');
+                badge.className = 'position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger';
+                badge.style.fontSize = '0.7rem';
+                badge.textContent = count;
+                btn.appendChild(badge);
+              }
+              if (headerCount) {
+                headerCount.textContent = count + ' okunmamış bildirim';
+              }
+            } else {
+              if (badgeEl) badgeEl.remove();
+              if (headerCount) headerCount.remove();
+            }
+          } else {
+            // Mevcut badge'den sayıyı al
+            if (badgeEl) {
+              const currentCount = parseInt(badgeEl.textContent) || 0;
+              const newCount = currentCount - 1;
+              if (newCount > 0) {
+                badgeEl.textContent = newCount;
+                if (headerCount) {
+                  headerCount.textContent = newCount + ' okunmamış bildirim';
+                }
+              } else {
+                badgeEl.remove();
+                if (headerCount) headerCount.remove();
+              }
+            }
+          }
+        }
+        
+        // Toast bildirim fonksiyonu
+        function showToast(message, type) {
+          const toast = document.createElement('div');
+          toast.className = `alert alert-${type === 'success' ? 'success' : 'danger'} position-fixed`;
+          toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); animation: slideInRight 0.3s ease;';
+          toast.innerHTML = `
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-${type === 'success' ? 'check-circle' : 'exclamation-triangle'}-fill"></i>
+              <span>${message}</span>
+            </div>
+          `;
+          document.body.appendChild(toast);
+          
+          setTimeout(function() {
+            toast.style.animation = 'slideOutRight 0.3s ease';
+            setTimeout(function() {
+              toast.remove();
+            }, 300);
+          }, 3000);
+        }
+        
+        // Toast animasyonları
+        const style = document.createElement('style');
+        style.textContent = `
+          @keyframes slideInRight {
+            from {
+              transform: translateX(100%);
+              opacity: 0;
+            }
+            to {
+              transform: translateX(0);
+              opacity: 1;
+            }
+          }
+          @keyframes slideOutRight {
+            from {
+              transform: translateX(0);
+              opacity: 1;
+            }
+            to {
+              transform: translateX(100%);
+              opacity: 0;
+            }
+          }
+        `;
+        document.head.appendChild(style);
+      });
+    </script>
     {% block extra_js %}{% endblock %}
   </body>
 </html>

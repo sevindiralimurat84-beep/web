@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block title %}{{ exam.title }} - Sonuçlar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2 class="mb-2"><i class="bi bi-clipboard-check"></i> {{ exam.title }} - Sonuçlar</h2>
+      <p class="mb-0 opacity-75">{{ exam.course.name }}</p>
+    </div>
+    <a href="{% url 'my_courses' %}" class="btn btn-light mt-3 mt-md-0">
+      <i class="bi bi-arrow-left"></i> Geri Dön
+    </a>
+  </div>
+</div>
+
+<div class="row mb-4">
+  <div class="col-md-3">
+    <div class="card text-center">
+      <div class="card-body">
+        <h5 class="text-muted">Puan</h5>
+        <h2 class="{% if result.is_passed %}text-success{% else %}text-danger{% endif %}">
+          {{ result.score }}%
+        </h2>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center">
+      <div class="card-body">
+        <h5 class="text-muted">Doğru</h5>
+        <h2 class="text-success">{{ result.correct_answers }}</h2>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center">
+      <div class="card-body">
+        <h5 class="text-muted">Yanlış</h5>
+        <h2 class="text-danger">{{ result.wrong_answers }}</h2>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center">
+      <div class="card-body">
+        <h5 class="text-muted">Durum</h5>
+        {% if result.is_passed %}
+          <h2><span class="badge bg-success">Geçti</span></h2>
+        {% else %}
+          <h2><span class="badge bg-danger">Kaldı</span></h2>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+    <h5 class="mb-0"><i class="bi bi-list-check"></i> Soru Detayları</h5>
+  </div>
+  <div class="card-body">
+    {% for student_answer in student_answers %}
+      <div class="card mb-3 {% if student_answer.is_correct %}border-success{% else %}border-danger{% endif %}">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <h6 class="mb-0">Soru {{ student_answer.question.order }}</h6>
+            {% if student_answer.is_correct %}
+              <span class="badge bg-success"><i class="bi bi-check-circle"></i> Doğru</span>
+            {% else %}
+              <span class="badge bg-danger"><i class="bi bi-x-circle"></i> Yanlış</span>
+            {% endif %}
+          </div>
+          
+          <p class="mb-2"><strong>{{ student_answer.question.question_text }}</strong></p>
+          
+          {% if student_answer.question.question_image %}
+            <div class="mb-3">
+              <img src="{{ student_answer.question.question_image.url }}" alt="Soru görseli" class="img-fluid rounded" style="max-width: 300px; height: auto;">
+            </div>
+          {% endif %}
+          
+          <div class="mb-2">
+            <strong>Seçtiğiniz Cevap:</strong>
+            <span class="badge {% if student_answer.is_correct %}bg-success{% else %}bg-danger{% endif %}">
+              {{ student_answer.selected_answer.answer_text }}
+            </span>
+          </div>
+          
+          {% if not student_answer.is_correct %}
+            <div class="alert alert-info mb-0">
+              <strong>Doğru Cevap:</strong>
+              {% for answer in student_answer.question.answers.all %}
+                {% if answer.is_correct %}
+                  <span class="badge bg-success">{{ answer.answer_text }}</span>
+                {% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="mt-4 text-center">
+  <a href="{% url 'my_courses' %}" class="btn btn-primary">
+    <i class="bi bi-arrow-left"></i> Derslerime Dön
+  </a>
+</div>
+{% endblock %}
+

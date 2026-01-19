@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Çoklu Ders Ekle{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2 class="mb-0"><i class="bi bi-upload"></i> Çoklu Ders Ekle</h2>
+  <p class="mb-0 opacity-75">CSV veya Excel dosyası ile toplu ders ekleyin</p>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          
+          <div class="mb-4">
+            <label for="{{ form.semester.id_for_label }}" class="form-label fw-bold">
+              <i class="bi bi-calendar-event"></i> {{ form.semester.label }}
+            </label>
+            {{ form.semester }}
+            {% if form.semester.errors %}
+              <div class="text-danger small mt-1">{{ form.semester.errors }}</div>
+            {% endif %}
+          </div>
+          
+          <div class="mb-4">
+            <label for="{{ form.default_teacher.id_for_label }}" class="form-label fw-bold">
+              <i class="bi bi-person"></i> {{ form.default_teacher.label }}
+            </label>
+            {{ form.default_teacher }}
+            {% if form.default_teacher.errors %}
+              <div class="text-danger small mt-1">{{ form.default_teacher.errors }}</div>
+            {% endif %}
+            <small class="text-muted d-block mt-1">
+              <i class="bi bi-info-circle"></i> Dosyada akademisyen belirtilmezse bu akademisyen kullanılacak
+            </small>
+          </div>
+          
+          <div class="mb-4">
+            <label for="{{ form.file.id_for_label }}" class="form-label fw-bold">
+              <i class="bi bi-file-earmark-spreadsheet"></i> {{ form.file.label }}
+            </label>
+            {{ form.file }}
+            {% if form.file.errors %}
+              <div class="text-danger small mt-1">{{ form.file.errors }}</div>
+            {% endif %}
+            <small class="text-muted d-block mt-1">
+              <i class="bi bi-info-circle"></i> {{ form.file.help_text }}
+            </small>
+          </div>
+          
+          <div class="alert alert-info">
+            <h6 class="fw-bold"><i class="bi bi-file-text"></i> Dosya Formatı:</h6>
+            <p class="mb-2">CSV veya Excel dosyası aşağıdaki sütunları içermelidir:</p>
+            <ul class="mb-0">
+              <li><strong>Ders Adı</strong> (veya <code>name</code>) - <span class="text-danger">Zorunlu</span></li>
+              <li><strong>Fakülte</strong> (veya <code>faculty</code>) - Fakülte kodu (ENG, SOC, vb.) veya tam adı - <span class="text-danger">Zorunlu</span></li>
+              <li><strong>Bölüm</strong> (veya <code>department</code>) - <span class="text-danger">Zorunlu</span></li>
+              <li><strong>Sınıf</strong> (veya <code>grade</code>) - 1, 2, 3 veya 4 - <span class="text-danger">Zorunlu</span></li>
+              <li><strong>Akademisyen Email</strong> (veya <code>teacher_email</code>) - <span class="text-success">Opsiyonel</span> (varsayılan akademisyen kullanılır)</li>
+              <li><strong>Tarih</strong> (veya <code>date</code>) - YYYY-MM-DD, DD.MM.YYYY veya DD/MM/YYYY formatında - <span class="text-success">Opsiyonel</span></li>
+              <li><strong>Saat</strong> (veya <code>schedule</code>) - Örn: 11.00-12.00 - <span class="text-success">Opsiyonel</span></li>
+            </ul>
+          </div>
+          
+          <div class="alert alert-warning">
+            <h6 class="fw-bold"><i class="bi bi-exclamation-triangle"></i> Örnek CSV Formatı:</h6>
+            <pre class="mb-0" style="font-size: 0.85rem;">Ders Adı,Fakülte,Bölüm,Sınıf,Akademisyen Email,Tarih,Saat
+Veri Yapıları,ENG,Bilgisayar Mühendisliği,2,teacher@example.com,2024-10-15,11.00-12.00
+Algoritma Analizi,ENG,Bilgisayar Mühendisliği,2,teacher@example.com,2024-10-15,13.00-14.00</pre>
+          </div>
+          
+          <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4 pt-4 border-top">
+            <a href="{% url 'admin:courses_course_changelist' %}" class="btn btn-secondary">
+              <i class="bi bi-x-circle"></i> İptal
+            </a>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-upload"></i> Dersleri Yükle
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+
+
+
+
+
+
+

@@ -12,16 +12,23 @@
 {% block breadcrumbs %}{% endblock %}
 
 {% block content %}
+{# Geri dön butonu #}
+<div style="margin-bottom: 20px; padding: 0;">
+  <a href="{% url opts|admin_urlname:'changelist' %}" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; transition: all 0.3s ease;">
+    <span style="font-size: 1.2rem;">←</span>
+    Geri Dön
+  </a>
+</div>
 {% if perms_lacking %}
   {% block delete_forbidden %}
     <div class="delete-confirmation-container">
       <h1 style="color: #dc3545; margin-bottom: 1.5rem;">
         <i class="bi bi-exclamation-triangle"></i> Silinemiyor
       </h1>
-      <p style="color: #495057; font-size: 1.1rem; margin-bottom: 1.5rem;">
+      <p style="color: #ffffff; font-size: 1.1rem; margin-bottom: 1.5rem;">
         {% blocktranslate with escaped_object=object %}{{ object_name }} '{{ escaped_object }}' nesnesini silmek, ilgili nesnelerin silinmesine neden olur, ancak hesabınızın aşağıdaki nesne türlerini silme yetkisi yok:{% endblocktranslate %}
       </p>
-      <ul id="deleted-objects" style="color: #6c757d; font-size: 1rem;">{{ perms_lacking|unordered_list }}</ul>
+      <ul id="deleted-objects" style="color: #ffffff; font-size: 1rem;">{{ perms_lacking|unordered_list }}</ul>
     </div>
   {% endblock %}
 {% elif protected %}
@@ -30,10 +37,10 @@
       <h1 style="color: #dc3545; margin-bottom: 1.5rem;">
         <i class="bi bi-shield-exclamation"></i> Silinemiyor
       </h1>
-      <p style="color: #495057; font-size: 1.1rem; margin-bottom: 1.5rem;">
+      <p style="color: #ffffff; font-size: 1.1rem; margin-bottom: 1.5rem;">
         {% blocktranslate with escaped_object=object %}{{ object_name }} '{{ escaped_object }}' nesnesini silmek, aşağıdaki korumalı ilgili nesnelerin silinmesini gerektirir:{% endblocktranslate %}
       </p>
-      <ul id="deleted-objects" style="color: #6c757d; font-size: 1rem;">{{ protected|unordered_list }}</ul>
+      <ul id="deleted-objects" style="color: #ffffff; font-size: 1rem;">{{ protected|unordered_list }}</ul>
     </div>
   {% endblock %}
 {% else %}

@@ -21,14 +21,17 @@ from django.db import transaction
 def home(request):
     """Ana sayfa - authenticated kullanıcıları doğru yere yönlendirir"""
     if request.user.is_authenticated:
+        # Kayıt sonrası giriş yapıldıysa (session flag'i varsa) profile'a yönlendir
+        if request.session.get('just_registered', False):
+            request.session.pop('just_registered', None)  # Flag'i temizle
+            return redirect('profile')
+        
+        # Normal giriş yapıldıysa role göre yönlendir
         if request.user.role == User.Roles.TEACHER:
             return redirect('teacher_panel')
         if request.user.role == User.Roles.GUEST_STUDENT:
-            return redirect('profile')
-        # Öğrenci: profil eksikse önce profil (sadece bir kere)
-        prof = StudentProfile.objects.filter(user=request.user).first()
-        if not prof or not prof.is_completed:
-            return redirect('profile')
+            return redirect('my_courses')
+        # Öğrenci: direkt derslerine yönlendir (profil kontrolü yapma)
         return redirect('my_courses')
     return redirect('login')
 
@@ -190,20 +193,13 @@ Malatya Turgut Özal Üniversitesi
             })
     
     def get_success_url(self):
-        user = self.request.user
-        try:
-            if user.role == User.Roles.TEACHER:
-                return reverse_lazy('teacher_panel')
-            if user.role == User.Roles.GUEST_STUDENT:
-                return reverse_lazy('profile')
-            # Öğrenci: profil eksikse önce profil (sadece bir kere)
-            from .models import StudentProfile
-            prof = StudentProfile.objects.filter(user=user).first()
-            if not prof or not prof.is_completed:
-                return reverse_lazy('profile')
-            return reverse_lazy('my_courses')
-        except Exception:
-            return reverse_lazy('my_courses')
+        # Kayıt sonrası giriş yapıldıysa (session flag'i varsa) profile'a yönlendir
+        if self.request.session.get('just_registered', False):
+            self.request.session.pop('just_registered', None)  # Flag'i temizle
+            return reverse_lazy('profile')
+        
+        # Normal giriş yapıldıysa ana sayfaya yönlendir
+        return reverse_lazy('home')
 
 
 def register(request):
@@ -314,6 +310,8 @@ Malatya Turgut Özal Üniversitesi
                     request.session.pop('register_first_name', None)
                     request.session.pop('register_last_name', None)
                     request.session.pop('register_role', None)
+                    # Kayıt sonrası giriş yapıldığında profile'a yönlendirmek için flag koy
+                    request.session['just_registered'] = True
                     messages.success(request, 'Kayıt başarılı! Giriş yapabilirsiniz.')
                     return redirect('login')
                 else:
@@ -360,7 +358,8 @@ Malatya Turgut Özal Üniversitesi
                         request.session.pop('register_first_name', None)
                         request.session.pop('register_last_name', None)
                         request.session.pop('register_role', None)
-                        
+                        # Kayıt sonrası giriş yapıldığında profile'a yönlendirmek için flag koy
+                        request.session['just_registered'] = True
                         messages.success(request, 'Kayıt başarılı! Giriş yapabilirsiniz.')
                         return redirect('login')
                     except RegisterCode.DoesNotExist:
@@ -433,10 +432,9 @@ def profile(request):
         # Öğrenciler için öğrenci profili formu
         profile_obj, _ = StudentProfile.objects.get_or_create(user=request.user)
         
-        # Profil tamamlandıysa güncelleme yapılamaz
+        # Profil tamamlandıysa uyarı ver ama güncellemeye izin ver
         if profile_obj.is_completed and request.method == 'POST':
-            messages.info(request, 'Profil bilgileriniz kaydedilmiştir ve güncellenemez.')
-            return redirect('my_courses')
+            messages.warning(request, 'Profil bilgileriniz tamamlanmıştır. Değişiklik yapıyorsunuz.')
         
         if request.method == 'POST':
             form = StudentProfileForm(request.POST, instance=profile_obj, user=request.user)

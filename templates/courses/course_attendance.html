@@ -5,11 +5,23 @@
   <div class="d-flex justify-content-between align-items-center flex-wrap">
     <div>
       <h2 class="mb-2"><i class="bi bi-clipboard-check"></i> {{ course.name }} - Yoklama</h2>
-      <p class="mb-0 opacity-75">Öğrenci yoklama takibi</p>
+      <p class="mb-0 opacity-75">
+        {% if is_teacher %}
+          Öğrenci yoklama takibi
+        {% else %}
+          Kendi yoklama durumunuz
+        {% endif %}
+      </p>
     </div>
-    <a href="{% url 'teacher_panel' %}" class="btn btn-light mt-3 mt-md-0">
-      <i class="bi bi-arrow-left"></i> Geri Dön
-    </a>
+    {% if is_teacher %}
+      <a href="{% url 'teacher_panel' %}" class="btn btn-light mt-3 mt-md-0">
+        <i class="bi bi-arrow-left"></i> Geri Dön
+      </a>
+    {% else %}
+      <a href="{% url 'my_courses' %}" class="btn btn-light mt-3 mt-md-0">
+        <i class="bi bi-arrow-left"></i> Geri Dön
+      </a>
+    {% endif %}
   </div>
 </div>
 
@@ -20,104 +32,179 @@
         <p class="mb-2"><strong><i class="bi bi-key"></i> Ders Kodu:</strong> <code class="bg-light px-2 py-1 rounded">{{ course.code }}</code></p>
         <p class="mb-2"><strong><i class="bi bi-building"></i> Fakülte:</strong> {{ course.get_allowed_faculty_display }}</p>
         <p class="mb-2"><strong><i class="bi bi-diagram-3"></i> Bölüm:</strong> {{ course.allowed_department }}</p>
-        <p class="mb-2"><strong><i class="bi bi-people"></i> Sınıf:</strong> {{ course.allowed_grade }}. Sınıf</p>
-        <p class="mb-0"><strong><i class="bi bi-people-fill"></i> Sınıf Mevcudu:</strong> <span class="badge bg-primary fs-6">{{ total_eligible_students_count }}</span> <small class="text-muted">öğrenci</small></p>
+        <p class="mb-0"><strong><i class="bi bi-people"></i> Sınıf:</strong> {{ course.allowed_grade }}. Sınıf</p>
       </div>
       <div class="col-md-6">
         <p class="mb-2"><strong><i class="bi bi-clock"></i> Program:</strong> {{ course.schedule|default:"Belirtilmemiş" }}</p>
-        <p class="mb-2"><strong><i class="bi bi-person-check"></i> Onaylanmış Öğrenci:</strong> <span class="badge bg-primary">{{ approved_student_count }}</span></p>
-        {% if pending_student_count > 0 %}
-          <p class="mb-0"><strong><i class="bi bi-clock-history"></i> Onay Bekleyen:</strong> <span class="badge bg-warning text-dark">{{ pending_student_count }}</span></p>
-        {% else %}
-          <p class="mb-0"><strong><i class="bi bi-clock-history"></i> Onay Bekleyen:</strong> <span class="badge bg-secondary">0</span></p>
+        {% if is_teacher %}
+          <p class="mb-0"><strong><i class="bi bi-person-check"></i> Toplam Öğrenci:</strong> <span class="badge bg-primary">{{ students_attendance|length }}</span></p>
         {% endif %}
       </div>
     </div>
   </div>
 </div>
 
-{% if students_attendance %}
-  <div class="card">
-    <div class="card-body p-0">
-      <div class="table-responsive">
-        <table class="table table-bordered table-hover mb-0">
-          <thead class="table-light">
-            <tr>
-              <th rowspan="2" class="align-middle"><i class="bi bi-person"></i> Öğrenci</th>
-              {% if attendance_dates %}
-                <th colspan="{{ attendance_dates|length }}" class="text-center"><i class="bi bi-calendar"></i> Yoklama Tarihleri</th>
-              {% endif %}
-              <th rowspan="2" class="align-middle text-center"><i class="bi bi-check-circle text-success"></i> Geldi</th>
-              <th rowspan="2" class="align-middle text-center"><i class="bi bi-x-circle text-danger"></i> Gelmedi</th>
-              <th rowspan="2" class="align-middle text-center"><i class="bi bi-pause-circle text-warning"></i> İzinli</th>
-              <th rowspan="2" class="align-middle text-center"><i class="bi bi-percent"></i> Katılım</th>
-            </tr>
-            <tr>
-              {% for date in attendance_dates %}
-                <th class="text-center" style="writing-mode: vertical-rl; text-orientation: mixed; min-width: 50px;">
-                  {{ date|date:"d.m.Y" }}
-                </th>
-              {% endfor %}
-            </tr>
-          </thead>
-          <tbody>
-            {% for item in students_attendance %}
+{% if is_teacher %}
+  {# Öğretmen görünümü - Tüm öğrenciler #}
+  {% if students_attendance %}
+    <div class="card">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover mb-0">
+            <thead class="table-light">
               <tr>
-                <td>
-                  <strong>{{ item.student.get_full_name }}</strong>
-                  <br>
-                  <small class="text-muted">{{ item.student.email }}</small>
-                </td>
-                {% for status in item.status_list %}
+                <th rowspan="2" class="align-middle"><i class="bi bi-person"></i> Öğrenci</th>
+                {% if attendance_dates %}
+                  <th colspan="{{ attendance_dates|length }}" class="text-center"><i class="bi bi-calendar"></i> Yoklama Tarihleri</th>
+                {% endif %}
+                <th rowspan="2" class="align-middle text-center"><i class="bi bi-check-circle text-success"></i> Geldi</th>
+                <th rowspan="2" class="align-middle text-center"><i class="bi bi-x-circle text-danger"></i> Gelmedi</th>
+                <th rowspan="2" class="align-middle text-center"><i class="bi bi-percent"></i> Katılım</th>
+              </tr>
+              <tr>
+                {% for date in attendance_dates %}
+                  <th class="text-center" style="writing-mode: vertical-rl; text-orientation: mixed; min-width: 50px;">
+                    {{ date|date:"d.m.Y" }}
+                  </th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in students_attendance %}
+                <tr>
+                  <td>
+                    <strong>{{ item.student.get_full_name }}</strong>
+                    <br>
+                    <small class="text-muted">{{ item.student.email }}</small>
+                  </td>
+                  {% for status in item.status_list %}
+                    <td class="text-center">
+                      {% if status == 'present' %}
+                        <span class="badge bg-success">✓</span>
+                      {% elif status == 'absent' %}
+                        <span class="badge bg-danger">✗</span>
+                      {% else %}
+                        <span class="text-muted">-</span>
+                      {% endif %}
+                    </td>
+                  {% endfor %}
                   <td class="text-center">
-                    {% if status == 'present' %}
-                      <span class="badge bg-success">✓</span>
-                    {% elif status == 'absent' %}
-                      <span class="badge bg-danger">✗</span>
-                    {% elif status == 'excused' %}
-                      <span class="badge bg-warning">~</span>
+                    <span class="badge bg-success">{{ item.present_count }}</span>
+                  </td>
+                  <td class="text-center">
+                    <span class="badge bg-danger">{{ item.absent_count }}</span>
+                  </td>
+                  <td class="text-center">
+                    <strong class="{% if item.attendance_percentage >= 80 %}text-success{% elif item.attendance_percentage >= 60 %}text-warning{% else %}text-danger{% endif %}">
+                      {{ item.attendance_percentage }}%
+                    </strong>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    
+    <div class="alert alert-info mt-4">
+      <strong><i class="bi bi-info-circle"></i> Gösterim:</strong>
+      <span class="badge bg-success ms-2">✓ Geldi</span>
+      <span class="badge bg-danger ms-2">✗ Gelmedi</span>
+      <span class="text-muted ms-2">- Yoklama alınmadı</span>
+    </div>
+  {% else %}
+    <div class="card">
+      <div class="card-body">
+        <div class="empty-state">
+          <i class="bi bi-person-x text-muted"></i>
+          <h4 class="text-muted">Bu derse kayıtlı öğrenci bulunmamaktadır</h4>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% else %}
+  {# Öğrenci görünümü - Sadece kendi yoklaması #}
+  {% if student_attendance %}
+    <div class="card">
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-bordered table-hover">
+            <thead class="table-light">
+              <tr>
+                <th><i class="bi bi-calendar"></i> Tarih</th>
+                <th class="text-center"><i class="bi bi-check-circle text-success"></i> Durum</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for attendance in student_attendance %}
+                <tr>
+                  <td>
+                    <strong>{{ attendance.date|date:"d.m.Y" }}</strong>
+                  </td>
+                  <td class="text-center">
+                    {% if attendance.status == 'present' %}
+                      <span class="badge bg-success">✓ Geldi</span>
+                    {% elif attendance.status == 'absent' %}
+                      <span class="badge bg-danger">✗ Gelmedi</span>
                     {% else %}
                       <span class="text-muted">-</span>
                     {% endif %}
                   </td>
-                {% endfor %}
-                <td class="text-center">
-                  <span class="badge bg-success">{{ item.present_count }}</span>
-                </td>
-                <td class="text-center">
-                  <span class="badge bg-danger">{{ item.absent_count }}</span>
-                </td>
-                <td class="text-center">
-                  <span class="badge bg-warning">{{ item.excused_count }}</span>
-                </td>
-                <td class="text-center">
-                  <strong class="{% if item.attendance_percentage >= 80 %}text-success{% elif item.attendance_percentage >= 60 %}text-warning{% else %}text-danger{% endif %}">
-                    {{ item.attendance_percentage }}%
-                  </strong>
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        
+        {% if student_stats %}
+          <div class="mt-4">
+            <div class="alert alert-info">
+              <strong><i class="bi bi-info-circle"></i> Katılım Oranınız:</strong>
+              <span class="badge {% if student_stats.attendance_percentage >= 80 %}bg-success{% elif student_stats.attendance_percentage >= 60 %}bg-warning{% else %}bg-danger{% endif %} ms-2">
+                {{ student_stats.attendance_percentage }}%
+              </span>
+              <small class="text-muted ms-2">({{ student_stats.present_count }}/{{ student_stats.total }})</small>
+            </div>
+            <div class="row mt-3">
+              <div class="col-md-4">
+                <div class="card text-center">
+                  <div class="card-body">
+                    <h5 class="text-success">{{ student_stats.present_count }}</h5>
+                    <small class="text-muted">Geldi</small>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="card text-center">
+                  <div class="card-body">
+                    <h5 class="text-danger">{{ student_stats.absent_count }}</h5>
+                    <small class="text-muted">Gelmedi</small>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="card text-center">
+                  <div class="card-body">
+                    <h5>{{ student_stats.total }}</h5>
+                    <small class="text-muted">Toplam</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endif %}
       </div>
     </div>
-  </div>
-  
-  <div class="alert alert-info mt-4">
-    <strong><i class="bi bi-info-circle"></i> Gösterim:</strong>
-    <span class="badge bg-success ms-2">✓ Geldi</span>
-    <span class="badge bg-danger ms-2">✗ Gelmedi</span>
-    <span class="badge bg-warning ms-2">~ İzinli</span>
-    <span class="text-muted ms-2">- Yoklama alınmadı</span>
-  </div>
-{% else %}
-  <div class="card">
-    <div class="card-body">
-      <div class="empty-state">
-        <i class="bi bi-person-x text-muted"></i>
-        <h4 class="text-muted">Bu derse kayıtlı öğrenci bulunmamaktadır</h4>
+  {% else %}
+    <div class="card">
+      <div class="card-body">
+        <div class="empty-state text-center">
+          <i class="bi bi-clipboard-check text-muted" style="font-size: 3rem;"></i>
+          <h4 class="text-muted mt-3">Henüz yoklama kaydı bulunmamaktadır</h4>
+        </div>
       </div>
     </div>
-  </div>
+  {% endif %}
 {% endif %}
 {% endblock %}

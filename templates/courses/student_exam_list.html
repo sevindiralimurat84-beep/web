@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Sınavlarım{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2 class="mb-2"><i class="bi bi-file-earmark-text"></i> Sınavlarım</h2>
+      <p class="mb-0 opacity-75">Kayıtlı olduğunuz derslerin sınavları</p>
+    </div>
+    <a href="{% url 'my_courses' %}" class="btn btn-light mt-3 mt-md-0">
+      <i class="bi bi-arrow-left"></i> Geri Dön
+    </a>
+  </div>
+</div>
+
+{% if exams_with_status %}
+  <div class="row g-4">
+    {% for item in exams_with_status %}
+      <div class="col-md-6 col-lg-4">
+        <div class="card h-100 {% if item.is_future %}border-info{% elif item.can_take %}border-success{% elif item.is_passed %}border-secondary{% endif %}">
+          <div class="card-header {% if item.is_future %}bg-info text-white{% elif item.can_take %}bg-success text-white{% elif item.is_passed %}bg-secondary text-white{% else %}bg-warning text-dark{% endif %}">
+            <h5 class="mb-0">{{ item.exam.title }}</h5>
+            <small>{{ item.exam.course.name }}</small>
+          </div>
+          <div class="card-body">
+            <div class="mb-3">
+              <p class="mb-1"><strong><i class="bi bi-clock"></i> Süre:</strong> {{ item.exam.duration }} dakika</p>
+              <p class="mb-1"><strong><i class="bi bi-question-circle"></i> Soru Sayısı:</strong> {{ item.exam.total_questions }}</p>
+              <p class="mb-1"><strong><i class="bi bi-check-circle"></i> Geçme Notu:</strong> {{ item.exam.passing_score }}%</p>
+              <p class="mb-2"><strong><i class="bi bi-calendar"></i> Başlangıç:</strong> {{ item.exam.start_date|date:"d.m.Y H:i" }}</p>
+              <p class="mb-0"><strong><i class="bi bi-calendar-check"></i> Bitiş:</strong> {{ item.exam.end_date|date:"d.m.Y H:i" }}</p>
+            </div>
+            
+            {% if item.is_future %}
+              <div class="alert alert-info mb-0">
+                <i class="bi bi-clock-history"></i> Sınav henüz başlamadı
+              </div>
+            {% elif item.can_take %}
+              <div class="alert alert-success mb-0">
+                <i class="bi bi-check-circle"></i> Sınavı çözebilirsiniz
+              </div>
+            {% elif item.is_passed and item.result %}
+              <div class="alert alert-secondary mb-0">
+                <i class="bi bi-check2-all"></i> Tamamlandı - Puan: <strong>{{ item.result.score }}%</strong>
+              </div>
+            {% elif item.is_passed %}
+              <div class="alert alert-warning mb-0">
+                <i class="bi bi-exclamation-triangle"></i> Süre doldu
+              </div>
+            {% endif %}
+          </div>
+          <div class="card-footer">
+            {% if item.can_take %}
+              <a href="{% url 'take_exam' item.exam.id %}" class="btn btn-success w-100">
+                <i class="bi bi-pencil-square"></i> Sınavı Çöz
+              </a>
+            {% elif item.is_passed %}
+              {# Sınav süresi bitmişse sonuçlar görüntülenebilir #}
+              {% if item.result %}
+                <a href="{% url 'exam_result_view' item.exam.id %}" class="btn btn-primary w-100">
+                  <i class="bi bi-eye"></i> Sonuçları Görüntüle
+                </a>
+              {% else %}
+                <button class="btn btn-secondary w-100" disabled>
+                  <i class="bi bi-lock"></i> Sınavı çözmediniz
+                </button>
+              {% endif %}
+            {% else %}
+              <button class="btn btn-secondary w-100" disabled>
+                <i class="bi bi-lock"></i> 
+                {% if item.is_future %}Henüz Başlamadı{% else %}Süre Doldu{% endif %}
+              </button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card">
+    <div class="card-body text-center py-5">
+      <i class="bi bi-file-earmark-text" style="font-size: 4rem; color: #ccc;"></i>
+      <p class="mt-3 text-muted">Henüz sınav bulunmuyor.</p>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+
+
+
+
+
+

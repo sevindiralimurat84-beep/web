@@ -311,7 +311,7 @@ online-egitim-projesi/
 
 API kurulumu yapılmadıysa, sistem her ders için deterministik bir kod oluşturur. Bu kodlar:
 - Her ders için aynıdır (deterministic)
-- Hoca ve öğrenciler aynı linki kullanır
+- Akademisyen ve öğrenciler aynı linki kullanır
 - Ancak gerçek toplantılar değildir
 - Kullanıcılar Google Meet'te manuel olarak toplantı oluşturmalıdır
 

@@ -26,7 +26,16 @@
   }
 </style>
 <div id="content-main">
-  <div class="form-container-wrapper">
+  {# Geri dön butonu - sitesettings için section varsa gösterilmez (özel template'de var) #}
+  {% if opts.model_name != 'sitesettings' or not request.GET.section %}
+  <div style="margin-bottom: 20px; padding: 0;" class="back-button-container">
+    <a href="{% if has_view_permission %}{% url opts|admin_urlname:'changelist' %}{% else %}{% url 'admin:index' %}{% endif %}" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; transition: all 0.3s ease;">
+      <span style="font-size: 1.2rem;">←</span>
+      Geri Dön
+    </a>
+  </div>
+  {% endif %}
+    <div class="form-container-wrapper">
     <div class="form-header" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); padding: 1.5rem 2rem; border-radius: 12px 12px 0 0; margin-bottom: 0; color: white;">
       <h1 style="margin: 0; font-size: 1.5rem; font-weight: 700;">
         {% if add %}
@@ -39,6 +48,14 @@
         <p style="margin: 0.5rem 0 0 0; opacity: 0.9; font-size: 0.95rem;">{{ original|truncatewords:"18" }}</p>
       {% endif %}
     </div>
+    
+    {% if admin_description %}
+    <div style="background: rgba(14, 166, 198, 0.1); padding: 1rem 2rem; border-left: 4px solid #0ea6c6; margin: 0; color: #e0e0e0;">
+      <p style="margin: 0; font-size: 0.9rem; line-height: 1.6;">
+        <i class="bi bi-info-circle" style="margin-right: 0.5rem; color: #0ea6c6;"></i>{{ admin_description }}
+      </p>
+    </div>
+    {% endif %}
 
     {% block object-tools %}
     {% if change and not is_popup %}

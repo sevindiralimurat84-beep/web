@@ -13,6 +13,29 @@
           {% csrf_token %}
           
           <div class="mb-4">
+            <label for="{{ form.semester.id_for_label }}" class="form-label fw-bold">
+              <i class="bi bi-calendar-event"></i> {{ form.semester.label }}
+            </label>
+            {{ form.semester }}
+            {% if form.semester.errors %}
+              <div class="text-danger small mt-1">{{ form.semester.errors }}</div>
+            {% endif %}
+          </div>
+          
+          <div class="mb-4">
+            <label for="{{ form.curriculum_course.id_for_label }}" class="form-label fw-bold">
+              <i class="bi bi-book"></i> {{ form.curriculum_course.label }}
+            </label>
+            {{ form.curriculum_course }}
+            {% if form.curriculum_course.errors %}
+              <div class="text-danger small mt-1">{{ form.curriculum_course.errors }}</div>
+            {% endif %}
+            <small class="text-muted d-block mt-1">
+              <i class="bi bi-info-circle"></i> Müfredattan ders seçerseniz, aşağıdaki alanı doldurmanıza gerek yok.
+            </small>
+          </div>
+          
+          <div class="mb-4">
             <label for="{{ form.name.id_for_label }}" class="form-label fw-bold">
               <i class="bi bi-bookmark"></i> {{ form.name.label }}
             </label>
@@ -195,17 +218,87 @@
 <script>
 let materialCount = 0;
 
+// Malatya Turgut Özal Üniversitesi fakülte -> bölüm eşlemesi (Güncel ve Tam Liste)
 const departments = {
-    'ENG': [['Yazılım Mühendisliği', 'Yazılım Mühendisliği'], ['Bilgisayar Mühendisliği', 'Bilgisayar Mühendisliği'], ['Elektrik-Elektronik Mühendisliği', 'Elektrik-Elektronik Mühendisliği'], ['İnşaat Mühendisliği', 'İnşaat Mühendisliği'], ['Makine Mühendisliği', 'Makine Mühendisliği']],
-    'ECO': [['İşletme', 'İşletme'], ['İktisat', 'İktisat'], ['Siyaset Bilimi ve Kamu Yönetimi', 'Siyaset Bilimi ve Kamu Yönetimi'], ['Uluslararası Ticaret ve Lojistik', 'Uluslararası Ticaret ve Lojistik'], ['Yönetim Bilişim Sistemleri', 'Yönetim Bilişim Sistemleri']],
-    'HLT': [['Hemşirelik', 'Hemşirelik'], ['Fizyoterapi ve Rehabilitasyon', 'Fizyoterapi ve Rehabilitasyon'], ['Beslenme ve Diyetetik', 'Beslenme ve Diyetetik'], ['Sağlık Yönetimi', 'Sağlık Yönetimi']],
-    'MED': [['Tıp', 'Tıp']],
-    'DEN': [['Diş Hekimliği', 'Diş Hekimliği']],
-    'PHR': [['Eczacılık', 'Eczacılık']],
-    'ARC': [['Mimarlık', 'Mimarlık'], ['İç Mimarlık', 'İç Mimarlık']],
-    'AGR': [['Bitki Koruma', 'Bitki Koruma'], ['Bahçe Bitkileri', 'Bahçe Bitkileri'], ['Tarla Bitkileri', 'Tarla Bitkileri'], ['Tarım Ekonomisi', 'Tarım Ekonomisi']],
-    'SPO': [['Beden Eğitimi ve Spor Öğretmenliği', 'Beden Eğitimi ve Spor Öğretmenliği'], ['Antrenörlük Eğitimi', 'Antrenörlük Eğitimi'], ['Rekreasyon', 'Rekreasyon'], ['Spor Yöneticiliği', 'Spor Yöneticiliği']],
-    'OTH': [['Diğer', 'Diğer']]
+    'ENG': [  // Mühendislik ve Doğa Bilimleri Fakültesi
+        ['Bilgisayar Mühendisliği', 'Bilgisayar Mühendisliği'],
+        ['Yazılım Mühendisliği', 'Yazılım Mühendisliği'],
+        ['Elektrik-Elektronik Mühendisliği', 'Elektrik-Elektronik Mühendisliği'],
+        ['İnşaat Mühendisliği', 'İnşaat Mühendisliği'],
+        ['Endüstri Mühendisliği', 'Endüstri Mühendisliği'],
+        ['Makine Mühendisliği', 'Makine Mühendisliği'],
+        ['Kimya Mühendisliği', 'Kimya Mühendisliği'],
+        ['Gıda Mühendisliği', 'Gıda Mühendisliği'],
+        ['Biyomühendislik', 'Biyomühendislik'],
+        ['Matematik', 'Matematik'],
+        ['Fizik', 'Fizik'],
+        ['Kimya', 'Kimya'],
+        ['Biyoloji', 'Biyoloji'],
+    ],
+    'HLT': [  // Sağlık Bilimleri Fakültesi
+        ['Acil Yardım ve Afet Yönetimi', 'Acil Yardım ve Afet Yönetimi'],
+        ['Beslenme ve Diyetetik', 'Beslenme ve Diyetetik'],
+        ['Ebelik', 'Ebelik'],
+        ['Egzersiz ve Spor Bilimleri', 'Egzersiz ve Spor Bilimleri'],
+        ['Hemşirelik', 'Hemşirelik'],
+        ['Sosyal Hizmet', 'Sosyal Hizmet'],
+        ['Fizyoterapi ve Rehabilitasyon', 'Fizyoterapi ve Rehabilitasyon'],
+        ['Çocuk Gelişimi', 'Çocuk Gelişimi'],
+        ['Odyoloji', 'Odyoloji'],
+        ['Dil ve Konuşma Terapisi', 'Dil ve Konuşma Terapisi'],
+    ],
+    'ART': [  // Sanat, Tasarım ve Mimarlık Fakültesi
+        ['Görsel İletişim Tasarımı', 'Görsel İletişim Tasarımı'],
+        ['Radyo, Televizyon ve Sinema', 'Radyo, Televizyon ve Sinema'],
+        ['İç Mimarlık', 'İç Mimarlık'],
+        ['Mimarlık', 'Mimarlık'],
+        ['Endüstriyel Tasarım', 'Endüstriyel Tasarım'],
+        ['Grafik Tasarım', 'Grafik Tasarım'],
+        ['Moda Tasarımı', 'Moda Tasarımı'],
+    ],
+    'SOC': [  // Sosyal ve Beşeri Bilimler Fakültesi
+        ['İngilizce Mütercim ve Tercümanlık', 'İngilizce Mütercim ve Tercümanlık'],
+        ['Kültür Varlıklarını Koruma ve Onarım', 'Kültür Varlıklarını Koruma ve Onarım'],
+        ['Muhasebe ve Finans Yönetimi', 'Muhasebe ve Finans Yönetimi'],
+        ['Psikoloji', 'Psikoloji'],
+        ['Siyaset Bilimi ve Kamu Yönetimi', 'Siyaset Bilimi ve Kamu Yönetimi'],
+        ['Sosyoloji', 'Sosyoloji'],
+        ['Tarih', 'Tarih'],
+        ['Turizm İşletmeciliği', 'Turizm İşletmeciliği'],
+        ['Türk Dili ve Edebiyatı', 'Türk Dili ve Edebiyatı'],
+        ['Uluslararası İşletme Yönetimi', 'Uluslararası İşletme Yönetimi'],
+        ['Uluslararası Ticaret ve Finansman', 'Uluslararası Ticaret ve Finansman'],
+        ['Yeni Medya ve İletişim', 'Yeni Medya ve İletişim'],
+        ['Yönetim Bilişim Sistemleri', 'Yönetim Bilişim Sistemleri'],
+        ['İşletme', 'İşletme'],
+        ['İktisat', 'İktisat'],
+        ['Halkla İlişkiler ve Tanıtım', 'Halkla İlişkiler ve Tanıtım'],
+        ['Reklamcılık', 'Reklamcılık'],
+        ['Coğrafya', 'Coğrafya'],
+        ['Felsefe', 'Felsefe'],
+    ],
+    'AGR': [  // Ziraat Fakültesi
+        ['Tarım Ekonomisi', 'Tarım Ekonomisi'],
+        ['Tarla Bitkileri', 'Tarla Bitkileri'],
+        ['Su Ürünleri Mühendisliği', 'Su Ürünleri Mühendisliği'],
+        ['Zootekni', 'Zootekni'],
+        ['Bitki Koruma', 'Bitki Koruma'],
+        ['Toprak Bilimi ve Bitki Besleme', 'Toprak Bilimi ve Bitki Besleme'],
+        ['Bahçe Bitkileri', 'Bahçe Bitkileri'],
+        ['Tarımsal Biyoteknoloji', 'Tarımsal Biyoteknoloji'],
+    ],
+    'AVI': [  // Sivil Havacılık Yüksekokulu
+        ['Havacılık Yönetimi', 'Havacılık Yönetimi'],
+        ['Pilotaj', 'Pilotaj'],
+        ['Uçak Gövde Motor Bakım', 'Uçak Gövde Motor Bakım'],
+        ['Sivil Hava Ulaştırma İşletmeciliği', 'Sivil Hava Ulaştırma İşletmeciliği'],
+    ],
+    'MED': [  // Tıp Fakültesi
+        ['Tıp', 'Tıp'],
+    ],
+    'OTH': [  // Diğer
+        ['Diğer', 'Diğer'],
+    ],
 };
 
 // Fakülte seçimine göre bölüm listesini güncelle
@@ -228,16 +321,117 @@ function updateDepartments() {
     }
 }
 
+// Müfredat derslerini filtrele
+function updateCurriculumCourses() {
+    const semesterSelect = document.getElementById('{{ form.semester.id_for_label }}');
+    const facultySelect = document.getElementById('{{ form.allowed_faculty.id_for_label }}');
+    const departmentSelect = document.getElementById('{{ form.allowed_department.id_for_label }}');
+    const gradeSelect = document.getElementById('{{ form.allowed_grade.id_for_label }}');
+    const curriculumSelect = document.getElementById('{{ form.curriculum_course.id_for_label }}');
+    const nameInput = document.getElementById('{{ form.name.id_for_label }}');
+    
+    if (!curriculumSelect) return;
+    
+    const semester = semesterSelect ? semesterSelect.value : '';
+    const faculty = facultySelect ? facultySelect.value : '';
+    const department = departmentSelect ? departmentSelect.value : '';
+    const grade = gradeSelect ? gradeSelect.value : '';
+    
+    // Tüm alanlar dolu değilse dropdown'ı temizle
+    if (!semester || !faculty || !department || !grade) {
+        curriculumSelect.innerHTML = '<option value="">Önce dönem, fakülte, bölüm ve sınıf seçin</option>';
+        return;
+    }
+    
+    // AJAX isteği gönder
+    const url = '{% url "filter_curriculum_courses" %}?' + new URLSearchParams({
+        semester: semester,
+        faculty: faculty,
+        department: department,
+        grade: grade
+    });
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            curriculumSelect.innerHTML = '<option value="">Müfredattan ders seçiniz</option>';
+            if (data.courses && data.courses.length > 0) {
+                data.courses.forEach(course => {
+                    const option = document.createElement('option');
+                    option.value = course.id;
+                    option.textContent = course.code ? `${course.code} - ${course.name}` : course.name;
+                    curriculumSelect.appendChild(option);
+                });
+            } else {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'Bu kriterlere uygun müfredat dersi bulunamadı';
+                curriculumSelect.appendChild(option);
+            }
+        })
+        .catch(error => {
+            console.error('Müfredat dersleri yüklenirken hata:', error);
+            curriculumSelect.innerHTML = '<option value="">Hata oluştu</option>';
+        });
+}
+
+// Müfredat dersi seçildiğinde name alanını temizle ve devre dışı bırak
+function handleCurriculumSelection() {
+    const curriculumSelect = document.getElementById('{{ form.curriculum_course.id_for_label }}');
+    const nameInput = document.getElementById('{{ form.name.id_for_label }}');
+    
+    if (!curriculumSelect || !nameInput) return;
+    
+    curriculumSelect.addEventListener('change', function() {
+        if (this.value) {
+            nameInput.value = '';
+            nameInput.disabled = true;
+            nameInput.placeholder = 'Müfredattan ders seçildi';
+        } else {
+            nameInput.disabled = false;
+            nameInput.placeholder = 'Müfredattan seçmezseniz buraya yazın';
+        }
+    });
+    
+    // Name alanı doldurulduğunda müfredat seçimini temizle
+    nameInput.addEventListener('input', function() {
+        if (this.value.trim()) {
+            curriculumSelect.value = '';
+        }
+    });
+}
+
 // Sayfa yüklendiğinde fakülte seçiliyse bölümleri göster
 document.addEventListener('DOMContentLoaded', function() {
     const facultySelect = document.getElementById('{{ form.allowed_faculty.id_for_label }}');
+    const semesterSelect = document.getElementById('{{ form.semester.id_for_label }}');
+    const departmentSelect = document.getElementById('{{ form.allowed_department.id_for_label }}');
+    const gradeSelect = document.getElementById('{{ form.allowed_grade.id_for_label }}');
+    
     if (facultySelect) {
         // İlk yüklemede bölümleri güncelle
         updateDepartments();
         
         // Fakülte değiştiğinde bölümleri güncelle
-        facultySelect.addEventListener('change', updateDepartments);
+        facultySelect.addEventListener('change', function() {
+            updateDepartments();
+            updateCurriculumCourses();
+        });
     }
+    
+    // Dönem, bölüm veya sınıf değiştiğinde müfredat derslerini güncelle
+    if (semesterSelect) {
+        semesterSelect.addEventListener('change', updateCurriculumCourses);
+    }
+    if (departmentSelect) {
+        departmentSelect.addEventListener('change', updateCurriculumCourses);
+    }
+    if (gradeSelect) {
+        gradeSelect.addEventListener('change', updateCurriculumCourses);
+    }
+    
+    // Müfredat/name alan koordinasyonu
+    handleCurriculumSelection();
 });
 
 // Materyal ekleme fonksiyonu

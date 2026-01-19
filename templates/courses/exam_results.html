@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% block title %}{{ exam.title }} - Sınav Sonuçları{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2 class="mb-2"><i class="bi bi-clipboard-check"></i> {{ exam.title }} - Sınav Sonuçları</h2>
+      <p class="mb-0 opacity-75">{{ exam.course.name }}</p>
+    </div>
+    <div class="mt-3 mt-md-0">
+      <a href="{% url 'exam_detail' exam.id %}" class="btn btn-light">
+        <i class="bi bi-arrow-left"></i> Geri Dön
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="row mb-4">
+  <div class="col-md-4">
+    <div class="card text-center">
+      <div class="card-body">
+        <h5 class="text-muted">Toplam Katılımcı</h5>
+        <h2 class="text-primary">{{ results.count }}</h2>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card text-center">
+      <div class="card-body">
+        <h5 class="text-muted">Ortalama Puan</h5>
+        <h2 class="text-success">
+          {% if results %}
+            {{ exam.get_average_score }}%
+          {% else %}
+            0%
+          {% endif %}
+        </h2>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card text-center">
+      <div class="card-body">
+        <h5 class="text-muted">Geçme Notu</h5>
+        <h2 class="text-warning">{{ exam.passing_score }}%</h2>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if results %}
+  <div class="card">
+    <div class="card-header" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+      <h5 class="mb-0"><i class="bi bi-people"></i> Öğrenci Sonuçları</h5>
+    </div>
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead>
+            <tr>
+              <th>Öğrenci</th>
+              <th>E-posta</th>
+              <th>Puan</th>
+              <th>Doğru</th>
+              <th>Yanlış</th>
+              <th>Doğru/Yanlış Oranı</th>
+              <th>Durum</th>
+              <th>Tamamlanma</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for result in results %}
+              <tr>
+                <td><strong>{{ result.student.get_full_name }}</strong></td>
+                <td>{{ result.student.email }}</td>
+                <td>
+                  <span class="badge {% if result.is_passed %}bg-success{% else %}bg-danger{% endif %} fs-6">
+                    {{ result.score }}%
+                  </span>
+                </td>
+                <td>
+                  <span class="badge bg-success">{{ result.correct_answers }}</span>
+                </td>
+                <td>
+                  <span class="badge bg-danger">{{ result.wrong_answers }}</span>
+                </td>
+                <td>
+                  {% if result.total_questions > 0 %}
+                    {% widthratio result.correct_answers result.total_questions 100 as correct_percentage %}
+                    <div class="progress" style="height: 20px;">
+                      <div class="progress-bar bg-success" role="progressbar" style="width: {{ correct_percentage }}%">
+                        {{ correct_percentage }}%
+                      </div>
+                    </div>
+                  {% else %}
+                    -
+                  {% endif %}
+                </td>
+                <td>
+                  {% if result.is_passed %}
+                    <span class="badge bg-success"><i class="bi bi-check-circle"></i> Geçti</span>
+                  {% else %}
+                    <span class="badge bg-danger"><i class="bi bi-x-circle"></i> Kaldı</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if result.completed_at %}
+                    {{ result.completed_at|date:"d.m.Y H:i" }}
+                  {% else %}
+                    <span class="text-muted">Devam ediyor</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="card">
+    <div class="card-body text-center py-5">
+      <i class="bi bi-clipboard-check" style="font-size: 4rem; color: #ccc;"></i>
+      <p class="mt-3 text-muted">Henüz sınava katılan öğrenci yok.</p>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+
+
+
+
+
+
