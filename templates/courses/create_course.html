@@ -11,10 +11,29 @@
       <div class="card-body p-4">
         <form method="post" enctype="multipart/form-data">
           {% csrf_token %}
+          <input type="hidden" name="teacher" value="{{ request.user.pk }}">
+          {% if form.errors %}
+          <div class="alert alert-danger d-flex align-items-start gap-2 mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+            <div>
+              <strong>Lütfen aşağıdaki hataları düzeltin:</strong>
+              <ul class="mb-0 mt-2 ps-3">
+                {% for field in form %}
+                  {% for error in field.errors %}
+                    <li>{{ field.label }}: {{ error }}</li>
+                  {% endfor %}
+                {% endfor %}
+                {% for error in form.non_field_errors %}
+                  <li>{{ error }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          </div>
+          {% endif %}
           
           <div class="mb-4">
             <label for="{{ form.semester.id_for_label }}" class="form-label fw-bold">
-              <i class="bi bi-calendar-event"></i> {{ form.semester.label }}
+              <i class="bi bi-calendar-event"></i> {{ form.semester.label }} <span class="text-danger">*</span>
             </label>
             {{ form.semester }}
             {% if form.semester.errors %}
@@ -86,12 +105,13 @@
             
             <div class="col-md-4 mb-4">
               <label for="{{ form.allowed_department.id_for_label }}" class="form-label fw-bold">
-                <i class="bi bi-diagram-3"></i> {{ form.allowed_department.label }}
+                <i class="bi bi-diagram-3"></i> {{ form.allowed_department.label }} <span class="text-danger">*</span>
               </label>
               {{ form.allowed_department }}
               {% if form.allowed_department.errors %}
                 <div class="text-danger small mt-1">{{ form.allowed_department.errors }}</div>
               {% endif %}
+              <small class="text-muted d-block mt-1">Fakülte seçtikten sonra bölüm seçiniz.</small>
             </div>
             
             <div class="col-md-4 mb-4">
@@ -213,6 +233,17 @@
   border-color: var(--mtu-blue);
   box-shadow: 0 0 0 0.2rem rgba(14, 166, 198, 0.25);
 }
+@media (max-width: 767.98px) {
+  .row.justify-content-center .col-lg-8 { padding-left: 0; padding-right: 0; }
+  .card-body.p-4 { padding: 1rem !important; }
+  .row .col-md-6 { margin-bottom: 0.75rem; }
+  .row .col-md-4 { margin-bottom: 0.75rem; }
+  .d-grid.d-md-flex .btn { width: 100%; }
+}
+@media (max-width: 575.98px) {
+  .material-item { padding: 0.75rem; }
+  .material-form-group label { font-size: 0.875rem; }
+}
 </style>
 
 <script>
@@ -301,7 +332,7 @@ const departments = {
     ],
 };
 
-// Fakülte seçimine göre bölüm listesini güncelle
+// Fakülte seçimine göre bölüm listesini güncelle (mevcut seçimi koru)
 function updateDepartments() {
     const facultySelect = document.getElementById('{{ form.allowed_faculty.id_for_label }}');
     const departmentSelect = document.getElementById('{{ form.allowed_department.id_for_label }}');
@@ -309,6 +340,7 @@ function updateDepartments() {
     if (!facultySelect || !departmentSelect) return;
     
     const faculty = facultySelect.value;
+    const currentDept = departmentSelect.value;
     
     departmentSelect.innerHTML = '<option value="">---------</option>';
     if (faculty && departments[faculty]) {
@@ -318,6 +350,10 @@ function updateDepartments() {
             option.textContent = dept[1];
             departmentSelect.appendChild(option);
         });
+        if (currentDept) {
+            const hasOption = Array.from(departmentSelect.options).some(function(opt) { return opt.value === currentDept; });
+            if (hasOption) departmentSelect.value = currentDept;
+        }
     }
 }
 

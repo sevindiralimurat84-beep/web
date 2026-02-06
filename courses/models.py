@@ -259,6 +259,11 @@ class Exam(models.Model):
     total_questions = models.PositiveIntegerField(_('Toplam Soru Sayısı'))
     passing_score = models.PositiveIntegerField(_('Geçme Notu'), default=50, help_text=_('Yüzde olarak'))
     is_active = models.BooleanField(_('Aktif'), default=True, help_text=_('Sınav aktif mi?'))
+    allow_going_back = models.BooleanField(
+        _('Önceki soruya dönüş'),
+        default=True,
+        help_text=_('Öğrenciler önceki soruya dönebilsin mi? (Hayır ise sadece sonraki soru butonu gösterilir)')
+    )
     start_date = models.DateTimeField(_('Başlangıç Tarihi'))
     end_date = models.DateTimeField(_('Bitiş Tarihi'))
     created_at = models.DateTimeField(_('Oluşturma Tarihi'), auto_now_add=True)

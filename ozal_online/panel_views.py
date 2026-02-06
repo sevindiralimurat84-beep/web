@@ -1,0 +1,379 @@
+# Yönetim paneli view'ları - Django admin'den tamamen bağımsız
+
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth import authenticate, login
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.forms import AuthenticationForm
+from django.contrib import messages
+from django.core.paginator import Paginator
+from django.db.models import Count
+from django.apps import apps
+from django.forms import modelform_factory
+from django.http import Http404
+
+from .panel_config import (
+    PANEL_MENU,
+    PANEL_LIST_DISPLAY,
+    PANEL_FORM_EXCLUDE,
+    PANEL_READONLY_MODELS,
+    PANEL_SINGLETON_MODELS,
+    SITE_SETTINGS_SECTIONS,
+)
+
+
+def get_panel_menu():
+    """Şablonda kullanılmak üzere menüyü döndürür; her alt öğede app_label ve model_name garantilenir."""
+    result = []
+    for item in PANEL_MENU:
+        new_item = dict(item)
+        if 'items' in new_item:
+            new_items = []
+            for sub in new_item['items']:
+                sub = dict(sub)
+                if 'app_label' not in sub and 'model' in sub:
+                    t = sub['model']
+                    sub['app_label'] = t[0] if len(t) > 0 else ''
+                    sub['model_name'] = t[1] if len(t) > 1 else ''
+                new_items.append(sub)
+            new_item['items'] = new_items
+        result.append(new_item)
+    return result
+
+
+def staff_required(view_func):
+    """Sadece staff kullanıcılar erişebilir."""
+    decorator = user_passes_test(lambda u: u.is_authenticated and u.is_staff, login_url='/yonetim/giris/')
+    return login_required(decorator(view_func))
+
+
+def panel_login(request):
+    """Yönetim paneli giriş sayfası. Staff kullanıcılar kullanıcı adı/şifre ile giriş yapar."""
+    if request.user.is_authenticated and request.user.is_staff:
+        next_url = request.GET.get('next') or request.POST.get('next') or '/yonetim/'
+        return redirect(next_url)
+    form = AuthenticationForm(request, data=request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        user = form.get_user()
+        if not user.is_staff:
+            messages.error(request, 'Yönetim paneline sadece yetkili kullanıcılar giriş yapabilir.')
+        else:
+            login(request, user)
+            next_url = request.POST.get('next') or request.GET.get('next') or '/yonetim/'
+            return redirect(next_url)
+    next_url = request.GET.get('next', '/yonetim/')
+    return render(request, 'yonetim/login.html', {'form': form, 'next_url': next_url})
+
+
+def get_model(app_label, model_name):
+    """app_label ve model_name ile Model sınıfını döndürür."""
+    try:
+        return apps.get_model(app_label, model_name)
+    except LookupError:
+        return None
+
+
+def get_list_display(app_label, model_name):
+    """Liste sayfasında gösterilecek alanlar."""
+    key = (app_label, model_name)
+    return PANEL_LIST_DISPLAY.get(key, ['pk', '__str__'])
+
+
+def get_form_exclude(app_label, model_name):
+    """Formda hariç tutulacak alanlar."""
+    key = (app_label, model_name)
+    return list(PANEL_FORM_EXCLUDE.get(key, []))
+
+
+def is_readonly_model(app_label, model_name):
+    return (app_label, model_name) in PANEL_READONLY_MODELS
+
+
+@staff_required
+def dashboard(request):
+    """Panel ana sayfa - özet kartlar ve menü."""
+    from accounts.models import User
+    from courses.models import Course, Enrollment, Exam, Notification
+
+    total_users = User.objects.count()
+    total_courses = Course.objects.count()
+    total_enrollments = Enrollment.objects.filter(status='approved').count()
+    total_exams = Exam.objects.count()
+    unread_notifications = Notification.objects.filter(is_read=False).count()
+    teachers_count = User.objects.filter(role='teacher').count()
+    students_count = User.objects.filter(role='student').count() + User.objects.filter(role='guest').count()
+    pending_enrollments = Enrollment.objects.filter(status='pending').count()
+    recent_courses = Course.objects.select_related('teacher', 'semester').order_by('-id')[:5]
+    recent_enrollments = Enrollment.objects.select_related('user', 'course').order_by('-created_at')[:5]
+
+    context = {
+        'panel_menu': get_panel_menu(),
+        'total_users': total_users,
+        'total_courses': total_courses,
+        'total_enrollments': total_enrollments,
+        'total_exams': total_exams,
+        'unread_notifications': unread_notifications,
+        'teachers_count': teachers_count,
+        'students_count': students_count,
+        'pending_enrollments': pending_enrollments,
+        'recent_courses': recent_courses,
+        'recent_enrollments': recent_enrollments,
+        'page_title': 'Dashboard',
+    }
+    return render(request, 'yonetim/dashboard.html', context)
+
+
+@staff_required
+def model_list(request, app_label, model_name):
+    """Model listesi - sayfalama ve ekle/düzenle linkleri."""
+    Model = get_model(app_label, model_name)
+    if not Model:
+        raise Http404('Model bulunamadı')
+
+    # SiteSettings singleton: tek kayıt varsa doğrudan düzenleme sayfasına yönlendir
+    if app_label == 'ozal_online' and model_name == 'SiteSettings':
+        from ozal_online.models import SiteSettings
+        obj = SiteSettings.load()
+        return redirect('yonetim:model_change', app_label=app_label, model_name=model_name, pk=obj.pk)
+
+    list_display = get_list_display(app_label, model_name)
+    # Gerçek alan adlarını kullan (__str__ -> __str__)
+    ordering = getattr(Model._meta, 'ordering', None) or ['-pk']
+    qs = Model.objects.all().order_by(*ordering) if isinstance(ordering, (list, tuple)) else Model.objects.order_by(ordering)
+
+    # Arama: metin alanları, sayı (pk) ve tarih
+    search_q = request.GET.get('q', '').strip()
+    if search_q:
+        from django.db.models import Q
+        search_filters = Q()
+        for field in Model._meta.get_fields():
+            if not hasattr(field, 'get_internal_type'):
+                continue
+            ft = field.get_internal_type()
+            if ft in ('CharField', 'TextField', 'EmailField'):
+                search_filters |= Q(**{f'{field.name}__icontains': search_q})
+            elif ft in ('IntegerField', 'PositiveIntegerField', 'PositiveSmallIntegerField', 'BigAutoField', 'AutoField') and search_q.isdigit():
+                search_filters |= Q(**{field.name: int(search_q)})
+            elif ft in ('DateField', 'DateTimeField') and search_q.isdigit() and len(search_q) == 4:
+                search_filters |= Q(**{f'{field.name}__year': int(search_q)})
+        try:
+            pk_val = int(search_q)
+            search_filters |= Q(pk=pk_val)
+        except (ValueError, TypeError):
+            pass
+        qs = qs.filter(search_filters)
+
+    per_page = 15
+    paginator = Paginator(qs, per_page)
+    page = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page)
+
+    # Tablo başlıkları ve satır hücreleri
+    headers = []
+    for field_name in list_display:
+        if field_name == '__str__':
+            headers.append(str(Model._meta.verbose_name))
+        elif field_name == 'id':
+            headers.append('ID')
+        else:
+            try:
+                f = Model._meta.get_field(field_name)
+                headers.append(f.verbose_name or field_name)
+            except Exception:
+                headers.append(field_name)
+
+    def get_cell_value(obj, field_name):
+        if field_name == '__str__':
+            return str(obj)
+        if field_name == 'id':
+            return obj.pk
+        try:
+            f = Model._meta.get_field(field_name)
+            val = getattr(obj, field_name)
+            if val is None:
+                return '—'
+            if hasattr(f, 'choices') and f.choices:
+                return getattr(obj, f'get_{field_name}_display', lambda: val)()
+            # ForeignKey / OneToOne: show __str__ of related object
+            if getattr(f, 'remote_field', None) and hasattr(val, 'pk'):
+                return str(val)
+            if isinstance(val, bool):
+                return 'Evet' if val else 'Hayır'
+            return val
+        except Exception:
+            v = getattr(obj, field_name, '—')
+            return str(v) if v is not None else '—'
+
+    rows = []
+    for obj in page_obj:
+        rows.append({
+            'obj': obj,
+            'cells': [get_cell_value(obj, fn) for fn in list_display],
+        })
+
+    can_add = not is_readonly_model(app_label, model_name) and (app_label, model_name) not in PANEL_SINGLETON_MODELS
+    context = {
+        'panel_menu': get_panel_menu(),
+        'model': Model,
+        'model_meta': Model._meta,
+        'list_display': list_display,
+        'headers': headers,
+        'rows': rows,
+        'page_obj': page_obj,
+        'search_q': search_q,
+        'app_label': app_label,
+        'model_name': model_name,
+        'can_add': can_add,
+        'page_title': f'{Model._meta.verbose_name_plural}',
+        'per_page': per_page,
+    }
+    return render(request, 'yonetim/model_list.html', context)
+
+
+def _get_model_form(Model, app_label, model_name):
+    """ModelForm oluştur - exclude ve readonly alanlar."""
+    exclude = get_form_exclude(app_label, model_name)
+    return modelform_factory(Model, exclude=exclude)
+
+
+def _apply_form_control(form):
+    """Form alanlarına Bootstrap form-control sınıfı ekle."""
+    for field in form.fields.values():
+        if 'class' not in field.widget.attrs:
+            field.widget.attrs['class'] = 'form-control'
+        if field.widget.__class__.__name__ == 'CheckboxInput':
+            field.widget.attrs['class'] = 'form-check-input'
+
+
+@staff_required
+def model_add(request, app_label, model_name):
+    """Yeni kayıt ekleme formu."""
+    Model = get_model(app_label, model_name)
+    if not Model:
+        raise Http404('Model bulunamadı')
+    if is_readonly_model(app_label, model_name):
+        messages.error(request, 'Bu model için ekleme yapılamaz.')
+        return redirect('yonetim:model_list', app_label=app_label, model_name=model_name)
+    # Singleton (örn. SiteSettings): ekleme yok, mevcut kayda yönlendir
+    if (app_label, model_name) in PANEL_SINGLETON_MODELS:
+        from ozal_online.models import SiteSettings
+        if app_label == 'ozal_online' and model_name == 'SiteSettings':
+            obj = SiteSettings.load()
+            return redirect('yonetim:model_change', app_label=app_label, model_name=model_name, pk=obj.pk)
+
+    ModelForm = _get_model_form(Model, app_label, model_name)
+    if request.method == 'POST':
+        form = ModelForm(request.POST, request.FILES)
+        if form.is_valid():
+            obj = form.save(commit=False)
+            if hasattr(Model, 'created_by') and not getattr(obj, 'created_by_id', None):
+                obj.created_by = request.user
+            if hasattr(Model, 'uploaded_by') and not getattr(obj, 'uploaded_by_id', None):
+                obj.uploaded_by = request.user
+            # User model: şifre alanı formda yoksa unusable password ata
+            if Model.__name__ == 'User' and not getattr(obj, 'password', None):
+                obj.set_unusable_password()
+            obj.save()
+            if hasattr(form, 'save_m2m'):
+                form.save_m2m()
+            messages.success(request, 'Kayıt eklendi.')
+            return redirect('yonetim:model_list', app_label=app_label, model_name=model_name)
+    else:
+        form = ModelForm()
+    _apply_form_control(form)
+
+    context = {
+        'panel_menu': get_panel_menu(),
+        'model': Model,
+        'model_meta': Model._meta,
+        'form': form,
+        'app_label': app_label,
+        'model_name': model_name,
+        'page_title': f'{Model._meta.verbose_name} Ekle',
+    }
+    return render(request, 'yonetim/model_form.html', context)
+
+
+@staff_required
+def model_change(request, app_label, model_name, pk):
+    """Kayıt düzenleme formu."""
+    Model = get_model(app_label, model_name)
+    if not Model:
+        raise Http404('Model bulunamadı')
+    if is_readonly_model(app_label, model_name):
+        messages.error(request, 'Bu model düzenlenemez.')
+        return redirect('yonetim:model_list', app_label=app_label, model_name=model_name)
+
+    obj = get_object_or_404(Model, pk=pk)
+    ModelForm = _get_model_form(Model, app_label, model_name)
+    if request.method == 'POST':
+        form = ModelForm(request.POST, request.FILES, instance=obj)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Kayıt güncellendi.')
+            return redirect('yonetim:model_list', app_label=app_label, model_name=model_name)
+    else:
+        form = ModelForm(instance=obj)
+    _apply_form_control(form)
+
+    # Site Ayarları: bölüm menülü özel şablon
+    if app_label == 'ozal_online' and model_name == 'SiteSettings':
+        form_field_names = set(form.fields.keys())
+        sections = []
+        for sec in SITE_SETTINGS_SECTIONS:
+            sec_fields = [f for f in sec['fields'] if f in form_field_names]
+            if sec_fields:
+                sections.append({
+                    'key': sec['key'],
+                    'label': sec['label'],
+                    'icon': sec.get('icon', 'bi-gear'),
+                    'fields': sec_fields,
+                })
+        context = {
+            'panel_menu': get_panel_menu(),
+            'model': Model,
+            'model_meta': Model._meta,
+            'form': form,
+            'object': obj,
+            'app_label': app_label,
+            'model_name': model_name,
+            'page_title': 'Site Ayarları',
+            'settings_sections': sections,
+        }
+        return render(request, 'yonetim/site_settings_form.html', context)
+
+    context = {
+        'panel_menu': get_panel_menu(),
+        'model': Model,
+        'model_meta': Model._meta,
+        'form': form,
+        'object': obj,
+        'app_label': app_label,
+        'model_name': model_name,
+        'page_title': str(obj),
+    }
+    return render(request, 'yonetim/model_form.html', context)
+
+
+@staff_required
+def model_delete(request, app_label, model_name, pk):
+    """Kayıt silme (POST ile onay)."""
+    Model = get_model(app_label, model_name)
+    if not Model:
+        raise Http404('Model bulunamadı')
+    if is_readonly_model(app_label, model_name):
+        messages.error(request, 'Bu modelden silme yapılamaz.')
+        return redirect('yonetim:model_list', app_label=app_label, model_name=model_name)
+
+    obj = get_object_or_404(Model, pk=pk)
+    if request.method == 'POST':
+        obj.delete()
+        messages.success(request, 'Kayıt silindi.')
+        return redirect('yonetim:model_list', app_label=app_label, model_name=model_name)
+    context = {
+        'panel_menu': get_panel_menu(),
+        'object': obj,
+        'app_label': app_label,
+        'model_name': model_name,
+        'page_title': 'Sil',
+    }
+    return render(request, 'yonetim/model_confirm_delete.html', context)

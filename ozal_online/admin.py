@@ -3,7 +3,7 @@ from django.urls import path
 from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.utils.html import format_html
-from .models import SiteSettings
+from .models import SiteSettings, LogEntry
 from accounts.models import User
 
 # Admin site özelleştirmeleri
@@ -11,42 +11,13 @@ admin.site.site_header = "Malatya Turgut Özal Üniversitesi"
 admin.site.site_title = "Yönetim Paneli"
 admin.site.index_title = "Site Yönetimi"
 
-# Admin index view'ını özelleştir
+# Admin: sadece giriş ekranı — index ve tüm yönetim sayfaları kapatıldı
 def custom_admin_index(request, extra_context=None):
-    """Özelleştirilmiş admin index sayfası"""
-    from django.template.response import TemplateResponse
-    from courses.models import Course, Enrollment, Notification, Attendance
-    from accounts.models import User
-    
-    # İstatistikler
-    stats = {
-        'total_users': User.objects.count(),
-        'total_students': User.objects.filter(role=User.Roles.STUDENT).count(),
-        'total_teachers': User.objects.filter(role=User.Roles.TEACHER).count(),
-        'total_courses': Course.objects.count(),
-        'total_enrollments': Enrollment.objects.count(),
-        'total_notifications': Notification.objects.count(),
-        'total_attendances': Attendance.objects.count(),
-        'live_courses': Course.objects.filter(is_live=True).count(),
-    }
-    
-    # App listesini al
-    app_list = admin.site.get_app_list(request)
-    
-    context = {
-        **admin.site.each_context(request),
-        'title': admin.site.index_title,
-        'subtitle': None,
-        'app_list': app_list,
-        'stats': stats,
-        **(extra_context or {}),
-    }
-    
-    request.current_app = admin.site.name
-    
-    return TemplateResponse(request, 'admin/index.html', context)
+    from django.shortcuts import redirect
+    if request.user.is_authenticated and request.user.is_staff:
+        return redirect('/')
+    return redirect('/admin/login/')
 
-# Admin index view'ını override et
 admin.site.index = custom_admin_index
 
 
@@ -271,6 +242,10 @@ class SiteSettingsAdmin(admin.ModelAdmin):
                 ('Logging ve Hata Raporlama', {
                     'fields': ('logging_enabled', 'log_level', 'error_reporting_enabled', 'error_reporting_email', 'sentry_dsn')
                 }),
+                ('Log Ayarları', {
+                    'fields': ('log_retention_count', 'log_auto_cleanup'),
+                    'description': 'Log kayıtlarının saklanma ayarları. Otomatik temizleme aktif olduğunda, belirlenen limit aşıldığında en eski loglar silinir.'
+                }),
             )
         elif section == 'monitoring':
             return (
@@ -450,6 +425,11 @@ class SiteSettingsAdmin(admin.ModelAdmin):
             'fields': ('logging_enabled', 'log_level', 'error_reporting_enabled', 'error_reporting_email', 'sentry_dsn'),
             'classes': ('collapse',)
         }),
+        ('Log Ayarları', {
+            'fields': ('log_retention_count', 'log_auto_cleanup'),
+            'classes': ('collapse',),
+            'description': 'Log kayıtlarının saklanma ayarları. Otomatik temizleme aktif olduğunda, belirlenen limit aşıldığında en eski loglar silinir.'
+        }),
         ('Performans İzleme', {
             'fields': ('performance_monitoring', 'enable_page_speed', 'enable_analytics'),
             'classes': ('collapse',)
@@ -470,6 +450,189 @@ class SiteSettingsAdmin(admin.ModelAdmin):
     list_display = ('__str__', 'site_name', 'university_name', 'maintenance_mode')
     list_display_links = ('__str__',)
     list_per_page = 15
+
+
+# Log mesaj kodları -> Türkçe açıklama (liste ve detayda kullanılır)
+LOG_MESSAGE_LABELS = {
+    'LOGIN_SUCCESS': 'Giriş başarılı',
+    'LOGOUT': 'Çıkış yapıldı',
+    'LOGIN_FAILED': 'Başarısız giriş denemesi',
+    'LOG_TEST': 'Test logu',
+    'ADMIN_CHANGE': 'Yönetim paneli değişikliği',
+}
+
+# Seviye kodu -> Türkçe etiket (badge için)
+LOG_LEVEL_LABELS = {
+    'DEBUG': 'Hata Ayıklama',
+    'INFO': 'Bilgi',
+    'WARNING': 'Uyarı',
+    'ERROR': 'Hata',
+    'CRITICAL': 'Kritik',
+}
+
+
+@admin.register(LogEntry)
+class LogEntryAdmin(admin.ModelAdmin):
+    """Log kayıtları admin – detaylı ve Türkçe listeleme"""
+    description = "Sistem log kayıtları: giriş/çıkış, başarısız girişler, yönetim paneli işlemleri. Seviye, olay türü, kullanıcı, IP ve tarihe göre filtreleyebilirsiniz."
+
+    list_display = (
+        'id',
+        'level_badge',
+        'message_display',
+        'detail_display',
+        'module_display',
+        'user_display',
+        'ip_display',
+        'request_method_display',
+        'created_at_formatted',
+    )
+    list_filter = ('level', 'module', 'created_at', 'request_method')
+    search_fields = (
+        'message', 'detail', 'module',
+        'user__email', 'user__first_name', 'user__last_name',
+        'ip_address', 'request_path', 'exception_type', 'user_agent',
+    )
+    readonly_fields = (
+        'level', 'message', 'detail', 'module', 'user',
+        'ip_address', 'request_path', 'request_method', 'user_agent',
+        'exception_type', 'traceback', 'extra_data_formatted', 'created_at',
+    )
+    ordering = ('-created_at',)
+    list_per_page = 25
+    date_hierarchy = 'created_at'
+    list_display_links = ('message_display', 'id')
+
+    fieldsets = (
+        ('Olay Özeti', {
+            'fields': ('level', 'message', 'detail', 'module', 'created_at'),
+            'description': 'Log seviyesi (Bilgi/Uyarı/Hata), olay kodu ve okunabilir kısa özet. Modül: kaydın geldiği uygulama bölümü.',
+        }),
+        ('Kullanıcı ve İstek Bilgisi', {
+            'fields': ('user', 'ip_address', 'request_path', 'request_method', 'user_agent'),
+            'classes': ('collapse',),
+            'description': 'İşlemi yapan kullanıcı, IP adresi, istek yolu (URL), HTTP metodu (GET/POST) ve tarayıcı bilgisi.',
+        }),
+        ('Hata Detayları', {
+            'fields': ('exception_type', 'traceback'),
+            'classes': ('collapse',),
+            'description': 'Hata oluştuysa: hata türü ve teknik izleme (traceback) metni.',
+        }),
+        ('Ek Veri (JSON)', {
+            'fields': ('extra_data_formatted',),
+            'classes': ('collapse',),
+            'description': 'Ek bilgiler (ör. denenen e-posta, POST anahtarları). Otomatik biçimlendirilmiş gösterim.',
+        }),
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def level_badge(self, obj):
+        colors = {
+            'DEBUG': '#6c757d',
+            'INFO': '#0ea6c6',
+            'WARNING': '#f59e0b',
+            'ERROR': '#dc3545',
+            'CRITICAL': '#991b1b',
+        }
+        color = colors.get(obj.level, '#6c757d')
+        label = LOG_LEVEL_LABELS.get(obj.level, obj.level)
+        return format_html(
+            '<span style="background: {}; color: white; padding: 0.25rem 0.6rem; border-radius: 12px; font-size: 0.8rem; font-weight: 600;">{}</span>',
+            color, label
+        )
+    level_badge.short_description = 'Seviye'
+
+    def message_display(self, obj):
+        """Türkçe anlaşılır olay etiketi"""
+        raw = (obj.message or '').strip()
+        label = LOG_MESSAGE_LABELS.get(raw, raw)
+        if not label:
+            label = raw.replace('_', ' ').title() if raw else '—'
+        if len(label) > 55:
+            return label[:55] + '…'
+        return label
+    message_display.short_description = 'Olay'
+
+    def detail_display(self, obj):
+        """Detay / özet: denenen hesap, istek yolu vb."""
+        if obj.detail:
+            text = obj.detail
+        else:
+            extra = obj.extra_data or {}
+            attempted = extra.get('attempted')
+            if attempted:
+                text = f"Denenen hesap: {attempted}"
+            elif obj.request_path:
+                text = obj.request_path[:80] + ('…' if len(obj.request_path) > 80 else '')
+            else:
+                text = '—'
+        if len(text) > 65:
+            return text[:65] + '…'
+        return text or '—'
+    detail_display.short_description = 'Detay'
+
+    def module_display(self, obj):
+        """Modül etiketi (boşsa tire)"""
+        return (obj.module or '').strip() or '—'
+    module_display.short_description = 'Modül'
+
+    def user_display(self, obj):
+        if obj.user:
+            name = obj.user.get_full_name() or obj.user.email
+            return format_html(
+                '<a href="/admin/accounts/user/{}/change/">{}<br><small>{}</small></a>',
+                obj.user.id, name, obj.user.email
+            )
+        return '—'
+    user_display.short_description = 'Kullanıcı'
+
+    def ip_display(self, obj):
+        return obj.ip_address or '—'
+    ip_display.short_description = 'IP'
+
+    def request_method_display(self, obj):
+        return obj.request_method or '—'
+    request_method_display.short_description = 'Metot'
+
+    def created_at_formatted(self, obj):
+        """Tarih/saat Türkçe kısa format"""
+        if obj.created_at:
+            return obj.created_at.strftime('%d.%m.%Y %H:%M:%S')
+        return '—'
+    created_at_formatted.short_description = 'Tarih / Saat'
+
+    def extra_data_formatted(self, obj):
+        """Ek veriyi okunabilir blok olarak göster (detay sayfasında)"""
+        from django.utils.html import format_html
+        import json
+        data = getattr(obj, 'extra_data', None) or {}
+        if not data:
+            return '—'
+        try:
+            text = json.dumps(data, indent=2, ensure_ascii=False)
+        except Exception:
+            text = str(data)
+        return format_html('<pre style="background:#f8f9fa;padding:0.75rem;border-radius:6px;font-size:0.85rem;">{}</pre>', text)
+    extra_data_formatted.short_description = 'Ek Veri (biçimlendirilmiş)'
+
+    def changelist_view(self, request, extra_context=None):
+        extra_context = extra_context or {}
+        extra_context['title'] = 'Log Kayıtları'
+        extra_context['admin_description'] = self.description
+        return super().changelist_view(request, extra_context=extra_context)
+
+    def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
+        extra_context = extra_context or {}
+        extra_context['title'] = 'Log Kaydı Detayı'
+        return super().changeform_view(request, object_id, form_url, extra_context)
 
 
 class SettingsAdminView:
@@ -599,7 +762,7 @@ def custom_get_app_list(request, app_label=None):
     account_models = ['User', 'StudentProfile', 'PasswordResetCode', 'LoginCode', 'RegisterCode']
     
     # Ayarlar modelleri
-    settings_models = ['SiteSettings']
+    settings_models = ['SiteSettings', 'LogEntry']
     
     # Yeni gruplanmış app listesi
     grouped_app_list = []

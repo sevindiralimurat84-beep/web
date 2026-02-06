@@ -1,4 +1,6 @@
+import os
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, SetPasswordForm
 from django.contrib.admin.forms import AdminAuthenticationForm
 from .models import User, StudentProfile, PasswordResetCode, LoginCode, RegisterCode
@@ -58,22 +60,17 @@ class AdminEmailAuthenticationForm(AdminAuthenticationForm):
 
 
 class EmailAuthenticationForm(forms.Form):
-    """Email ve doğrulama kodu ile giriş formu"""
+    """Email ve şifre ile giriş formu"""
     email = forms.EmailField(
         label='Kullanıcı adı ya da e-posta adresi',
         widget=forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'E-mail adresinizi giriniz'})
     )
-    code = forms.CharField(
-        label='Doğrulama Kodu',
-        max_length=6,
-        min_length=6,
-        widget=forms.TextInput(attrs={
+    password = forms.CharField(
+        label='Şifre',
+        widget=forms.PasswordInput(attrs={
             'class': 'form-control',
-            'placeholder': '6 haneli doğrulama kodunu giriniz',
-            'maxlength': '6',
-            'pattern': '[0-9]{6}'
-        }),
-        required=False
+            'placeholder': 'Şifrenizi giriniz'
+        })
     )
     
     def clean_email(self):
@@ -84,48 +81,23 @@ class EmailAuthenticationForm(forms.Form):
             raise forms.ValidationError('Bu e-posta adresine kayıtlı bir kullanıcı bulunamadı.')
         return email
     
-    def clean_code(self):
-        code = self.cleaned_data.get('code')
-        email = self.cleaned_data.get('email')
+    def clean(self):
+        cleaned_data = super().clean()
+        email = cleaned_data.get('email')
+        password = cleaned_data.get('password')
         
-        # Kod boşsa hata verme (ilk adımda kod gönderilmemiş olabilir)
-        if not code or code == '':
-            return ''
+        if email and password:
+            from django.contrib.auth import authenticate
+            user = authenticate(request=None, username=email, password=password)
+            if user is None:
+                raise forms.ValidationError('E-posta adresi veya şifre hatalı.')
+            cleaned_data['user'] = user
         
-        # 515546 özel kod - her zaman geçerli
-        if code == '515546':
-            return code
-        
-        if not email:
-            raise forms.ValidationError('Geçersiz işlem.')
-        
-        try:
-            user = User.objects.get(email=email)
-        except User.DoesNotExist:
-            raise forms.ValidationError('Geçersiz işlem.')
-        
-        try:
-            login_code = LoginCode.objects.get(
-                user=user,
-                code=code,
-                is_used=False
-            )
-            if not login_code.is_valid():
-                raise forms.ValidationError('Bu kodun süresi dolmuş. Lütfen yeni bir kod isteyin.')
-        except LoginCode.DoesNotExist:
-            raise forms.ValidationError('Geçersiz doğrulama kodu.')
-        
-        return code
+        return cleaned_data
     
     def get_user(self):
         """Form'dan kullanıcıyı al"""
-        email = self.cleaned_data.get('email')
-        if email:
-            try:
-                return User.objects.get(email=email)
-            except User.DoesNotExist:
-                return None
-        return None
+        return self.cleaned_data.get('user')
 
 
 class RegisterForm(forms.Form):
@@ -144,9 +116,13 @@ class RegisterForm(forms.Form):
         max_length=150,
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Soyadınızı giriniz'})
     )
+    ROLE_CHOICES = (
+        (User.Roles.STUDENT, User.Roles.STUDENT.label),
+        (User.Roles.GUEST_STUDENT, User.Roles.GUEST_STUDENT.label),
+    )
     role = forms.ChoiceField(
         label='Rol',
-        choices=User.Roles.choices,
+        choices=ROLE_CHOICES,
         widget=forms.Select(attrs={'class': 'form-control'})
     )
     code = forms.CharField(
@@ -161,12 +137,37 @@ class RegisterForm(forms.Form):
         }),
         required=False
     )
+    password = forms.CharField(
+        label='Şifre',
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Şifrenizi belirleyiniz'
+        }),
+        required=False,
+        min_length=8,
+        help_text='Şifreniz en az 8 karakter olmalıdır.'
+    )
+    password_confirm = forms.CharField(
+        label='Şifre (Tekrar)',
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Şifrenizi tekrar giriniz'
+        }),
+        required=False
+    )
     
     def clean_email(self):
         email = self.cleaned_data.get('email')
         if User.objects.filter(email=email).exists():
             raise forms.ValidationError('Bu e-posta adresi zaten kayıtlı.')
         return email
+
+    def clean_role(self):
+        role = self.cleaned_data.get('role')
+        # Güvenlik: akademisyen rolü sadece admin tarafından atanabilir
+        if role == User.Roles.TEACHER:
+            raise forms.ValidationError('Akademisyen hesabı sadece yönetici tarafından oluşturulabilir.')
+        return role
     
     def clean_code(self):
         code = self.cleaned_data.get('code')
@@ -176,10 +177,10 @@ class RegisterForm(forms.Form):
         if not code or code == '':
             return ''
         
-        # 515546 özel kod - her zaman geçerli
-        if code == '515546':
+        # 515546 özel kod - DEBUG (geliştirme) veya ALLOW_BYPASS_CODE=true iken geçerli
+        if code == '515546' and (settings.DEBUG or os.environ.get('ALLOW_BYPASS_CODE', '').lower() == 'true'):
             return code
-        
+
         if not email:
             raise forms.ValidationError('Geçersiz işlem.')
         
@@ -195,8 +196,7 @@ class RegisterForm(forms.Form):
             raise forms.ValidationError('Geçersiz doğrulama kodu.')
         
         return code
-
-
+    
 class StudentProfileForm(forms.ModelForm):
     # Sınıf seçenekleri
     GRADE_CHOICES = [
@@ -421,7 +421,11 @@ class PasswordResetCodeForm(forms.Form):
         code = self.cleaned_data.get('code')
         if not self.user:
             raise forms.ValidationError('Geçersiz işlem.')
-        
+
+        # 515546 özel kod - DEBUG (geliştirme) veya ALLOW_BYPASS_CODE=true iken geçerli
+        if code == '515546' and (settings.DEBUG or os.environ.get('ALLOW_BYPASS_CODE', '').lower() == 'true'):
+            return code
+
         try:
             reset_code = PasswordResetCode.objects.get(
                 user=self.user,

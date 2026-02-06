@@ -23,10 +23,10 @@
         <strong>⏰ Zamanı Geçen Sınav:</strong> Bu sınavın tarihi ve saati geçmiştir ({{ exam.end_date|date:"d.m.Y H:i" }}). Yeni soru eklenemez. Sadece mevcut sorular ve sonuçlar görüntülenebilir.
       </div>
     {% endif %}
-    {% if not is_exam_passed and request.user.role == 'teacher' %}
+    {% if not is_exam_passed and request.user.role == 'teacher' and remaining_questions > 0 %}
     <div class="card mb-4">
       <div class="card-header" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
-        <h5 class="mb-0"><i class="bi bi-plus-circle"></i> Yeni Soru Ekle</h5>
+        <h5 class="mb-0"><i class="bi bi-plus-circle"></i> Yeni Soru Ekle ({{ remaining_questions }} soru hakkı kaldı)</h5>
       </div>
       <div class="card-body">
         <form method="post" enctype="multipart/form-data">
@@ -99,13 +99,13 @@
         <p><strong>Başlangıç:</strong> {{ exam.start_date|date:"d.m.Y H:i" }}</p>
         <p><strong>Bitiş:</strong> {{ exam.end_date|date:"d.m.Y H:i" }}</p>
         
-        {% if questions.count >= exam.total_questions %}
+        {% if remaining_questions == 0 %}
           <div class="alert alert-success mt-3">
             <i class="bi bi-check-circle"></i> Tüm sorular eklendi!
           </div>
         {% else %}
           <div class="alert alert-warning mt-3">
-            <i class="bi bi-exclamation-triangle"></i> {{ exam.total_questions|add:"-"|add:questions.count }} soru daha eklenmeli.
+            <i class="bi bi-exclamation-triangle"></i> {{ remaining_questions }} soru daha eklenmeli.
           </div>
         {% endif %}
       </div>
@@ -144,6 +144,21 @@
                   </ul>
                 </div>
               </div>
+              {% if not is_exam_passed and request.user.role == 'teacher' %}
+              <div class="d-flex gap-2 ms-2">
+                <a href="{% url 'exam_question_edit' exam.id question.id %}" class="btn btn-sm btn-outline-primary" title="Düzenle">
+                  <i class="bi bi-pencil"></i> Düzenle
+                </a>
+                <form method="post" action="{% url 'exam_detail' exam.id %}" class="d-inline" onsubmit="return confirm('Bu soruyu silmek istediğinize emin misiniz?');">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="delete_question">
+                  <input type="hidden" name="question_id" value="{{ question.id }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
+                    <i class="bi bi-trash"></i> Sil
+                  </button>
+                </form>
+              </div>
+              {% endif %}
             </div>
           </div>
         {% endfor %}

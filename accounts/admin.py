@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.utils.html import format_html
-from .models import User, StudentProfile, PasswordResetCode, LoginCode, RegisterCode
+from .models import User, StudentProfile, PasswordResetCode, RegisterCode
 
 
 @admin.register(StudentProfile)
@@ -132,55 +132,6 @@ class PasswordResetCodeAdmin(admin.ModelAdmin):
     ordering = ('-created_at',)
     list_per_page = 15
     date_hierarchy = 'created_at'
-    
-    def changelist_view(self, request, extra_context=None):
-        extra_context = extra_context or {}
-        extra_context['admin_description'] = self.description
-        return super().changelist_view(request, extra_context=extra_context)
-    
-    def add_view(self, request, form_url='', extra_context=None):
-        extra_context = extra_context or {}
-        extra_context['admin_description'] = self.description
-        return super().add_view(request, form_url, extra_context)
-    
-    def change_view(self, request, object_id, form_url='', extra_context=None):
-        extra_context = extra_context or {}
-        extra_context['admin_description'] = self.description
-        return super().change_view(request, object_id, form_url, extra_context)
-    
-    def is_used_badge(self, obj):
-        if obj.is_used:
-            return format_html(
-                '<span style="background: #6c757d; color: white; padding: 0.25rem 0.6rem; border-radius: 12px; font-size: 0.8rem; display: inline-block; white-space: nowrap; line-height: 1.2;">Kullanıldı</span>'
-            )
-        return format_html(
-            '<span style="background: #28a745; color: white; padding: 0.25rem 0.6rem; border-radius: 12px; font-size: 0.8rem; display: inline-block; white-space: nowrap; line-height: 1.2;">Aktif</span>'
-        )
-    is_used_badge.short_description = 'Durum'
-    
-    def is_valid_display(self, obj):
-        if obj.is_valid():
-            return format_html(
-                '<span style="color: #28a745; display: inline-block; white-space: nowrap; line-height: 1.2;">✓ Geçerli</span>'
-            )
-        return format_html(
-            '<span style="color: #dc3545; display: inline-block; white-space: nowrap; line-height: 1.2;">✗ Geçersiz</span>'
-        )
-    is_valid_display.short_description = 'Geçerlilik'
-
-
-@admin.register(LoginCode)
-class LoginCodeAdmin(admin.ModelAdmin):
-    description = "Giriş doğrulama kodlarını görüntüleyin. Kullanıcıların giriş işlemlerinde kullanılan doğrulama kodlarını takip edebilirsiniz."
-    
-    list_display = ('user', 'code', 'is_used_badge', 'created_at', 'expires_at', 'is_valid_display')
-    list_filter = ('is_used', 'created_at')
-    search_fields = ('user__email', 'user__first_name', 'user__last_name', 'code')
-    readonly_fields = ('code', 'created_at', 'expires_at')
-    ordering = ('-created_at',)
-    list_per_page = 15
-    date_hierarchy = 'created_at'
-    actions = None
     
     def changelist_view(self, request, extra_context=None):
         extra_context = extra_context or {}

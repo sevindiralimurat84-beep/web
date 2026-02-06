@@ -26,6 +26,9 @@
     border-radius: 8px;
     overflow: hidden;
   }
+  @media (max-width: 575.98px) {
+    #joinCodeInput { max-width: 100% !important; }
+  }
 </style>
 {% endblock %}
 {% block content %}
@@ -35,10 +38,10 @@
       <h2 class="mb-2"><i class="bi bi-book"></i> Derslerim</h2>
       <p class="mb-0 opacity-75">Kayıtlı olduğunuz dersleri görüntüleyin</p>
     </div>
-    <form method="post" action="{% url 'join_by_code' %}" class="d-flex gap-2 mt-3 mt-md-0">
+    <form method="post" action="{% url 'join_by_code' %}" class="d-flex flex-column flex-sm-row gap-2 mt-3 mt-md-0 w-100">
       {% csrf_token %}
-      <input name="code" class="form-control" placeholder="Ders kodu girin" required style="max-width: 200px;">
-      <button class="btn btn-light">
+      <input name="code" class="form-control" placeholder="Ders kodu girin" required style="max-width: 200px;" id="joinCodeInput">
+      <button type="submit" class="btn btn-light flex-sm-shrink-0">
         <i class="bi bi-plus-circle"></i> Koda Katıl
       </button>
     </form>
@@ -124,8 +127,20 @@
       </div>
     </form>
     {% if courses_page %}
+      {# Arama Çubuğu #}
+      <div class="mb-3">
+        <div class="input-group">
+          <span class="input-group-text" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white; border: none;">
+            <i class="bi bi-search"></i>
+          </span>
+          <input type="text" id="searchCourses" class="form-control" placeholder="Derslerde ara (ad, kod, akademisyen, tarih, saat...)">
+          <button class="btn btn-outline-secondary" type="button" onclick="clearSearch('searchCourses', 'coursesTable')">
+            <i class="bi bi-x-circle"></i> Temizle
+          </button>
+        </div>
+      </div>
       <div class="table-responsive">
-        <table class="table table-hover align-middle">
+        <table id="coursesTable" class="table table-hover align-middle">
           <thead style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
             <tr>
               <th style="color: white; font-weight: 600;"><i class="bi bi-book"></i> Ders Adı</th>
@@ -352,8 +367,20 @@
         </div>
       </form>
       {% if all_available_courses_page %}
+        {# Arama Çubuğu #}
+        <div class="mb-3">
+          <div class="input-group">
+            <span class="input-group-text" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white; border: none;">
+              <i class="bi bi-search"></i>
+            </span>
+            <input type="text" id="searchAllCourses" class="form-control" placeholder="Tüm derslerde ara (ad, kod, akademisyen, tarih, saat...)">
+            <button class="btn btn-outline-secondary" type="button" onclick="clearSearch('searchAllCourses', 'allCoursesTable')">
+              <i class="bi bi-x-circle"></i> Temizle
+            </button>
+          </div>
+        </div>
         <div class="table-responsive">
-          <table class="table table-hover align-middle">
+          <table id="allCoursesTable" class="table table-hover align-middle">
             <thead style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
               <tr>
                 <th style="color: white; font-weight: 600;"><i class="bi bi-book"></i> Ders Adı</th>
@@ -592,6 +619,52 @@
     form.action = baseUrl.replace('999999', courseId.toString());
     
     modal.show();
+  }
+
+  // Tablo arama fonksiyonu
+  function filterTable(searchInputId, tableId) {
+    const input = document.getElementById(searchInputId);
+    const filter = input.value.toLowerCase();
+    const table = document.getElementById(tableId);
+    const tbody = table.getElementsByTagName('tbody')[0];
+    const rows = tbody.getElementsByTagName('tr');
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const text = row.textContent || row.innerText;
+      if (text.toLowerCase().indexOf(filter) > -1) {
+        row.style.display = '';
+      } else {
+        row.style.display = 'none';
+      }
+    }
+  }
+
+  // Arama çubuğu event listener'ları
+  document.addEventListener('DOMContentLoaded', function() {
+    const searchCourses = document.getElementById('searchCourses');
+    const searchAllCourses = document.getElementById('searchAllCourses');
+    
+    if (searchCourses) {
+      searchCourses.addEventListener('keyup', function() {
+        filterTable('searchCourses', 'coursesTable');
+      });
+    }
+    
+    if (searchAllCourses) {
+      searchAllCourses.addEventListener('keyup', function() {
+        filterTable('searchAllCourses', 'allCoursesTable');
+      });
+    }
+  });
+
+  // Arama temizleme fonksiyonu
+  function clearSearch(inputId, tableId) {
+    const input = document.getElementById(inputId);
+    if (input) {
+      input.value = '';
+      filterTable(inputId, tableId);
+    }
   }
 </script>
 {% endblock %}

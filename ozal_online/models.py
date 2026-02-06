@@ -151,6 +151,10 @@ class SiteSettings(models.Model):
     error_reporting_email = models.EmailField(_('Hata Raporlama E-postası'), blank=True)
     sentry_dsn = models.CharField(_('Sentry DSN'), max_length=500, blank=True, help_text='Sentry hata takibi için DSN')
     
+    # Log Ayarları
+    log_retention_count = models.IntegerField(_('Saklanacak Log Sayısı'), default=10000, help_text='Maksimum kaç log kaydı saklanacak (0 = sınırsız)')
+    log_auto_cleanup = models.BooleanField(_('Otomatik Log Temizleme'), default=True, help_text='Ayar limitine ulaşıldığında eski logları otomatik sil')
+    
     # Performans İzleme
     performance_monitoring = models.BooleanField(_('Performans İzleme'), default=False)
     enable_page_speed = models.BooleanField(_('Sayfa Hızı İzleme'), default=False)
@@ -339,3 +343,105 @@ class SiteSettings(models.Model):
         obj, created = cls.objects.get_or_create(pk=1)
         return obj
 
+
+class LogEntry(models.Model):
+    """Sistem log kayıtları"""
+
+    class LogLevel(models.TextChoices):
+        DEBUG = 'DEBUG', _('Hata Ayıklama')
+        INFO = 'INFO', _('Bilgi')
+        WARNING = 'WARNING', _('Uyarı')
+        ERROR = 'ERROR', _('Hata')
+        CRITICAL = 'CRITICAL', _('Kritik')
+
+    level = models.CharField(_('Seviye'), max_length=10, choices=LogLevel.choices, default=LogLevel.INFO)
+    message = models.TextField(_('Mesaj / Olay Kodu'))
+    detail = models.CharField(_('Detay / Özet'), max_length=500, blank=True, help_text=_('Okunabilir kısa özet (örn: denenen e-posta, istek yolu)'))
+    module = models.CharField(_('Modül'), max_length=100, blank=True, help_text=_('Log kaydının geldiği uygulama bölümü'))
+    user = models.ForeignKey('accounts.User', on_delete=models.SET_NULL, null=True, blank=True, verbose_name=_('Kullanıcı'), related_name='system_logs')
+    ip_address = models.GenericIPAddressField(_('IP Adresi'), null=True, blank=True)
+    request_path = models.CharField(_('İstek Yolu (URL)'), max_length=500, blank=True)
+    request_method = models.CharField(_('HTTP Metodu'), max_length=10, blank=True)
+    user_agent = models.CharField(_('Tarayıcı (User-Agent)'), max_length=500, blank=True)
+    exception_type = models.CharField(_('Hata Türü'), max_length=200, blank=True)
+    traceback = models.TextField(_('Hata İzleme (Traceback)'), blank=True)
+    extra_data = models.JSONField(_('Ek Veri (JSON)'), default=dict, blank=True, help_text=_('Ek bilgiler (JSON)'))
+    created_at = models.DateTimeField(_('Oluşturulma Tarihi'), auto_now_add=True)
+    
+    class Meta:
+        verbose_name = _('Log Kaydı')
+        verbose_name_plural = _('Log Kayıtları')
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['-created_at']),
+            models.Index(fields=['level']),
+            models.Index(fields=['module']),
+        ]
+    
+    def __str__(self):
+        return f"[{self.level}] {self.message[:50]} - {self.created_at.strftime('%Y-%m-%d %H:%M:%S')}"
+    
+    @classmethod
+    def create_log(cls, level, message, module='', user=None, ip_address=None, request_path='',
+                   request_method='', detail='', user_agent='', exception_type='', traceback='', extra_data=None):
+        """Yeni log kaydı oluştur ve otomatik temizleme yap"""
+        from .models import SiteSettings
+
+        ed = extra_data or {}
+        if not user_agent and isinstance(ed, dict):
+            user_agent = ed.get('user_agent', '') or ''
+
+        log_entry = cls.objects.create(
+            level=level,
+            message=message,
+            detail=(detail or '')[:500],
+            module=module,
+            user=user,
+            ip_address=ip_address,
+            request_path=request_path,
+            request_method=request_method,
+            user_agent=(user_agent or '')[:500],
+            exception_type=exception_type,
+            traceback=traceback,
+            extra_data=ed
+        )
+        
+        # Otomatik temizleme kontrolü
+        try:
+            settings = SiteSettings.load()
+            if settings.log_auto_cleanup and settings.log_retention_count > 0:
+                total_logs = cls.objects.count()
+                if total_logs > settings.log_retention_count:
+                    # En eski logları sil
+                    logs_to_delete = total_logs - settings.log_retention_count
+                    old_logs = cls.objects.order_by('created_at')[:logs_to_delete]
+                    old_log_ids = list(old_logs.values_list('id', flat=True))
+                    cls.objects.filter(id__in=old_log_ids).delete()
+        except Exception:
+            # Ayarlar yüklenemezse sessizce devam et
+            pass
+        
+        return log_entry
+
+
+class DbMediaFile(models.Model):
+    """Media dosyalarını veritabanında binary (BLOB) saklar."""
+
+    name = models.CharField(_('Dosya Adı'), max_length=500, unique=True)
+    content_type = models.CharField(_('Content-Type'), max_length=100, blank=True, default='application/octet-stream')
+    size = models.PositiveIntegerField(_('Boyut (byte)'), default=0)
+    data = models.BinaryField(_('Dosya İçeriği (Binary)'))
+    created_at = models.DateTimeField(_('Oluşturulma'), auto_now_add=True)
+    updated_at = models.DateTimeField(_('Güncelleme'), auto_now=True)
+
+    class Meta:
+        verbose_name = _('DB Media Dosyası')
+        verbose_name_plural = _('DB Media Dosyaları')
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['name']),
+            models.Index(fields=['-created_at']),
+        ]
+
+    def __str__(self) -> str:
+        return self.name

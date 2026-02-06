@@ -245,6 +245,46 @@ body {
   padding-right: 1rem !important;
 }
 
+/* Changelist için özel padding düzenlemesi - tam genişlik için */
+#content-main #changelist {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+/* Changelist içindeki tüm elementler için padding düzenlemesi */
+#changelist > * {
+  box-sizing: border-box !important;
+}
+
+/* Changelist form container için padding */
+.changelist-form-container {
+  padding-left: 1rem !important;
+  padding-right: 0 !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  max-width: none !important;
+}
+
+/* ColMS override - changelist sayfaları için */
+body.change-list .colMS,
+body.change-list #content-main,
+body.change-list #changelist {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-right: 0 !important;
+  margin-left: 0 !important;
+}
+
+/* Changelist için content override */
+body.change-list #content {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
 /* Dashboard Modules */
 .module {
   background: #2d2d44 !important;
@@ -435,6 +475,81 @@ a.button:hover,
   min-width: 100% !important;
   box-sizing: border-box !important;
   flex: 1 1 auto !important;
+}
+
+/* Filtered module layout - tam genişlik için - Çok spesifik override */
+#changelist.module.filtered,
+.module.filtered#changelist,
+body.change-list .module.filtered,
+body.change-list #changelist.module.filtered {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  gap: 1rem !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  margin-bottom: 1.5rem !important;
+}
+
+/* Changelist form container - tam genişliğe yay - Çok spesifik */
+#changelist .changelist-form-container,
+.module.filtered .changelist-form-container,
+body.change-list .changelist-form-container {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+  overflow-y: visible !important;
+  margin: 0 !important;
+  padding-left: 1rem !important;
+  padding-right: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+/* Django'nun varsayılan changelist CSS'ini override et */
+#changelist.changelist,
+#changelist.module,
+body.change-list #changelist {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* Changelist results - tam genişlik */
+.changelist-form-container .results,
+#changelist .results,
+.module.filtered .results {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.changelist-form-container table,
+#changelist table,
+.module.filtered table {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Changelist search - tam genişlik */
+.changelist-form-container .changelist-search,
+#changelist .changelist-search {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
 }
 
 .change-list .changelist-search {
@@ -713,12 +828,18 @@ a.button:hover,
   border-radius: 12px;
   padding: 1.5rem;
   box-shadow: 0 4px 20px rgba(0,0,0,0.3) !important;
-  margin-left: 1rem;
+  margin-left: 1rem !important;
+  margin-right: 0 !important;
   position: sticky;
   top: 1rem;
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
   border: 1px solid rgba(14, 166, 198, 0.3) !important;
+  flex: 0 0 auto !important;
+  width: 280px !important;
+  min-width: 280px !important;
+  max-width: 280px !important;
+  box-sizing: border-box !important;
 }
 
 #changelist-filter::-webkit-scrollbar {
@@ -919,9 +1040,24 @@ a.button:hover,
     margin-bottom: 1rem;
   }
   
+  /* Mobilde filtreleri alta taşı */
+  .module.filtered {
+    flex-direction: column !important;
+  }
+  
   #changelist-filter {
-    margin-left: 0;
-    margin-top: 1rem;
+    margin-left: 0 !important;
+    margin-top: 1rem !important;
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    position: relative !important;
+    top: auto !important;
+  }
+  
+  .changelist-form-container {
+    width: 100% !important;
+    max-width: 100% !important;
   }
 }
 

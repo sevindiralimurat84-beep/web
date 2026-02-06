@@ -20,13 +20,19 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-# Production'da environment variable'dan alınmalı
 import os
 SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-ls!n*ihf$!^_-su$jwdl+e8%2+wnybnx1+o#jo=!qqn#57x*et')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-# Development için varsayılan True, production'da environment variable ile False yapılmalı
 DEBUG = os.environ.get('DEBUG', 'True') == 'True'
+
+# Production'da SECRET_KEY ortam değişkeni zorunludur (veri güvenliği)
+if not DEBUG and not os.environ.get('SECRET_KEY'):
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured(
+        "Production ortamında SECRET_KEY ortam değişkeni zorunludur. "
+        "Lütfen DEBUG=False kullanırken SECRET_KEY'i ayarlayın."
+    )
 
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
@@ -49,7 +55,7 @@ INSTALLED_APPS = [
     # Local apps
     'accounts',
     'courses',
-    'ozal_online',
+    'ozal_online.apps.OzalOnlineConfig',
 ]
 
 MIDDLEWARE = [
@@ -60,8 +66,10 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'ozal_online.middleware.AuditLogMiddleware',
     'ozal_online.middleware.SecurityHeadersMiddleware',
     'ozal_online.middleware.RateLimitMiddleware',
+    'ozal_online.middleware.AdminOnlyLoginMiddleware',
 ]
 
 # Güvenlik başlıkları (Production için)
@@ -94,6 +102,7 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 # CSRF güvenliği
 CSRF_COOKIE_HTTPONLY = True
 CSRF_USE_SESSIONS = True
+CSRF_FAILURE_VIEW = 'ozal_online.views.csrf_failure'
 
 ROOT_URLCONF = 'ozal_online.urls'
 
@@ -183,6 +192,17 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'  # Production için
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Storage: Media dosyalarını DB'de (binary) sakla
+# Not: Statik dosyalar aynı şekilde diskten servis edilir.
+STORAGES = {
+    "default": {
+        "BACKEND": "ozal_online.db_media_storage.DatabaseMediaStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
+
 LOGIN_REDIRECT_URL = '/'  # Ana sayfaya yönlendir
 LOGOUT_REDIRECT_URL = '/hesap/giris/'
 LOGIN_URL = '/hesap/giris/'
@@ -216,15 +236,15 @@ try:
         EMAIL_HOST_USER = ''
         EMAIL_HOST_PASSWORD = ''
         DEFAULT_FROM_EMAIL = ''
-except:
-    # SiteSettings yoksa varsayılan değerler
-    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-    EMAIL_HOST = 'smtp.gmail.com'
-    EMAIL_PORT = 587
-    EMAIL_USE_TLS = True
-    EMAIL_HOST_USER = 'sevindiralimurat84@gmail.com'
-    EMAIL_HOST_PASSWORD = 'nlhezgdgdotvngxs'  # Gmail uygulama şifresi
-    DEFAULT_FROM_EMAIL = 'sevindiralimurat84@gmail.com'
+except Exception:
+    # SiteSettings yoksa veya yüklenemezse: e-posta devre dışı (console) ve hassas bilgi kullanma
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+    EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
+    EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+    EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() == 'true'
+    EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+    EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+    DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', '')
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field

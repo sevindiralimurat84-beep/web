@@ -107,9 +107,9 @@ class PasswordResetCode(models.Model):
         # 6 haneli rastgele kod oluştur
         code = ''.join([str(secrets.randbelow(10)) for _ in range(6)])
         
-        # 15 dakika geçerlilik süresi
+        # 1 saat geçerlilik süresi
         from datetime import timedelta
-        expires_at = timezone.now() + timedelta(minutes=15)
+        expires_at = timezone.now() + timedelta(hours=1)
         
         reset_code = cls.objects.create(
             user=user,
@@ -152,9 +152,9 @@ class LoginCode(models.Model):
         # 6 haneli rastgele kod oluştur
         code = ''.join([str(secrets.randbelow(10)) for _ in range(6)])
         
-        # 15 dakika geçerlilik süresi
+        # 1 saat geçerlilik süresi
         from datetime import timedelta
-        expires_at = timezone.now() + timedelta(minutes=15)
+        expires_at = timezone.now() + timedelta(hours=1)
         
         login_code = cls.objects.create(
             user=user,
@@ -197,9 +197,9 @@ class RegisterCode(models.Model):
         # 6 haneli rastgele kod oluştur
         code = ''.join([str(secrets.randbelow(10)) for _ in range(6)])
         
-        # 15 dakika geçerlilik süresi
+        # 1 saat geçerlilik süresi
         from datetime import timedelta
-        expires_at = timezone.now() + timedelta(minutes=15)
+        expires_at = timezone.now() + timedelta(hours=1)
         
         register_code = cls.objects.create(
             email=email,

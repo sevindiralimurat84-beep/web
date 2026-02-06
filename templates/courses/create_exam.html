@@ -54,6 +54,15 @@
           <input type="number" name="passing_score" id="passing_score" class="form-control" min="0" max="100" value="50" placeholder="50">
         </div>
         
+        <div class="col-md-12">
+          <label class="form-label"><i class="bi bi-arrow-left-right"></i> Önceki soruya dönüş</label>
+          <div class="form-check">
+            <input type="checkbox" name="allow_going_back" id="allow_going_back" class="form-check-input" value="1" checked>
+            <label for="allow_going_back" class="form-check-label">Öğrenciler önceki soruya dönebilsin (Sonraki / Önceki Soru butonlarıyla)</label>
+          </div>
+          <small class="text-muted">İşareti kaldırırsanız sınavda sadece "Sonraki Soru" gösterilir, geri dönüş olmaz.</small>
+        </div>
+        
         <div class="col-md-6">
           <label for="start_date" class="form-label"><i class="bi bi-calendar"></i> Başlangıç Tarihi <span class="text-danger">*</span></label>
           <input type="datetime-local" name="start_date" id="start_date" class="form-control" required>
@@ -75,6 +84,11 @@
   </div>
 </div>
 {% endblock %}
+
+
+
+
+
 
 
 

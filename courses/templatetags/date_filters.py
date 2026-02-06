@@ -33,11 +33,9 @@ def is_course_time_passed(course):
         return course.course_date < today
     
     # Schedule'dan saat bilgisini çıkar
-    # Formatlar: "Pazartesi 10:00-12:00", "10:00-12:00", "10:00 - 12:00" vb.
+    # Formatlar: "10:00-12:00", "10.00-12.00", "Pazartesi 10:00-12:00" vb. (nokta veya iki nokta üst üste)
     schedule = course.schedule.strip()
-    
-    # Saat aralığını bul (örn: "10:00-12:00" veya "10:00 - 12:00")
-    time_pattern = r'(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})'
+    time_pattern = r'(\d{1,2})[.:](\d{2})\s*-\s*(\d{1,2})[.:](\d{2})'
     match = re.search(time_pattern, schedule)
     
     if not match:
@@ -59,6 +57,51 @@ def is_course_time_passed(course):
     now = timezone.now()
     
     return now > course_datetime
+
+
+def is_course_start_time_reached(course):
+    """
+    Ders başlangıç saatinin gelip gelmediğini kontrol eder.
+    "Ders Başlat" butonu sadece bu True olduğunda aktif olmalı.
+
+    Returns:
+        bool: Ders tarihi ve başlangıç saati gelmişse True, aksi halde False
+    """
+    if hasattr(course, 'is_finished') and course.is_finished:
+        return False
+    if not course.course_date:
+        return False
+    if not course.schedule:
+        return False
+
+    today = timezone.now().date()
+    now = timezone.now()
+
+    # Ders tarihi gelecekteyse henüz başlatılamaz
+    if course.course_date > today:
+        return False
+
+    schedule = course.schedule.strip()
+    # Nokta (20.00) ve iki nokta üst üste (20:00) destekle
+    time_pattern = r'(\d{1,2})[.:](\d{2})\s*-\s*(\d{1,2})[.:](\d{2})'
+    match = re.search(time_pattern, schedule)
+    if not match:
+        # Saat formatı yoksa başlatma: saat bilinmeden aktif etme
+        return False
+
+    start_hour = int(match.group(1))
+    start_minute = int(match.group(2))
+    start_time = time(start_hour, start_minute)
+    course_start_datetime = timezone.make_aware(
+        datetime.combine(course.course_date, start_time)
+    )
+    return now >= course_start_datetime
+
+
+@register.filter(name='is_course_start_time_reached')
+def is_course_start_time_reached_filter(course):
+    """Template filter: {{ course|is_course_start_time_reached }}"""
+    return is_course_start_time_reached(course)
 
 
 @register.filter(name='is_course_time_passed')

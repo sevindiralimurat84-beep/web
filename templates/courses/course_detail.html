@@ -121,14 +121,24 @@
           <a href="{% url 'my_courses' %}" class="btn btn-secondary">
             <i class="bi bi-arrow-left"></i> Geri Dön
           </a>
-          {% if can_view_materials and course.is_live and course.meet_link and not course_time_passed %}
-            {# Kayıtlı öğrenci ve ders başlamışsa #}
+          {% if can_view_materials and course.is_live and course.meet_link and not course_time_passed and course_start_time_reached %}
+            {# Kayıtlı öğrenci, ders başlamış, saat gelmiş ve zamanı geçmemişse #}
             <a href="{% url 'join_meet_and_mark_attendance' course.id %}" target="_blank" class="btn btn-success">
               <i class="bi bi-play-circle"></i> Derse Katıl
             </a>
-          {% elif can_view_materials and course.is_live and not course.meet_link and not course_time_passed %}
+          {% elif can_view_materials and course.is_live and not course.meet_link and not course_time_passed and course_start_time_reached %}
             {# Kayıtlı öğrenci ve ders başlamış ama link yoksa #}
             <button class="btn btn-success" disabled title="Google Meet linki oluşturuluyor...">
+              <i class="bi bi-play-circle"></i> Derse Katıl
+            </button>
+          {% elif can_view_materials and not course.is_live %}
+            {# Kayıtlı öğrenci ama ders henüz başlamamışsa #}
+            <button class="btn btn-success" disabled title="Ders henüz başlamadı">
+              <i class="bi bi-play-circle"></i> Derse Katıl
+            </button>
+          {% elif can_view_materials and course.is_live and not course_start_time_reached %}
+            {# Ders saati gelmeden katılım yok #}
+            <button class="btn btn-success" disabled title="Ders saati gelmeden katılınamaz">
               <i class="bi bi-play-circle"></i> Derse Katıl
             </button>
           {% elif not can_view_materials and not course_time_passed and request.user.role != 'teacher' %}
@@ -144,11 +154,6 @@
             {# Zamanı geçen dersler için katılma butonu gösterilmez #}
             <button class="btn btn-secondary" disabled title="Ders zamanı geçmiştir">
               <i class="bi bi-clock-history"></i> Zamanı Geçti
-            </button>
-          {% elif can_view_materials and not course.is_live %}
-            {# Kayıtlı öğrenci ama ders başlamamışsa #}
-            <button class="btn btn-success" disabled title="Ders henüz başlamadı">
-              <i class="bi bi-play-circle"></i> Derse Katıl
             </button>
           {% endif %}
           {% if request.user.role == 'teacher' and course.teacher == request.user %}

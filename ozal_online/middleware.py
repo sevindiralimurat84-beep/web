@@ -3,6 +3,9 @@ Rate limiting ve güvenlik middleware'leri
 """
 from django.core.cache import cache
 from django.http import HttpResponseForbidden
+import re
+
+from ozal_online.audit import set_current_request, clear_current_request, get_client_ip, get_user_agent
 
 
 class RateLimitMiddleware:
@@ -131,4 +134,86 @@ class SecurityHeadersMiddleware:
         response['Permissions-Policy'] = 'geolocation=(), microphone=(), camera=()'
         
         return response
+
+
+class AuditLogMiddleware:
+    """
+    İstek bazlı audit logging:
+    - Thread-local içine request koyar (signal'lar request bilgisine erişebilsin)
+    - Admin panelindeki kritik POST işlemlerini loglar
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+        self._admin_change_re = re.compile(r"^/admin/[^/]+/[^/]+/(add/|\\d+/(change|delete)/)")
+
+    def __call__(self, request):
+        set_current_request(request)
+        try:
+            response = self.get_response(request)
+        finally:
+            # process_response aşaması bittiğinde temizle
+            clear_current_request()
+
+        try:
+            # Admin değişikliklerini logla (çok kritik istek)
+            if (
+                request.path.startswith("/admin/")
+                and request.method == "POST"
+                and request.user.is_authenticated
+                and self._admin_change_re.match(request.path)
+                and response.status_code in (200, 302)
+            ):
+                from ozal_online.models import LogEntry, SiteSettings
+
+                settings_obj = SiteSettings.load()
+                if settings_obj.logging_enabled:
+                    ua = get_user_agent(request)
+                    LogEntry.create_log(
+                        level=LogEntry.LogLevel.INFO,
+                        message="ADMIN_CHANGE",
+                        module="admin",
+                        user=request.user,
+                        ip_address=get_client_ip(request),
+                        request_path=request.path,
+                        request_method=request.method,
+                        detail=request.path,
+                        user_agent=ua,
+                        extra_data={
+                            "status_code": response.status_code,
+                            "user_agent": ua,
+                            "post_keys": sorted(list(request.POST.keys()))[:50],
+                        },
+                    )
+        except Exception:
+            # Log sistemi hiçbir zaman isteği bozmasın
+            pass
+
+        return response
+
+
+class AdminOnlyLoginMiddleware:
+    """
+    Django admin arayüzü kapatıldı. Staff kullanıcılar /admin/ veya /admin/login/ sonrası
+    özel yönetim paneline (/yonetim/) yönlendirilir.
+    """
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        path = request.path
+        from django.shortcuts import redirect
+        from urllib.parse import urlencode
+        # Admin giriş sayfası: her zaman panel girişine yönlendir
+        if path.startswith('/admin/login'):
+            next_val = request.GET.get('next', '/yonetim/')
+            return redirect('/yonetim/giris/?' + urlencode({'next': next_val}))
+        # Sadece giriş yapmış staff için /admin -> /yonetim
+        if request.method != 'GET' or not path.startswith('/admin') or not (request.user.is_authenticated and request.user.is_staff):
+            return self.get_response(request)
+        if path in ('/admin', '/admin/'):
+            return redirect('/yonetim/')
+        if path.startswith('/admin/logout') or path.startswith('/admin/api/'):
+            return self.get_response(request)
+        return redirect('/yonetim/')
 

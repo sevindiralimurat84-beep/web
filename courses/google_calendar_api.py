@@ -7,7 +7,6 @@ import pickle
 from pathlib import Path
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 from django.conf import settings
@@ -28,9 +27,10 @@ def get_credentials_path():
         site_settings = SiteSettings.load()
         if site_settings.google_credentials_file:
             return BASE_DIR / site_settings.google_credentials_file
-    except:
-        pass
+    except Exception as e:
+        logger.debug("SiteSettings yüklenemedi (credentials path): %s", e)
     return BASE_DIR / 'credentials.json'
+
 
 def get_token_path():
     """SiteSettings'ten token dosya yolunu al"""
@@ -39,8 +39,8 @@ def get_token_path():
         site_settings = SiteSettings.load()
         if site_settings.google_token_file:
             return BASE_DIR / site_settings.google_token_file
-    except:
-        pass
+    except Exception as e:
+        logger.debug("SiteSettings yüklenemedi (token path): %s", e)
     return BASE_DIR / 'token.pickle'
 
 CREDENTIALS_FILE = get_credentials_path()
@@ -59,8 +59,8 @@ def get_google_credentials():
         if not site_settings.google_meet_enabled:
             logger.info("Google Meet devre dışı")
             return None
-    except:
-        pass
+    except Exception as e:
+        logger.debug("SiteSettings yüklenemedi (get_google_credentials): %s", e)
     
     # Dosya yollarını güncelle
     credentials_file = get_credentials_path()
@@ -87,31 +87,18 @@ def get_google_credentials():
                 logger.error(f"Token yenilenirken hata: {e}")
                 creds = None
         
-        # Yeni credentials al
+        # Yeni credentials al (Artık Django web OAuth ile alınır)
         if not creds:
             if not credentials_file.exists():
                 logger.warning(f"Credentials dosyası bulunamadı: {credentials_file}")
                 return None
-            
-            try:
-                logger.info(f"Yeni OAuth flow başlatılıyor, credentials: {credentials_file}")
-                flow = InstalledAppFlow.from_client_secrets_file(
-                    str(credentials_file), SCOPES)
-                # Redirect URI'yi SiteSettings'ten al
-                try:
-                    from ozal_online.models import SiteSettings
-                    site_settings = SiteSettings.load()
-                    if site_settings.google_oauth_redirect_uri:
-                        # OAuth flow için redirect URI ayarla
-                        pass
-                except:
-                    pass
-                logger.info("OAuth flow çalıştırılıyor, tarayıcı açılacak...")
-                creds = flow.run_local_server(port=0)
-                logger.info("OAuth flow tamamlandı, credentials alındı")
-            except Exception as e:
-                logger.error(f"OAuth flow hatası: {e}", exc_info=True)
-                return None
+
+            # Token yoksa web OAuth başlatılmalı.
+            logger.warning(
+                "Google token bulunamadı. Admin olarak şu URL'den OAuth bağlantısını başlatın: /google/oauth/start/ "
+                "(Sonrasında token.pickle oluşacaktır.)"
+            )
+            return None
         
         # Token'ı kaydet
         try:
@@ -160,7 +147,8 @@ def create_google_meet_link(course_name, course_date=None, course_time=None):
                     
                     hour, minute = map(int, start_time_str.split(':'))
                     start_datetime = datetime.combine(course_date, datetime.min.time().replace(hour=hour, minute=minute))
-                except:
+                except (ValueError, AttributeError) as e:
+                    logger.debug("Ders saati parse edilemedi, varsayılan 14:00: %s", e)
                     start_datetime = datetime.combine(course_date, datetime.min.time().replace(hour=14, minute=0))
             else:
                 start_datetime = datetime.combine(course_date, datetime.min.time().replace(hour=14, minute=0))

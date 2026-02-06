@@ -30,6 +30,18 @@
   .table .btn {
     white-space: nowrap;
   }
+  @media (max-width: 767.98px) {
+    .page-header .d-flex { align-items: stretch !important; }
+    .page-header .gap-2 { gap: 0.5rem !important; }
+    .table .btn { font-size: 0.8rem; padding: 0.35rem 0.5rem; }
+    .table td .d-flex.gap-2 { flex-wrap: wrap; gap: 0.35rem !important; }
+  }
+  @media (max-width: 575.98px) {
+    .page-header h2 { font-size: 1.15rem; }
+    form.get .row .col-md-2 { flex: 0 0 100%; max-width: 100%; }
+    form.get .d-flex.align-items-end { justify-content: stretch; }
+    form.get .d-flex.align-items-end .btn { flex: 1; }
+  }
 </style>
 {% endblock %}
 {% block content %}
@@ -39,9 +51,14 @@
       <h2 class="mb-2"><i class="bi bi-speedometer2"></i> Akademisyen Paneli</h2>
       <p class="mb-0 opacity-75">Derslerinizi yönetin, materyal yükleyin ve yoklama alın</p>
     </div>
-    <a href="{% url 'create_course' %}" class="btn btn-light mt-3 mt-md-0">
-      <i class="bi bi-plus-circle"></i> Yeni Ders Oluştur
-    </a>
+    <div class="d-flex gap-2 mt-3 mt-md-0">
+      <a href="{% url 'create_course' %}" class="btn btn-light">
+        <i class="bi bi-plus-circle"></i> Yeni Ders Oluştur
+      </a>
+      <a href="{% url 'bulk_create_courses' %}" class="btn btn-outline-light">
+        <i class="bi bi-upload"></i> Toplu Ders Ekle
+      </a>
+    </div>
   </div>
 </div>
 
@@ -116,8 +133,20 @@
     
     {# Dersler Tablo Görünümü #}
     {% if courses_page.object_list %}
+      {# Arama Çubuğu #}
+      <div class="mb-3">
+        <div class="input-group">
+          <span class="input-group-text" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white; border: none;">
+            <i class="bi bi-search"></i>
+          </span>
+          <input type="text" id="searchTeacherCourses" class="form-control" placeholder="Derslerde ara (ad, kod, fakülte, bölüm, sınıf, tarih, saat...)">
+          <button class="btn btn-outline-secondary" type="button" onclick="clearSearch('searchTeacherCourses', 'teacherCoursesTable')">
+            <i class="bi bi-x-circle"></i> Temizle
+          </button>
+        </div>
+      </div>
       <div class="table-responsive">
-        <table class="table table-hover align-middle">
+        <table id="teacherCoursesTable" class="table table-hover align-middle">
           <thead style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
             <tr>
               <th style="color: white; font-weight: 600;"><i class="bi bi-book"></i> Ders Adı</th>
@@ -205,21 +234,20 @@
                   <td>
                     <div class="d-flex gap-2 flex-wrap">
                       {% if not course.is_live and not course|is_course_time_passed and not course.is_finished %}
-                        {% now "Y-m-d" as today %}
-                        {% if course.course_date and course.course_date|date:"Y-m-d" <= today %}
+                        {% if course|is_course_start_time_reached %}
+                          <a href="{% url 'start_course' course.id %}" class="btn btn-sm btn-success" title="Dersi Başlat" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;">
+                            <i class="bi bi-play-circle"></i> Başlat
+                          </a>
+                        {% else %}
                           {% if course.schedule %}
-                            <a href="{% url 'start_course' course.id %}" class="btn btn-sm btn-success" title="Dersi Başlat" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;">
-                              <i class="bi bi-play-circle"></i> Başlat
-                            </a>
+                            <button class="btn btn-sm btn-secondary" disabled title="Ders saati gelmeden başlatılamaz" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;">
+                              <i class="bi bi-clock-history"></i> Saat Gelince Başlat
+                            </button>
                           {% else %}
                             <button class="btn btn-sm btn-secondary" disabled title="Ders saati belirtilmemiş" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;">
                               <i class="bi bi-play-circle"></i> Başlat
                             </button>
                           {% endif %}
-                        {% else %}
-                          <button class="btn btn-sm btn-secondary" disabled title="Ders zamanı henüz gelmedi" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;">
-                            <i class="bi bi-clock-history"></i> Bekliyor
-                          </button>
                         {% endif %}
                       {% elif course.is_live and course.meet_link and not course|is_course_time_passed and not course.is_finished %}
                         <a href="{{ course.meet_link }}" target="_blank" class="btn btn-sm btn-success" title="Google Meet'e Katıl" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;">
@@ -499,8 +527,20 @@ document.addEventListener('DOMContentLoaded', function() {
   </div>
   <div class="card-body">
     {% if enrollments_page %}
+      {# Arama Çubuğu #}
+      <div class="mb-3">
+        <div class="input-group">
+          <span class="input-group-text" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white; border: none;">
+            <i class="bi bi-search"></i>
+          </span>
+          <input type="text" id="searchEnrollments" class="form-control" placeholder="Kayıtlarda ara (öğrenci, ders, kod, tarih, saat...)">
+          <button class="btn btn-outline-secondary" type="button" onclick="clearSearch('searchEnrollments', 'enrollmentsTable')">
+            <i class="bi bi-x-circle"></i> Temizle
+          </button>
+        </div>
+      </div>
       <div class="table-responsive">
-        <table class="table table-hover align-middle">
+        <table id="enrollmentsTable" class="table table-hover align-middle">
           <thead style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
             <tr>
               <th style="color: white; font-weight: 600;"><i class="bi bi-person"></i> Öğrenci</th>
@@ -791,6 +831,55 @@ if (window.location.hash === '#enrollment-requests') {
         targetElement.style.boxShadow = '';
       }, 2000);
     }, 300);
+  }
+}
+
+// Tablo arama fonksiyonu
+function filterTable(searchInputId, tableId) {
+  const input = document.getElementById(searchInputId);
+  if (!input) return;
+  const filter = input.value.toLowerCase();
+  const table = document.getElementById(tableId);
+  if (!table) return;
+  const tbody = table.getElementsByTagName('tbody')[0];
+  if (!tbody) return;
+  const rows = tbody.getElementsByTagName('tr');
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const text = row.textContent || row.innerText;
+    if (text.toLowerCase().indexOf(filter) > -1) {
+      row.style.display = '';
+    } else {
+      row.style.display = 'none';
+    }
+  }
+}
+
+// Arama çubuğu event listener'ları
+document.addEventListener('DOMContentLoaded', function() {
+  const searchTeacherCourses = document.getElementById('searchTeacherCourses');
+  const searchEnrollments = document.getElementById('searchEnrollments');
+  
+  if (searchTeacherCourses) {
+    searchTeacherCourses.addEventListener('keyup', function() {
+      filterTable('searchTeacherCourses', 'teacherCoursesTable');
+    });
+  }
+  
+  if (searchEnrollments) {
+    searchEnrollments.addEventListener('keyup', function() {
+      filterTable('searchEnrollments', 'enrollmentsTable');
+    });
+  }
+});
+
+// Arama temizleme fonksiyonu
+function clearSearch(inputId, tableId) {
+  const input = document.getElementById(inputId);
+  if (input) {
+    input.value = '';
+    filterTable(inputId, tableId);
   }
 }
 </script>

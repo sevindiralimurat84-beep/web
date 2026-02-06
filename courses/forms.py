@@ -96,7 +96,8 @@ class CourseCreateForm(forms.ModelForm):
         label='Dönem',
         required=True,
         empty_label='Dönem seçiniz',
-        widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_semester'})
+        widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_semester'}),
+        error_messages={'required': 'Dönem seçiniz.', 'invalid_choice': 'Geçerli bir dönem seçiniz.'}
     )
     curriculum_course = forms.ModelChoiceField(
         queryset=CurriculumCourse.objects.all().order_by('name'),
@@ -131,7 +132,8 @@ class CourseCreateForm(forms.ModelForm):
     allowed_department = forms.ChoiceField(
         label='Bölüm',
         choices=[],
-        widget=forms.Select(attrs={'class': 'form-select'})
+        widget=forms.Select(attrs={'class': 'form-select'}),
+        error_messages={'required': 'Bölüm seçiniz.', 'invalid_choice': 'Geçerli bir bölüm seçiniz.'}
     )
     allowed_grade = forms.ChoiceField(
         label='Sınıf',
@@ -141,11 +143,12 @@ class CourseCreateForm(forms.ModelForm):
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Fakülte seçimine göre bölüm listesini filtrelemek için
-        faculty_value = (self.instance and self.instance.allowed_faculty) or self.data.get('allowed_faculty')
+        # Fakülte seçimine göre bölüm listesini filtrelemek için (boş seçenek her zaman olsun)
+        faculty_value = (self.instance and self.instance.allowed_faculty) or (self.data.get('allowed_faculty') if self.data else None)
+        dept_choices = [('', '---------')]
         if faculty_value in self.FACULTY_TO_DEPARTMENTS:
-            dept_choices = [(v, v) for v, _ in self.FACULTY_TO_DEPARTMENTS[faculty_value]]
-            self.fields['allowed_department'].choices = dept_choices
+            dept_choices += [(v, v) for v, _ in self.FACULTY_TO_DEPARTMENTS[faculty_value]]
+        self.fields['allowed_department'].choices = dept_choices
     
     def clean_allowed_grade(self):
         """Grade değerini integer'a çevir"""
@@ -155,8 +158,16 @@ class CourseCreateForm(forms.ModelForm):
         return None
     
     def clean(self):
-        """Form validasyonu - çakışma kontrolü"""
+        """Form validasyonu - müfredat/name uyumu ve çakışma kontrolü"""
         cleaned_data = super().clean()
+        # Müfredat dersi seçildiyse ve name boşsa (disabled alan POST'ta gelmez), name'i müfredattan al
+        curriculum_course = cleaned_data.get('curriculum_course')
+        name = (cleaned_data.get('name') or '').strip()
+        if curriculum_course and not name:
+            cleaned_data['name'] = curriculum_course.name
+        elif not name and not curriculum_course:
+            self.add_error('name', 'Ders adı giriniz veya müfredattan ders seçiniz.')
+            return cleaned_data
         course_date = cleaned_data.get('course_date')
         schedule = cleaned_data.get('schedule')
         
@@ -164,13 +175,11 @@ class CourseCreateForm(forms.ModelForm):
         if not course_date or not schedule:
             return cleaned_data
         
-        # Teacher bilgisini form'dan al (instance varsa)
-        teacher = None
-        if self.instance and self.instance.pk:
+        # Teacher bilgisini form'dan al: admin'de cleaned_data, view'da self.teacher, düzenlemede instance
+        teacher = cleaned_data.get('teacher') or getattr(self, 'teacher', None)
+        if not teacher and self.instance and self.instance.pk:
             teacher = self.instance.teacher
-        elif hasattr(self, 'teacher'):
-            teacher = self.teacher
-        
+
         # Teacher yoksa kontrol yapma (view'da set edilecek)
         if not teacher:
             return cleaned_data
@@ -181,7 +190,7 @@ class CourseCreateForm(forms.ModelForm):
         from django.utils import timezone
         
         # Saat aralığını bul (örn: "10:00-12:00" veya "10:00 - 12:00")
-        time_pattern = r'(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})'
+        time_pattern = r'(\d{1,2})[.:](\d{2})\s*-\s*(\d{1,2})[.:](\d{2})'
         match = re.search(time_pattern, schedule)
         
         if not match:
@@ -249,7 +258,8 @@ class CourseCreateForm(forms.ModelForm):
     
     class Meta:
         model = Course
-        fields = ('name', 'course_date', 'schedule', 'allowed_faculty', 'allowed_department', 'allowed_grade')
+        # teacher: admin'de çakışma kontrolü için; akademisyen panelinde view tarafından gizlenir
+        fields = ('semester', 'curriculum_course', 'name', 'course_date', 'schedule', 'allowed_faculty', 'allowed_department', 'allowed_grade', 'teacher')
 
 
 class CourseMaterialForm(forms.ModelForm):
@@ -289,3 +299,42 @@ class CourseMaterialForm(forms.ModelForm):
         return file
 
 
+def _get_teacher_queryset():
+    from accounts.models import User
+    return User.objects.filter(role=User.Roles.TEACHER).order_by('first_name', 'last_name', 'email')
+
+
+class BulkCourseCreateForm(forms.Form):
+    """Toplu ders oluşturma formu (CSV/Excel). Admin ve akademisyen kullanır."""
+    semester = forms.ModelChoiceField(
+        queryset=Semester.objects.all().order_by('-academic_year', 'period'),
+        label='Dönem',
+        required=True,
+        empty_label='Dönem seçiniz',
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    default_teacher = forms.ModelChoiceField(
+        queryset=_get_teacher_queryset(),
+        label='Varsayılan akademisyen',
+        required=False,
+        empty_label='Akademisyen seçiniz',
+        widget=forms.Select(attrs={'class': 'form-select'}),
+        help_text='Dosyada akademisyen belirtilmezse bu akademisyen kullanılır. Akademisyen girişinde tüm dersler size atanır.'
+    )
+    file = forms.FileField(
+        label='Dosya (CSV veya Excel)',
+        required=True,
+        widget=forms.FileInput(attrs={'class': 'form-control', 'accept': '.csv,.xlsx,.xls'}),
+        help_text='CSV veya Excel (.xlsx). Sütunlar: Ders Adı, Fakülte, Bölüm, Sınıf; opsiyonel: Akademisyen Email, Tarih, Saat.'
+    )
+
+    def clean_file(self):
+        data = self.cleaned_data.get('file')
+        if not data:
+            return data
+        name = (data.name or '').lower()
+        if not (name.endswith('.csv') or name.endswith('.xlsx') or name.endswith('.xls')):
+            raise forms.ValidationError('Sadece CSV veya Excel (.xlsx, .xls) dosyaları kabul edilir.')
+        if data.size > 5 * 1024 * 1024:  # 5MB
+            raise forms.ValidationError('Dosya boyutu 5 MB\'dan küçük olmalıdır.')
+        return data

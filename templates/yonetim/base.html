@@ -1,0 +1,264 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ page_title|default:"Yönetim Paneli" }}{% endblock %} | MTÜ Yönetim</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --panel-sidebar-bg: #0f172a;
+            --panel-sidebar-text: #e2e8f0;
+            --panel-sidebar-hover: #1e293b;
+            --panel-accent: #3b82f6;
+            --panel-topbar-bg: #1e293b;
+            --panel-content-bg: #0f172a;
+            --panel-card-bg: #1e293b;
+            --panel-card-border: rgba(255,255,255,0.06);
+            --panel-text: #e2e8f0;
+            --panel-text-muted: #94a3b8;
+        }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--panel-content-bg); min-height: 100vh; color: var(--panel-text); }
+        .panel-wrapper { display: flex; min-height: 100vh; }
+        .panel-sidebar {
+            width: 260px;
+            background: var(--panel-sidebar-bg);
+            color: var(--panel-sidebar-text);
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .panel-sidebar .logo {
+            padding: 1.25rem 1.5rem;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .panel-sidebar .logo i { color: var(--panel-accent); font-size: 1.5rem; }
+        .panel-sidebar .nav { padding: 0.75rem 0; overflow-y: auto; }
+        .panel-sidebar .nav-link {
+            color: var(--panel-sidebar-text);
+            padding: 0.6rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border-left: 3px solid transparent;
+            text-decoration: none;
+            transition: background .2s, border-color .2s;
+        }
+        .panel-sidebar .nav-link:hover { background: var(--panel-sidebar-hover); color: #fff; }
+        .panel-sidebar .nav-link.active { background: rgba(59, 130, 246, 0.15); border-left-color: var(--panel-accent); color: #fff; }
+        .panel-sidebar .nav-link i { width: 1.25rem; text-align: center; opacity: 0.9; }
+        .panel-sidebar .nav-group .nav-link { padding-left: 2.25rem; }
+        .panel-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        .panel-topbar {
+            background: var(--panel-topbar-bg);
+            color: var(--panel-sidebar-text);
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .panel-topbar .search-wrap { max-width: 280px; }
+        .panel-topbar .search-wrap input {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.12);
+            color: #fff;
+            padding: 0.5rem 1rem 0.5rem 2.5rem;
+            border-radius: 8px;
+        }
+        .panel-topbar .search-wrap input::placeholder { color: #94a3b8; }
+        .panel-topbar .search-wrap { position: relative; }
+        .panel-topbar .search-wrap i { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: #94a3b8; }
+        .panel-topbar .user-menu { display: flex; align-items: center; gap: 0.75rem; }
+        .panel-topbar .user-avatar {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: var(--panel-accent); color: #fff;
+            display: flex; align-items: center; justify-content: center; font-weight: 600;
+        }
+        .panel-topbar .dropdown-menu { background: var(--panel-card-bg); border-color: var(--panel-card-border); }
+        .panel-topbar .dropdown-item { color: var(--panel-text); }
+        .panel-topbar .dropdown-item:hover { background: var(--panel-sidebar-hover); color: #fff; }
+        .panel-topbar .dropdown-divider { border-color: var(--panel-card-border); opacity: 1; }
+        .panel-content { flex: 1; padding: 1.5rem; overflow: auto; background: var(--panel-content-bg); color: var(--panel-text); }
+        .panel-content .card {
+            background: var(--panel-card-bg);
+            border: 1px solid var(--panel-card-border);
+            border-radius: 10px;
+            color: var(--panel-text);
+        }
+        .panel-content .card-header { background: rgba(0,0,0,0.2); border-bottom: 1px solid var(--panel-card-border); color: var(--panel-text); }
+        .panel-content .btn-primary { background: var(--panel-accent); border-color: var(--panel-accent); }
+        .panel-content .btn-outline-primary { color: #60a5fa; border-color: #60a5fa; }
+        .panel-content .btn-outline-primary:hover { background: rgba(96,165,250,0.2); color: #93c5fd; border-color: #60a5fa; }
+        .panel-content .btn-outline-secondary { color: var(--panel-text-muted); border-color: rgba(255,255,255,0.2); }
+        .panel-content .btn-outline-secondary:hover { background: rgba(255,255,255,0.08); color: #fff; border-color: rgba(255,255,255,0.3); }
+        .panel-content .table { color: var(--panel-text); }
+        .panel-content .table thead th { border-color: var(--panel-card-border); color: var(--panel-text-muted); font-weight: 600; }
+        .panel-content .table td, .panel-content .table th { border-color: var(--panel-card-border); }
+        .panel-content .table tbody tr:hover { background: rgba(255,255,255,0.03); }
+        .panel-content .table-striped tbody tr:nth-of-type(odd) { background: rgba(0,0,0,0.15); }
+        .panel-content .table-light { background: rgba(0,0,0,0.2) !important; color: var(--panel-text) !important; }
+        .panel-content .breadcrumb { background: transparent; padding: 0; }
+        .panel-content .breadcrumb-item a { color: #60a5fa; text-decoration: none; }
+        .panel-content .breadcrumb-item.active { color: var(--panel-text-muted); }
+        .panel-content .bg-light { background: rgba(0,0,0,0.2) !important; border-color: var(--panel-card-border) !important; color: var(--panel-text) !important; }
+        .panel-content .form-control, .panel-content .input-group-text { background: rgba(255,255,255,0.08); border-color: var(--panel-card-border); color: var(--panel-text); }
+        .panel-content .form-control::placeholder { color: var(--panel-text-muted); }
+        .panel-content .form-control:focus { background: rgba(255,255,255,0.1); border-color: var(--panel-accent); color: var(--panel-text); box-shadow: 0 0 0 0.2rem rgba(59,130,246,0.25); }
+        .panel-content .form-label { color: var(--panel-text); }
+        .panel-content .invalid-feedback { color: #f87171; }
+        .panel-content .pagination .page-link { background: var(--panel-card-bg); border-color: var(--panel-card-border); color: var(--panel-text); }
+        .panel-content .pagination .page-link:hover { background: var(--panel-sidebar-hover); border-color: var(--panel-card-border); color: #fff; }
+        .panel-content .pagination .page-item.active .page-link { background: var(--panel-accent); border-color: var(--panel-accent); }
+        .panel-content .text-muted { color: var(--panel-text-muted) !important; }
+        .panel-content .alert { border: 1px solid rgba(255,255,255,0.1); }
+        .panel-content .dropdown-menu { background: var(--panel-card-bg); border-color: var(--panel-card-border); }
+        .panel-content .dropdown-item { color: var(--panel-text); }
+        .panel-content .dropdown-item:hover { background: var(--panel-sidebar-hover); color: #fff; }
+        .panel-content .dropdown-divider { border-color: var(--panel-card-border); opacity: 1; }
+        .panel-content .list-group-item { background: rgba(0,0,0,0.15); border-color: var(--panel-card-border); color: var(--panel-text); }
+        .panel-content .alert-danger { background: rgba(248,113,113,0.12); color: #fca5a5; border-color: rgba(248,113,113,0.25); }
+        .panel-content .alert-success { background: rgba(34,197,94,0.12); color: #86efac; border-color: rgba(34,197,94,0.25); }
+        .panel-content .alert-info { background: rgba(59,130,246,0.12); color: #93c5fd; border-color: rgba(59,130,246,0.25); }
+        .panel-content .alert-warning { background: rgba(234,179,8,0.12); color: #fde047; border-color: rgba(234,179,8,0.25); }
+        .panel-sidebar .nav-group-toggle {
+            color: var(--panel-sidebar-text);
+            padding: 0.6rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            width: 100%;
+            border: none;
+            background: transparent;
+            text-align: left;
+            cursor: pointer;
+            font-size: 1rem;
+            border-left: 3px solid transparent;
+            transition: background .2s;
+        }
+        .panel-sidebar .nav-group-toggle:hover { background: var(--panel-sidebar-hover); color: #fff; }
+        .panel-sidebar .nav-group-toggle i.bi-chevron-down { margin-left: auto; transition: transform .2s; }
+        .panel-sidebar .nav-group-toggle[aria-expanded="true"] i.bi-chevron-down { transform: rotate(180deg); }
+        .panel-sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1040; }
+        .panel-wrapper.sidebar-open .panel-sidebar-overlay { display: block; }
+        @media (max-width: 991.98px) {
+            .panel-sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 1050; transform: translateX(-100%); transition: transform .25s; box-shadow: 4px 0 20px rgba(0,0,0,0.3); }
+            .panel-wrapper.sidebar-open .panel-sidebar { transform: translateX(0); }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="panel-wrapper" id="panelWrapper">
+        <div class="panel-sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+        <aside class="panel-sidebar" id="panelSidebar">
+            <div class="logo">
+                <i class="bi bi-check2-square"></i>
+                <div>
+                    <div class="small text-white-50" style="font-size: 0.7rem; line-height: 1.2;">Malatya Turgut Özal Üniversitesi</div>
+                    <div class="small text-white-50" style="font-size: 0.65rem;">Online Eğitim Platformu</div>
+                    <span style="font-weight: 700;">Yönetim Paneli</span>
+                </div>
+            </div>
+            <nav class="nav">
+                {% for item in panel_menu %}
+                    {% if item.key == 'dashboard' %}
+                        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'yonetim:dashboard' %}">
+                            <i class="bi bi-speedometer2"></i>
+                            <span>{{ item.label }}</span>
+                        </a>
+                    {% elif item.items %}
+                        <div class="nav-group mb-1">
+                            <button type="button" class="nav-group-toggle" data-bs-toggle="collapse" data-bs-target="#nav-{{ item.key }}" aria-expanded="false" aria-controls="nav-{{ item.key }}" id="btn-{{ item.key }}">
+                                <i class="bi bi-folder2"></i>
+                                <span>{{ item.label }}</span>
+                                <i class="bi bi-chevron-down"></i>
+                            </button>
+                            <div class="nav-group-items collapse" id="nav-{{ item.key }}">
+                            {% for sub in item.items %}
+                                {% if sub.app_label and sub.model_name %}
+                                <a class="nav-link" href="{% url 'yonetim:model_list' app_label=sub.app_label model_name=sub.model_name %}">
+                                    <i class="bi bi-circle-fill" style="font-size: 0.35rem;"></i>
+                                    <span>{{ sub.label }}</span>
+                                </a>
+                                {% endif %}
+                            {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </nav>
+        </aside>
+        <main class="panel-main">
+            <header class="panel-topbar">
+                <button type="button" class="btn btn-link text-white p-0 me-2 d-lg-none" id="sidebarToggle" aria-label="Menüyü aç/kapat">
+                    <i class="bi bi-list fs-4"></i>
+                </button>
+                <div class="search-wrap">
+                    <i class="bi bi-search"></i>
+                    <input type="text" class="form-control form-control-sm" placeholder="Ara..." id="panelSearch">
+                </div>
+                <div class="user-menu">
+                    <a href="/" class="text-white-50 text-decoration-none small me-2"><i class="bi bi-house"></i> Site</a>
+                    <div class="dropdown">
+                        <button class="btn btn-link text-white text-decoration-none p-0 d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
+                            <span class="user-avatar">{{ user.get_full_name|slice:":1"|upper|default:"A" }}</span>
+                            <span>{{ user.get_full_name|default:user.email }}</span>
+                            <i class="bi bi-chevron-down small"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="/hesap/profil/">Profil</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="post" action="{% url 'admin:logout' %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{% url 'yonetim:panel_login' %}">
+                                    <button type="submit" class="dropdown-item text-danger border-0 bg-transparent w-100 text-start px-3 py-2"><i class="bi bi-box-arrow-right me-1"></i> Çıkış</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+            <div class="panel-content">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+(function() {
+    var wrapper = document.getElementById('panelWrapper');
+    var sidebar = document.getElementById('panelSidebar');
+    var overlay = document.getElementById('sidebarOverlay');
+    var toggleBtn = document.getElementById('sidebarToggle');
+    if (!wrapper || !sidebar) return;
+    if (toggleBtn) toggleBtn.addEventListener('click', function() {
+        wrapper.classList.toggle('sidebar-open');
+        if (overlay) overlay.setAttribute('aria-hidden', wrapper.classList.contains('sidebar-open') ? 'false' : 'true');
+    });
+    if (overlay) overlay.addEventListener('click', function() {
+        wrapper.classList.remove('sidebar-open');
+        overlay.setAttribute('aria-hidden', 'true');
+    });
+})();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

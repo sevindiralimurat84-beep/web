@@ -194,60 +194,43 @@
     height: 0 !important;
   }
 
-  .password-toggle-overlay {
-    position: absolute;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    width: 3.5rem;
-    background: white;
-    z-index: 2;
-    pointer-events: none;
-    border-radius: 0 8px 8px 0;
-    border: 2px solid #e0e0e0;
-    border-left: none;
-  }
-
-  .form-group-icon input:focus + .password-toggle-overlay {
-    border-color: var(--mtu-blue);
-    border-left: none;
-  }
-
   .password-toggle {
     position: absolute;
-    right: 0.875rem;
+    right: 0.75rem;
     top: 50%;
     transform: translateY(-50%);
-    background: none;
+    background: transparent;
     border: none;
     color: #6c757d;
     cursor: pointer;
     padding: 0;
-    z-index: 3;
+    z-index: 10;
     display: flex;
     align-items: center;
     justify-content: center;
     width: 20px;
     height: 20px;
-    border-radius: 4px;
-    transition: all 0.3s ease;
+    transition: color 0.3s ease;
     margin: 0;
     line-height: 0;
   }
 
   .password-toggle:hover {
     color: var(--mtu-blue);
-    background: rgba(14, 166, 198, 0.1);
+    background: transparent;
+  }
+
+  .password-toggle:focus {
+    outline: none;
+    box-shadow: none;
   }
 
   .password-toggle i {
     font-size: 1.1rem;
     line-height: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
+    display: block;
+    width: 1.1rem;
+    height: 1.1rem;
     margin: 0;
     padding: 0;
   }
@@ -349,14 +332,24 @@
   }
 
   @media (max-width: 768px) {
-    #footer {
-      flex-direction: column;
-      text-align: center;
-    }
-    
-    .footer-logo {
-      margin: 0 0 0.5rem 0;
-    }
+    #header { padding: 1.5rem 0.75rem; }
+    .admin-login-logo { width: 80px; height: 80px; }
+    .admin-login-header h1 { font-size: 1.25rem; }
+    .admin-login-header p { font-size: 0.9rem; }
+    #content { padding: 1rem 0.5rem; }
+    #content-main { padding: 1.5rem 1rem; max-width: 100%; }
+    .form-group-icon input,
+    .form-group-icon input[type="text"],
+    .form-group-icon input[type="email"],
+    .form-group-icon input[type="password"] { font-size: 1rem; padding: 0.75rem 1rem 0.75rem 2.75rem; }
+    .submit-row input[type="submit"] { padding: 0.75rem 1rem; }
+    .login-links { flex-direction: column; gap: 0.75rem; text-align: center; }
+    #footer { flex-direction: column; text-align: center; padding: 1rem; }
+    .footer-logo { margin: 0 0 0.5rem 0; }
+  }
+  @media (max-width: 575.98px) {
+    .admin-login-header h1 { font-size: 1.1rem; }
+    #content-main { padding: 1.25rem 0.75rem; }
   }
     </style>
 </head>
@@ -409,40 +402,32 @@
               placeholder="E-mail adresinizi giriniz"
               required
               autofocus
-              value="{{ form.email.value|default:login_email|default:'' }}"
-              {% if code_sent or login_email %}readonly style="background: #f8f9fa;"{% endif %}
+              value="{{ form.email.value|default:'' }}"
             >
           </div>
         </div>
         
-        {% if code_sent or login_email %}
         <div class="form-row">
-          {% if form.code.errors %}
-            <div class="errornote">{{ form.code.errors }}</div>
+          {% if form.password.errors %}
+            <div class="errornote">{{ form.password.errors }}</div>
           {% endif %}
-          <label for="id_code">Doğrulama Kodu</label>
-          <div class="form-group-icon">
-            <i class="bi bi-shield-lock"></i>
+          <label for="{{ form.password.id_for_label }}">Şifre</label>
+          <div class="form-group-icon password-field-wrapper">
+            <i class="bi bi-lock"></i>
             <input 
-              type="text" 
-              name="code" 
-              id="id_code" 
+              type="password" 
+              name="{{ form.password.name }}" 
+              id="{{ form.password.id_for_label }}" 
               class="form-control" 
-              placeholder="6 haneli doğrulama kodunu giriniz"
-              maxlength="6"
-              pattern="[0-9]{6}"
+              placeholder="Şifrenizi giriniz"
               required
               autofocus
             >
+            <button type="button" class="password-toggle" onclick="togglePassword('{{ form.password.id_for_label }}')" tabindex="-1">
+              <i class="bi bi-eye" id="eye-icon-{{ form.password.id_for_label }}"></i>
+            </button>
           </div>
-          <div style="margin-top: 0.5rem; font-size: 0.85rem; color: #6c757d;">
-            Doğrulama kodu e-posta adresinize gönderildi. Lütfen e-postanızı kontrol edin.
-          </div>
-          <input type="hidden" name="email" value="{{ login_email|default:form.email.value }}">
         </div>
-        {% else %}
-          <input type="hidden" name="code" value="">
-        {% endif %}
         
         <input type="hidden" name="next" value="{{ next|default:'' }}">
 
@@ -470,20 +455,38 @@
     <div style="display: flex; align-items: center;">
       <img src="{% static 'img/mtu-logo.png' %}" alt="MTÜ" class="footer-logo">
       <div class="footer-text">
-        Malatya Turgut Özal Üniversitesi Dijital Dönüşüm Ofisi - Tüm hakları saklıdır.
+        Malatya Turgut Özal Üniversitesi<br>
+        Dijital Dönüşüm Ofisi<br>
+        Tüm hakları saklıdır.
       </div>
     </div>
   </div>
 </div>
 
 <script>
+// Şifre göster/gizle fonksiyonu
+function togglePassword(inputId) {
+  const input = document.getElementById(inputId);
+  const icon = document.getElementById('eye-icon-' + inputId);
+  
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.classList.remove('bi-eye');
+    icon.classList.add('bi-eye-slash');
+  } else {
+    input.type = 'password';
+    icon.classList.remove('bi-eye-slash');
+    icon.classList.add('bi-eye');
+  }
+}
+
 // Form alanlarına placeholder ve class ekle
 document.addEventListener('DOMContentLoaded', function() {
   const form = document.getElementById('login-form');
   if (!form) return;
   
   const emailInput = form.querySelector('input[name="email"]');
-  const codeInput = form.querySelector('input[name="code"]');
+  const passwordInput = form.querySelector('input[name="password"]');
   
   if (emailInput) {
     emailInput.placeholder = 'E-mail adresinizi giriniz';
@@ -491,26 +494,12 @@ document.addEventListener('DOMContentLoaded', function() {
     emailInput.classList.add('form-control');
   }
   
-  if (codeInput) {
-    codeInput.placeholder = '6 haneli doğrulama kodunu giriniz';
-    codeInput.classList.add('form-control');
-    
-    // Sadece sayı girişi
-    codeInput.addEventListener('input', function(e) {
-      e.target.value = e.target.value.replace(/[^0-9]/g, '');
-      if (e.target.value.length > 6) {
-        e.target.value = e.target.value.substring(0, 6);
-      }
-    });
-    
-    // Enter tuşu ile submit
-    codeInput.addEventListener('keypress', function(e) {
-      if (e.key === 'Enter' && codeInput.value.length === 6) {
-        form.submit();
-      }
-    });
+  if (passwordInput) {
+    passwordInput.placeholder = 'Şifrenizi giriniz';
+    passwordInput.classList.add('form-control');
   }
 });
 </script>
 </body>
 </html>
+

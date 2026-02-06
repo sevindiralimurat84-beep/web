@@ -1,0 +1,63 @@
+{% extends "yonetim/base.html" %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'yonetim:dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'yonetim:model_list' app_label=app_label model_name=model_name %}">Ayarlar</a></li>
+        <li class="breadcrumb-item active">{{ page_title }}</li>
+    </ol>
+</nav>
+
+<h1 class="h4 mb-4 fw-bold text-white">{{ page_title }}</h1>
+
+<div>
+    <form method="post" enctype="multipart/form-data" id="siteSettingsForm">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="accordion accordion-flush" id="settingsAccordion">
+            {% for sec in settings_sections %}
+            <div class="accordion-item border-0 mb-2" id="section-{{ sec.key }}" style="background: var(--panel-card-bg, #1e293b); border: 1px solid var(--panel-card-border, rgba(255,255,255,0.06)) !important; border-radius: 8px;">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed py-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ sec.key }}" aria-expanded="false" aria-controls="collapse-{{ sec.key }}" style="background: rgba(0,0,0,0.2); color: var(--panel-text, #e2e8f0); border: none; box-shadow: none;">
+                        <i class="bi {{ sec.icon }} me-2 opacity-75"></i>
+                        <span class="fw-bold">{{ sec.label }}</span>
+                    </button>
+                </h2>
+                <div id="collapse-{{ sec.key }}" class="accordion-collapse collapse" data-bs-parent="#settingsAccordion" aria-labelledby="heading-{{ sec.key }}">
+                    <div class="accordion-body pt-2 pb-4">
+                        {% for field in form %}
+                            {% if field.name in sec.fields %}
+                            <div class="mb-3">
+                                <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+                                {{ field }}
+                                {% if field.help_text %}<small class="form-text text-muted">{{ field.help_text }}</small>{% endif %}
+                                {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors }}</div>{% endif %}
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            </div>
+
+            <div class="card border-0 mt-4 mb-4">
+                <div class="card-body">
+                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                    <a href="{% url 'yonetim:model_list' app_label=app_label model_name=model_name %}" class="btn btn-outline-secondary ms-2">İptal</a>
+                </div>
+            </div>
+    </form>
+</div>
+
+<style>
+#siteSettingsForm .accordion-button::after { filter: brightness(0) invert(1); opacity: 0.7; }
+#siteSettingsForm .accordion-button:focus { box-shadow: none; border-color: transparent; }
+#siteSettingsForm .accordion-button:not(.collapsed) { background: rgba(59,130,246,0.15) !important; color: #fff !important; }
+#siteSettingsForm .accordion-body { background: var(--panel-card-bg, #1e293b); color: var(--panel-text, #e2e8f0); }
+</style>
+{% endblock %}

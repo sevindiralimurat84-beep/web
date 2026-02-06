@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}Soru Düzenle - {{ exam.title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2 class="mb-2"><i class="bi bi-pencil-square"></i> Soru Düzenle</h2>
+      <p class="mb-0 opacity-75">{{ exam.title }} - {{ exam.course.name }}</p>
+    </div>
+    <a href="{% url 'exam_detail' exam.id %}" class="btn btn-light mt-2 mt-md-0">
+      <i class="bi bi-arrow-left"></i> Sınava Dön
+    </a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+    <h5 class="mb-0">Soru {{ question.order }}</h5>
+  </div>
+  <div class="card-body">
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <div class="mb-3">
+        <label for="question_text" class="form-label"><i class="bi bi-question-circle"></i> Soru Metni <span class="text-danger">*</span></label>
+        <textarea name="question_text" id="question_text" class="form-control" rows="4" required placeholder="Soru metnini buraya yazın...">{{ question.question_text }}</textarea>
+      </div>
+
+      <div class="mb-3">
+        <label for="question_image" class="form-label"><i class="bi bi-image"></i> Soru Fotoğrafı</label>
+        <input type="file" name="question_image" id="question_image" class="form-control" accept="image/*">
+        {% if question.question_image %}
+          <small class="text-muted d-block mt-1">Mevcut görsel: <img src="{{ question.question_image.url }}" alt="" class="img-thumbnail" style="max-height: 60px;"> Yeni dosya seçerseniz değişir.</small>
+        {% else %}
+          <small class="text-muted">İsteğe bağlı (JPG, PNG, GIF)</small>
+        {% endif %}
+      </div>
+
+      <div class="mb-3">
+        <label for="question_points" class="form-label"><i class="bi bi-star"></i> Puan</label>
+        <input type="number" name="question_points" id="question_points" class="form-control" min="1" value="{{ question.points }}">
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label"><i class="bi bi-list-ul"></i> Cevap Sayısı</label>
+        <select name="answer_count" id="answer_count" class="form-select">
+          {% with ac=answers|length %}
+          <option value="2" {% if ac == 2 %}selected{% endif %}>2</option>
+          <option value="3" {% if ac == 3 %}selected{% endif %}>3</option>
+          <option value="4" {% if ac == 4 %}selected{% endif %}>4</option>
+          <option value="5" {% if ac == 5 %}selected{% endif %}>5</option>
+          {% endwith %}
+        </select>
+      </div>
+
+      <div id="answers-container" class="mb-3">
+        <label class="form-label"><i class="bi bi-check-circle"></i> Cevaplar <span class="text-danger">*</span></label>
+        <div id="answers-list">
+          {% for answer in answers %}
+          <div class="mb-2">
+            <input type="text" name="answer_text_{{ forloop.counter0 }}" class="form-control" placeholder="Cevap {{ forloop.counter }}" value="{{ answer.answer_text }}" required>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="mt-2">
+          <label for="correct_answer" class="form-label"><i class="bi bi-check2-circle"></i> Doğru Cevap</label>
+          <select name="correct_answer" id="correct_answer" class="form-select" required>
+            {% for answer in answers %}
+            <option value="{{ forloop.counter0 }}" {% if answer.is_correct %}selected{% endif %}>Cevap {{ forloop.counter }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary">
+        <i class="bi bi-check-circle"></i> Kaydet
+      </button>
+      <a href="{% url 'exam_detail' exam.id %}" class="btn btn-secondary">İptal</a>
+    </form>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const answerCountSelect = document.getElementById('answer_count');
+  const answersList = document.getElementById('answers-list');
+  const correctAnswerSelect = document.getElementById('correct_answer');
+  const currentValues = [];
+  document.querySelectorAll('#answers-list input').forEach(function(inp) {
+    currentValues.push(inp.value);
+  });
+
+  function updateAnswers() {
+    const count = parseInt(answerCountSelect.value);
+    answersList.innerHTML = '';
+    correctAnswerSelect.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const div = document.createElement('div');
+      div.className = 'mb-2';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.name = 'answer_text_' + i;
+      input.className = 'form-control';
+      input.placeholder = 'Cevap ' + (i + 1);
+      input.required = true;
+      if (currentValues[i] !== undefined) input.value = currentValues[i];
+      div.appendChild(input);
+      answersList.appendChild(div);
+      const option = document.createElement('option');
+      option.value = i;
+      option.textContent = 'Cevap ' + (i + 1);
+      correctAnswerSelect.appendChild(option);
+    }
+  }
+
+  answerCountSelect.addEventListener('change', function() {
+    const count = parseInt(this.value);
+    currentValues.length = 0;
+    document.querySelectorAll('#answers-list input').forEach(function(inp) {
+      currentValues.push(inp.value);
+    });
+    updateAnswers();
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "yonetim/base.html" %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'yonetim:dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item active">{{ page_title }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 mb-0 fw-bold text-white">{{ page_title }}</h1>
+    {% if can_add %}
+        <a href="{% url 'yonetim:model_add' app_label=app_label model_name=model_name %}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i> Yeni Ekle
+        </a>
+    {% endif %}
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="p-3 border-bottom d-flex flex-wrap align-items-center gap-3" style="background: rgba(0,0,0,0.2); border-color: var(--panel-card-border, rgba(255,255,255,0.06)) !important;">
+            <form method="get" class="d-flex gap-2 flex-grow-1" style="min-width: 280px;">
+                <input type="hidden" name="page" value="1">
+                <span class="input-group-text border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="search" name="q" value="{{ search_q }}" class="form-control border-start-0" placeholder="Tüm listede ara..." style="max-width: 320px;">
+                <button type="submit" class="btn btn-primary">Ara</button>
+                {% if search_q %}
+                <a href="{% url 'yonetim:model_list' app_label=app_label model_name=model_name %}" class="btn btn-outline-secondary">Temizle</a>
+                {% endif %}
+            </form>
+            <small class="text-muted">Sayfa başına {{ per_page|default:15 }} kayıt</small>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 table-striped">
+                <thead>
+                    <tr>
+                        {% for h in headers %}
+                            <th class="border-bottom border-secondary">{{ h }}</th>
+                        {% endfor %}
+                        <th width="140" class="text-end border-bottom border-secondary">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            {% for cell in row.cells %}
+                                <td class="border-start border-end-0">{{ cell }}</td>
+                            {% endfor %}
+                            <td class="text-end border-start">
+                                {% if not can_add %}
+                                    —
+                                {% else %}
+                                    <a href="{% url 'yonetim:model_change' app_label=app_label model_name=model_name pk=row.obj.pk %}" class="btn btn-sm btn-outline-primary me-1">Düzenle</a>
+                                    <a href="{% url 'yonetim:model_delete' app_label=app_label model_name=model_name pk=row.obj.pk %}" class="btn btn-sm btn-outline-danger">Sil</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="{{ headers|length|add:1 }}" class="text-center text-muted py-5">
+                                {% if search_q %}Arama kriterine uygun kayıt bulunamadı.{% else %}Kayıt bulunamadı.{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+            <div class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: rgba(0,0,0,0.2); border-color: var(--panel-card-border, rgba(255,255,255,0.06)) !important;">
+                <small class="text-muted">
+                    {{ page_obj.start_index }}-{{ page_obj.end_index }} / {{ page_obj.paginator.count }} kayıt
+                </small>
+                <nav aria-label="Sayfa numaraları">
+                    <ul class="pagination pagination-sm mb-0 flex-wrap">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_q %}&q={{ search_q }}{% endif %}">Önceki</a>
+                            </li>
+                        {% endif %}
+                        {% for p in page_obj.paginator.page_range %}
+                            {% if p == page_obj.number %}
+                                <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+                            {% elif p > page_obj.number|add:"-3" and p < page_obj.number|add:"3" %}
+                                <li class="page-item"><a class="page-link" href="?page={{ p }}{% if search_q %}&q={{ search_q }}{% endif %}">{{ p }}</a></li>
+                            {% endif %}
+                        {% endfor %}
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_q %}&q={{ search_q }}{% endif %}">Sonraki</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

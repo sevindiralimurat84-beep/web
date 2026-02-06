@@ -19,12 +19,19 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from accounts.views import home
-from ozal_online.views import admin_stats_api
+from ozal_online.views import admin_stats_api, media_file, google_oauth_start, oauth2callback, admin_logs_latest_api
 
 urlpatterns = [
     path('', home, name='home'),
+    path('yonetim/', include('ozal_online.panel_urls')),
     path('admin/', admin.site.urls),
     path('admin/api/stats/', admin_stats_api, name='admin_stats_api'),
+    path('admin/api/logs/latest/', admin_logs_latest_api, name='admin_logs_latest_api'),
+    # Media dosyaları: önce DB'den, yoksa disk'ten fallback
+    path('media/<path:path>', media_file, name='media_file'),
+    # Google OAuth (Calendar/Meet)
+    path('google/oauth/start/', google_oauth_start, name='google_oauth_start'),
+    path('oauth2callback/', oauth2callback, name='oauth2callback'),
     path('hesap/', include('accounts.urls')),
     path('kurs/', include('courses.urls')),
 ]

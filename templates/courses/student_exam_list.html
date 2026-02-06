@@ -13,82 +13,113 @@
   </div>
 </div>
 
-{% if exams_with_status %}
-  <div class="row g-4">
-    {% for item in exams_with_status %}
-      <div class="col-md-6 col-lg-4">
-        <div class="card h-100 {% if item.is_future %}border-info{% elif item.can_take %}border-success{% elif item.is_passed %}border-secondary{% endif %}">
-          <div class="card-header {% if item.is_future %}bg-info text-white{% elif item.can_take %}bg-success text-white{% elif item.is_passed %}bg-secondary text-white{% else %}bg-warning text-dark{% endif %}">
-            <h5 class="mb-0">{{ item.exam.title }}</h5>
-            <small>{{ item.exam.course.name }}</small>
-          </div>
-          <div class="card-body">
-            <div class="mb-3">
-              <p class="mb-1"><strong><i class="bi bi-clock"></i> Süre:</strong> {{ item.exam.duration }} dakika</p>
-              <p class="mb-1"><strong><i class="bi bi-question-circle"></i> Soru Sayısı:</strong> {{ item.exam.total_questions }}</p>
-              <p class="mb-1"><strong><i class="bi bi-check-circle"></i> Geçme Notu:</strong> {{ item.exam.passing_score }}%</p>
-              <p class="mb-2"><strong><i class="bi bi-calendar"></i> Başlangıç:</strong> {{ item.exam.start_date|date:"d.m.Y H:i" }}</p>
-              <p class="mb-0"><strong><i class="bi bi-calendar-check"></i> Bitiş:</strong> {{ item.exam.end_date|date:"d.m.Y H:i" }}</p>
-            </div>
-            
-            {% if item.is_future %}
-              <div class="alert alert-info mb-0">
-                <i class="bi bi-clock-history"></i> Sınav henüz başlamadı
-              </div>
-            {% elif item.can_take %}
-              <div class="alert alert-success mb-0">
-                <i class="bi bi-check-circle"></i> Sınavı çözebilirsiniz
-              </div>
-            {% elif item.is_passed and item.result %}
-              <div class="alert alert-secondary mb-0">
-                <i class="bi bi-check2-all"></i> Tamamlandı - Puan: <strong>{{ item.result.score }}%</strong>
-              </div>
-            {% elif item.is_passed %}
-              <div class="alert alert-warning mb-0">
-                <i class="bi bi-exclamation-triangle"></i> Süre doldu
-              </div>
-            {% endif %}
-          </div>
-          <div class="card-footer">
-            {% if item.can_take %}
-              <a href="{% url 'take_exam' item.exam.id %}" class="btn btn-success w-100">
-                <i class="bi bi-pencil-square"></i> Sınavı Çöz
-              </a>
-            {% elif item.is_passed %}
-              {# Sınav süresi bitmişse sonuçlar görüntülenebilir #}
-              {% if item.result %}
-                <a href="{% url 'exam_result_view' item.exam.id %}" class="btn btn-primary w-100">
-                  <i class="bi bi-eye"></i> Sonuçları Görüntüle
-                </a>
-              {% else %}
-                <button class="btn btn-secondary w-100" disabled>
-                  <i class="bi bi-lock"></i> Sınavı çözmediniz
-                </button>
-              {% endif %}
-            {% else %}
-              <button class="btn btn-secondary w-100" disabled>
-                <i class="bi bi-lock"></i> 
-                {% if item.is_future %}Henüz Başlamadı{% else %}Süre Doldu{% endif %}
-              </button>
-            {% endif %}
-          </div>
-        </div>
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="get" action="{% url 'student_exam_list' %}" class="row g-2 align-items-end">
+      <div class="col-md-8 col-lg-6">
+        <label for="search-input" class="form-label visually-hidden">Ara</label>
+        <input type="search" name="q" id="search-input" class="form-control" placeholder="Sınav adı veya ders adıyla ara..." value="{{ search_query|default:'' }}">
       </div>
-    {% endfor %}
+      <div class="col-auto">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Ara</button>
+        {% if search_query %}
+        <a href="{% url 'student_exam_list' %}" class="btn btn-outline-secondary">Temizle</a>
+        {% endif %}
+      </div>
+    </form>
   </div>
+</div>
+
+{% if exams_with_status %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Sınav Adı</th>
+          <th>Ders</th>
+          <th>Süre</th>
+          <th>Soru</th>
+          <th>Geçme Notu</th>
+          <th>Başlangıç</th>
+          <th>Bitiş</th>
+          <th>Durum</th>
+          <th class="text-end">İşlem</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in exams_with_status %}
+        <tr class="{% if item.is_future %}table-info{% elif item.can_take %}table-success{% elif item.is_passed %}table-secondary{% endif %}">
+          <td><strong>{{ item.exam.title }}</strong></td>
+          <td>{{ item.exam.course.name }}</td>
+          <td>{{ item.exam.duration }} dk</td>
+          <td>{{ item.exam.total_questions }}</td>
+          <td>{{ item.exam.passing_score }}%</td>
+          <td><small>{{ item.exam.start_date|date:"d.m.Y H:i" }}</small></td>
+          <td><small>{{ item.exam.end_date|date:"d.m.Y H:i" }}</small></td>
+          <td>
+            {% if item.is_future %}
+            <span class="badge bg-info">{{ item.status_message }}</span>
+            {% elif item.can_take %}
+            <span class="badge bg-success">Sınavı Çöz</span>
+            {% elif item.result %}
+              {% if item.can_view_result %}
+              <span class="badge bg-secondary">Tamamlandı – {{ item.result.score }}%</span>
+              {% else %}
+              <span class="badge bg-warning text-dark">{{ item.status_message }}</span>
+              {% endif %}
+            {% elif item.is_passed %}
+            <span class="badge bg-danger">{{ item.status_message }}</span>
+            {% else %}
+            <span class="badge bg-warning text-dark">{{ item.status_message }}</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            {% if item.can_take %}
+            <a href="{% url 'take_exam' item.exam.id %}" class="btn btn-sm btn-success"><i class="bi bi-pencil-square"></i> Sınavı Çöz</a>
+            {% elif item.can_view_result %}
+            <a href="{% url 'exam_result_view' item.exam.id %}" class="btn btn-sm btn-primary"><i class="bi bi-eye"></i> Sonuç</a>
+            {% else %}
+            <button class="btn btn-sm btn-secondary" disabled>
+              {% if item.is_future %}<i class="bi bi-clock"></i> Henüz Başlamadı{% else %}<i class="bi bi-lock"></i> Giriş Yok{% endif %}
+            </button>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+  <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <small class="text-muted">
+      Toplam {{ page_obj.paginator.count }} sınav, sayfa {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+    </small>
+    <nav aria-label="Sınav sayfaları">
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page=1{% if search_query %}&q={{ search_query }}{% endif %}">İlk</a></li>
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}">Önceki</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Sayfa {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}">Sonraki</a></li>
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&q={{ search_query }}{% endif %}">Son</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
 {% else %}
-  <div class="card">
-    <div class="card-body text-center py-5">
-      <i class="bi bi-file-earmark-text" style="font-size: 4rem; color: #ccc;"></i>
-      <p class="mt-3 text-muted">Henüz sınav bulunmuyor.</p>
-    </div>
+<div class="card">
+  <div class="card-body text-center py-5">
+    <i class="bi bi-file-earmark-text" style="font-size: 4rem; color: #ccc;"></i>
+    <p class="mt-3 text-muted">{% if search_query %}Arama kriterine uygun sınav bulunamadı.{% else %}Henüz sınav bulunmuyor.{% endif %}</p>
+    {% if search_query %}
+    <a href="{% url 'student_exam_list' %}" class="btn btn-outline-primary">Filtreyi Temizle</a>
+    {% endif %}
   </div>
+</div>
 {% endif %}
 {% endblock %}
-
-
-
-
-
-
-

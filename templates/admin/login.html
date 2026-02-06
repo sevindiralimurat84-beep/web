@@ -419,7 +419,7 @@
               <i class="bi bi-eye" id="passwordToggleIcon"></i>
             </button>
           </div>
-          <input type="hidden" name="next" value="{{ next }}">
+          <input type="hidden" name="next" id="id_next" value="{{ next }}">
         </div>
 
         <div class="remember-me">
@@ -431,12 +431,13 @@
           <input type="submit" value="Giriş Yap">
         </div>
 
+        <p class="small text-muted mt-2 mb-0">Giriş yaptıktan sonra <strong>Yönetim Paneli</strong> açılacaktır.</p>
         <div class="login-links">
           {% url 'admin_password_reset' as password_reset_url %}
           {% if password_reset_url %}
           <a href="{{ password_reset_url }}">Şifremi Unuttum</a>
           {% endif %}
-          <a href="{% url 'admin:index' %}">Ana Sayfa</a>
+          <a href="/">Site Ana Sayfa</a>
         </div>
       </form>
       {% else %}
@@ -476,7 +477,10 @@ function togglePassword() {
 document.addEventListener('DOMContentLoaded', function() {
   const form = document.getElementById('login-form');
   if (!form) return;
-  
+  var nextInput = document.getElementById('id_next');
+  if (nextInput && (!nextInput.value || nextInput.value === '' || nextInput.value.indexOf('/admin') === 0)) {
+    nextInput.value = '/yonetim/';
+  }
   const usernameInput = form.querySelector('input[name="username"]');
   const passwordInput = form.querySelector('input[name="password"]');
   
