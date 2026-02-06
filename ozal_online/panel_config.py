@@ -1,4 +1,5 @@
 # Yönetim paneli menü ve model yapılandırması (Django admin'den bağımsız)
+# super_admin_only: True olan menüler sadece is_superuser (Süper Admin) kullanıcılara gösterilir.
 
 PANEL_MENU = [
     {
@@ -38,6 +39,7 @@ PANEL_MENU = [
         'key': 'hesaplar',
         'label': 'Hesaplar',
         'icon': 'bi-people',
+        'super_admin_only': True,
         'items': [
             {'label': 'Kullanıcılar', 'app_label': 'accounts', 'model_name': 'User'},
             {'label': 'Öğrenci Profilleri', 'app_label': 'accounts', 'model_name': 'StudentProfile'},
@@ -49,12 +51,23 @@ PANEL_MENU = [
         'key': 'ayarlar',
         'label': 'Ayarlar',
         'icon': 'bi-gear',
+        'super_admin_only': True,
         'items': [
             {'label': 'Site Ayarları', 'app_label': 'ozal_online', 'model_name': 'SiteSettings'},
             {'label': 'Log Kayıtları', 'app_label': 'ozal_online', 'model_name': 'LogEntry'},
         ],
     },
 ]
+
+# Süper Admin dışında erişim engellenecek (app_label, model_name) çiftleri
+PANEL_SUPER_ADMIN_ONLY_MODELS = {
+    ('accounts', 'User'),
+    ('accounts', 'StudentProfile'),
+    ('accounts', 'RegisterCode'),
+    ('accounts', 'PasswordResetCode'),
+    ('ozal_online', 'SiteSettings'),
+    ('ozal_online', 'LogEntry'),
+}
 
 # Liste sayfasında gösterilecek alanlar (model key: (app, model) -> list_display)
 PANEL_LIST_DISPLAY = {
@@ -91,6 +104,11 @@ PANEL_READONLY_MODELS = {
     ('ozal_online', 'LogEntry'),
 }
 
+# Silme butonu gösterilmesin (log kayıtları silinmez)
+PANEL_NO_DELETE_MODELS = {
+    ('ozal_online', 'LogEntry'),
+}
+
 # Tek kayıt (singleton) - Ekle butonu gösterilmez, list direkt change'e gider
 PANEL_SINGLETON_MODELS = {
     ('ozal_online', 'SiteSettings'),
@@ -115,7 +133,8 @@ SITE_SETTINGS_SECTIONS = [
     {'key': 'email', 'label': 'E-posta', 'icon': 'bi-envelope', 'fields': ['email_enabled', 'email_host', 'email_port', 'email_use_tls', 'email_host_user', 'email_host_password', 'email_from']},
     {'key': 'security', 'label': 'Güvenlik', 'icon': 'bi-lock', 'fields': ['login_attempt_limit', 'session_timeout_minutes', 'two_factor_enabled', 'enable_security_headers', 'content_security_policy', 'x_frame_options', 'force_https', 'hsts_enabled', 'hsts_max_age']},
     {'key': 'access', 'label': 'IP ve Erişim', 'icon': 'bi-hdd-network', 'fields': ['ip_whitelist', 'ip_blacklist', 'rate_limit_enabled', 'rate_limit_per_minute']},
-    {'key': 'logging', 'label': 'Logging', 'icon': 'bi-journal-text', 'fields': ['logging_enabled', 'log_level', 'error_reporting_enabled', 'error_reporting_email', 'sentry_dsn', 'log_retention_count', 'log_auto_cleanup']},
+    {'key': 'log_ayarlari', 'label': 'Log Ayarları', 'icon': 'bi-journal-text', 'fields': ['logging_enabled', 'log_level', 'log_retention_count', 'log_auto_cleanup', 'error_reporting_enabled', 'error_reporting_email', 'sentry_dsn']},
+    {'key': 'api_ayarlari', 'label': 'API Ayarları', 'icon': 'bi-key', 'fields': ['api_enabled', 'api_rate_limit', 'api_key']},
     {'key': 'performance', 'label': 'Performans', 'icon': 'bi-speedometer2', 'fields': ['performance_monitoring', 'enable_page_speed', 'enable_analytics', 'cache_enabled', 'cache_timeout_seconds', 'pagination_items_per_page']},
     {'key': 'cdn', 'label': 'CDN', 'icon': 'bi-cloud', 'fields': ['cdn_enabled', 'cdn_url', 'static_files_cdn', 'media_files_cdn']},
     {'key': 'google_meet', 'label': 'Google Meet', 'icon': 'bi-camera-video', 'fields': ['google_meet_enabled', 'google_meet_auto_create', 'google_credentials_file', 'google_token_file', 'google_oauth_redirect_uri']},

@@ -211,7 +211,7 @@
                     <div class="dropdown">
                         <button class="btn btn-link text-white text-decoration-none p-0 d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
                             <span class="user-avatar">{{ user.get_full_name|slice:":1"|upper|default:"A" }}</span>
-                            <span>{{ user.get_full_name|default:user.email }}</span>
+                            <span>{% if user.is_superuser %}Süper Admin{% else %}Admin{% endif %}</span>
                             <i class="bi bi-chevron-down small"></i>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">

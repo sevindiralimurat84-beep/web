@@ -48,10 +48,10 @@
                                 <td class="border-start border-end-0">{{ cell }}</td>
                             {% endfor %}
                             <td class="text-end border-start">
-                                {% if not can_add %}
-                                    —
-                                {% else %}
+                                {% if can_edit %}
                                     <a href="{% url 'yonetim:model_change' app_label=app_label model_name=model_name pk=row.obj.pk %}" class="btn btn-sm btn-outline-primary me-1">Düzenle</a>
+                                {% endif %}
+                                {% if can_delete %}
                                     <a href="{% url 'yonetim:model_delete' app_label=app_label model_name=model_name pk=row.obj.pk %}" class="btn btn-sm btn-outline-danger">Sil</a>
                                 {% endif %}
                             </td>

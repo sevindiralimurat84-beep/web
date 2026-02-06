@@ -9,7 +9,7 @@ from django.core.paginator import Paginator
 from django.db.models import Count
 from django.apps import apps
 from django.forms import modelform_factory
-from django.http import Http404
+from django.http import Http404, HttpResponseForbidden
 
 from .panel_config import (
     PANEL_MENU,
@@ -17,14 +17,18 @@ from .panel_config import (
     PANEL_FORM_EXCLUDE,
     PANEL_READONLY_MODELS,
     PANEL_SINGLETON_MODELS,
+    PANEL_SUPER_ADMIN_ONLY_MODELS,
+    PANEL_NO_DELETE_MODELS,
     SITE_SETTINGS_SECTIONS,
 )
 
 
-def get_panel_menu():
-    """Şablonda kullanılmak üzere menüyü döndürür; her alt öğede app_label ve model_name garantilenir."""
+def get_panel_menu(request):
+    """Şablonda kullanılmak üzere menüyü döndürür; Süper Admin olmayan kullanıcılara 'Ayarlar' ve 'Hesaplar' gizlenir."""
     result = []
     for item in PANEL_MENU:
+        if item.get('super_admin_only') and not getattr(request.user, 'is_superuser', False):
+            continue
         new_item = dict(item)
         if 'items' in new_item:
             new_items = []
@@ -38,6 +42,14 @@ def get_panel_menu():
             new_item['items'] = new_items
         result.append(new_item)
     return result
+
+
+def can_access_panel_model(user, app_label, model_name):
+    """Sadece Süper Admin Hesaplar ve Ayarlar modellerine erişebilir; Admin sadece Dersler/Sınavlar/Dashboard."""
+    key = (app_label, model_name)
+    if key in PANEL_SUPER_ADMIN_ONLY_MODELS:
+        return user.is_superuser
+    return True
 
 
 def staff_required(view_func):
@@ -106,7 +118,7 @@ def dashboard(request):
     recent_enrollments = Enrollment.objects.select_related('user', 'course').order_by('-created_at')[:5]
 
     context = {
-        'panel_menu': get_panel_menu(),
+        'panel_menu': get_panel_menu(request),
         'total_users': total_users,
         'total_courses': total_courses,
         'total_enrollments': total_enrollments,
@@ -128,6 +140,10 @@ def model_list(request, app_label, model_name):
     Model = get_model(app_label, model_name)
     if not Model:
         raise Http404('Model bulunamadı')
+    if not can_access_panel_model(request.user, app_label, model_name):
+        return HttpResponseForbidden(
+            '<h1>403 Erişim reddedildi</h1><p>Bu sayfaya sadece Süper Admin erişebilir.</p>'
+        )
 
     # SiteSettings singleton: tek kayıt varsa doğrudan düzenleme sayfasına yönlendir
     if app_label == 'ozal_online' and model_name == 'SiteSettings':
@@ -211,8 +227,10 @@ def model_list(request, app_label, model_name):
         })
 
     can_add = not is_readonly_model(app_label, model_name) and (app_label, model_name) not in PANEL_SINGLETON_MODELS
+    can_edit = not is_readonly_model(app_label, model_name)  # Log kayıtları vb. salt okunur, Düzenle gösterilmez
+    can_delete = request.user.is_superuser and (app_label, model_name) not in PANEL_NO_DELETE_MODELS  # Log kayıtlarında Sil yok
     context = {
-        'panel_menu': get_panel_menu(),
+        'panel_menu': get_panel_menu(request),
         'model': Model,
         'model_meta': Model._meta,
         'list_display': list_display,
@@ -223,6 +241,8 @@ def model_list(request, app_label, model_name):
         'app_label': app_label,
         'model_name': model_name,
         'can_add': can_add,
+        'can_edit': can_edit,
+        'can_delete': can_delete,
         'page_title': f'{Model._meta.verbose_name_plural}',
         'per_page': per_page,
     }
@@ -250,6 +270,10 @@ def model_add(request, app_label, model_name):
     Model = get_model(app_label, model_name)
     if not Model:
         raise Http404('Model bulunamadı')
+    if not can_access_panel_model(request.user, app_label, model_name):
+        return HttpResponseForbidden(
+            '<h1>403 Erişim reddedildi</h1><p>Bu sayfaya sadece Süper Admin erişebilir.</p>'
+        )
     if is_readonly_model(app_label, model_name):
         messages.error(request, 'Bu model için ekleme yapılamaz.')
         return redirect('yonetim:model_list', app_label=app_label, model_name=model_name)
@@ -282,7 +306,7 @@ def model_add(request, app_label, model_name):
     _apply_form_control(form)
 
     context = {
-        'panel_menu': get_panel_menu(),
+        'panel_menu': get_panel_menu(request),
         'model': Model,
         'model_meta': Model._meta,
         'form': form,
@@ -299,6 +323,10 @@ def model_change(request, app_label, model_name, pk):
     Model = get_model(app_label, model_name)
     if not Model:
         raise Http404('Model bulunamadı')
+    if not can_access_panel_model(request.user, app_label, model_name):
+        return HttpResponseForbidden(
+            '<h1>403 Erişim reddedildi</h1><p>Bu sayfaya sadece Süper Admin erişebilir.</p>'
+        )
     if is_readonly_model(app_label, model_name):
         messages.error(request, 'Bu model düzenlenemez.')
         return redirect('yonetim:model_list', app_label=app_label, model_name=model_name)
@@ -329,7 +357,7 @@ def model_change(request, app_label, model_name, pk):
                     'fields': sec_fields,
                 })
         context = {
-            'panel_menu': get_panel_menu(),
+            'panel_menu': get_panel_menu(request),
             'model': Model,
             'model_meta': Model._meta,
             'form': form,
@@ -342,7 +370,7 @@ def model_change(request, app_label, model_name, pk):
         return render(request, 'yonetim/site_settings_form.html', context)
 
     context = {
-        'panel_menu': get_panel_menu(),
+        'panel_menu': get_panel_menu(request),
         'model': Model,
         'model_meta': Model._meta,
         'form': form,
@@ -356,12 +384,15 @@ def model_change(request, app_label, model_name, pk):
 
 @staff_required
 def model_delete(request, app_label, model_name, pk):
-    """Kayıt silme (POST ile onay)."""
+    """Kayıt silme (POST ile onay). Kalıcı silme sadece Süper Admin tarafından yapılabilir."""
     Model = get_model(app_label, model_name)
     if not Model:
         raise Http404('Model bulunamadı')
     if is_readonly_model(app_label, model_name):
         messages.error(request, 'Bu modelden silme yapılamaz.')
+        return redirect('yonetim:model_list', app_label=app_label, model_name=model_name)
+    if not request.user.is_superuser:
+        messages.error(request, 'Kalıcı silme işlemi sadece Süper Admin yetkisi ile yapılabilir.')
         return redirect('yonetim:model_list', app_label=app_label, model_name=model_name)
 
     obj = get_object_or_404(Model, pk=pk)
@@ -370,7 +401,7 @@ def model_delete(request, app_label, model_name, pk):
         messages.success(request, 'Kayıt silindi.')
         return redirect('yonetim:model_list', app_label=app_label, model_name=model_name)
     context = {
-        'panel_menu': get_panel_menu(),
+        'panel_menu': get_panel_menu(request),
         'object': obj,
         'app_label': app_label,
         'model_name': model_name,
