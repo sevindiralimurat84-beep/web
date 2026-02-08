@@ -21,15 +21,31 @@ SCOPES = ['https://www.googleapis.com/auth/calendar']
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 def get_credentials_path():
-    """SiteSettings'ten credentials dosya yolunu al"""
+    """SiteSettings'ten credentials dosya yolunu al; yoksa proje kökünde credentials.json veya client_secret_*.json ara."""
+    path = None
     try:
         from ozal_online.models import SiteSettings
         site_settings = SiteSettings.load()
         if site_settings.google_credentials_file:
-            return BASE_DIR / site_settings.google_credentials_file
+            p = BASE_DIR / site_settings.google_credentials_file.strip()
+            if p.exists():
+                return p
+            path = p  # kullanıcı tanımlı ama dosya yok
     except Exception as e:
         logger.debug("SiteSettings yüklenemedi (credentials path): %s", e)
-    return BASE_DIR / 'credentials.json'
+    # Varsayılan credentials.json
+    default = BASE_DIR / 'credentials.json'
+    if default.exists():
+        return default
+    # Google'ın indirdiği client_secret_*.json dosyasını otomatik bul
+    try:
+        for f in sorted(BASE_DIR.glob('client_secret_*.json')):
+            if f.is_file():
+                logger.info("Credentials dosyası otomatik bulundu: %s", f.name)
+                return f
+    except Exception as e:
+        logger.debug("client_secret_*.json aranırken hata: %s", e)
+    return path if path is not None else default
 
 
 def get_token_path():
@@ -49,64 +65,70 @@ TOKEN_FILE = get_token_path()
 
 def get_google_credentials():
     """
-    Google OAuth credentials'ları alır veya yeniler
+    Google credentials alır: önce Service Account (otomatik), yoksa OAuth token.
     Returns: Credentials object veya None
     """
-    # SiteSettings'ten Google Meet aktif mi kontrol et
     try:
         from ozal_online.models import SiteSettings
         site_settings = SiteSettings.load()
         if not site_settings.google_meet_enabled:
             logger.info("Google Meet devre dışı")
             return None
+
+        # Otomatik bağlantı: Service Account (OAuth / "Google'a Bağlan" gerekmez)
+        if getattr(site_settings, 'google_use_service_account', False) and site_settings.google_service_account_json:
+            import json
+            from google.oauth2 import service_account
+            try:
+                info = json.loads(site_settings.google_service_account_json)
+                creds = service_account.Credentials.from_service_account_info(info, scopes=SCOPES)
+                logger.info("Google Service Account credentials kullanılıyor (otomatik bağlantı)")
+                return creds
+            except Exception as e:
+                logger.error("Service Account JSON geçersiz veya okunamadı: %s", e)
+                return None
     except Exception as e:
         logger.debug("SiteSettings yüklenemedi (get_google_credentials): %s", e)
-    
-    # Dosya yollarını güncelle
+        return None
+
+    # OAuth akışı (token dosyası)
     credentials_file = get_credentials_path()
     token_file = get_token_path()
-    
     creds = None
-    
-    # Token dosyası varsa yükle
+
     if token_file.exists():
         try:
             with open(token_file, 'rb') as token:
                 creds = pickle.load(token)
         except Exception as e:
-            logger.error(f"Token dosyası yüklenirken hata: {e}")
-    
-    # Credentials geçersizse veya yoksa yenile
+            logger.error("Token dosyası yüklenirken hata: %s", e)
+
     if not creds or not creds.valid:
-        if creds and creds.expired and creds.refresh_token:
+        if creds and creds.expired and getattr(creds, 'refresh_token', None):
             try:
                 logger.info("Token expire olmuş, yenileniyor...")
                 creds.refresh(Request())
                 logger.info("Token başarıyla yenilendi")
             except Exception as e:
-                logger.error(f"Token yenilenirken hata: {e}")
+                logger.error("Token yenilenirken hata: %s", e)
                 creds = None
-        
-        # Yeni credentials al (Artık Django web OAuth ile alınır)
+
         if not creds:
             if not credentials_file.exists():
-                logger.warning(f"Credentials dosyası bulunamadı: {credentials_file}")
+                logger.warning("Credentials dosyası bulunamadı: %s", credentials_file)
                 return None
-
-            # Token yoksa web OAuth başlatılmalı.
             logger.warning(
-                "Google token bulunamadı. Admin olarak şu URL'den OAuth bağlantısını başlatın: /google/oauth/start/ "
-                "(Sonrasında token.pickle oluşacaktır.)"
+                "Google token bulunamadı. Admin panelinden 'Google'a Bağlan' ile OAuth bağlantısını tamamlayın "
+                "veya Site Ayarları'nda 'Otomatik bağlantı (Service Account)' kullanın."
             )
             return None
-        
-        # Token'ı kaydet
+
         try:
             with open(token_file, 'wb') as token:
                 pickle.dump(creds, token)
         except Exception as e:
-            logger.error(f"Token kaydedilirken hata: {e}")
-    
+            logger.error("Token kaydedilirken hata: %s", e)
+
     return creds
 
 
@@ -201,10 +223,19 @@ def create_google_meet_link(course_name, course_date=None, course_time=None):
             },
         }
         
-        # Event'i oluştur
-        logger.info("Google Calendar event oluşturuluyor...")
+        # Takvim: Service Account kullanırken paylaşılan takvim ID'si gerekir
+        calendar_id = 'primary'
+        try:
+            from ozal_online.models import SiteSettings
+            st = SiteSettings.load()
+            if getattr(st, 'google_calendar_id', None) and str(st.google_calendar_id).strip():
+                calendar_id = str(st.google_calendar_id).strip()
+        except Exception:
+            pass
+
+        logger.info("Google Calendar event oluşturuluyor (calendarId=%s)...", calendar_id)
         event = service.events().insert(
-            calendarId='primary',
+            calendarId=calendar_id,
             body=event,
             conferenceDataVersion=1
         ).execute()

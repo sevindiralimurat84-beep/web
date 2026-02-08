@@ -1,8 +1,8 @@
 from django.http import JsonResponse
 from django.http import FileResponse, Http404
 from django.contrib.auth.decorators import user_passes_test
-from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import redirect
+from ozal_online.panel_views import staff_required
 from django.contrib import messages
 from django.conf import settings
 from django.utils._os import safe_join
@@ -82,7 +82,7 @@ def media_file(request, path: str):
         return FileResponse(io.BytesIO(f.read()), content_type=content_type)
 
 
-@staff_member_required
+@staff_required
 def google_oauth_start(request):
     """
     Google Calendar API için OAuth yetkilendirmesini başlatır.
@@ -96,12 +96,12 @@ def google_oauth_start(request):
     credentials_file = get_credentials_path()
     redirect_uri = (site_settings.google_oauth_redirect_uri or "").strip()
     if not redirect_uri:
-        messages.error(request, "Google OAuth Redirect URI boş olamaz.")
-        return redirect("/admin/")
+        messages.error(request, "Google yetkilendirme yönlendirme adresi (Redirect URI) boş olamaz.")
+        return redirect("/yonetim/")
 
     if not credentials_file.exists():
-        messages.error(request, f"credentials.json bulunamadı: {credentials_file}")
-        return redirect("/admin/")
+        messages.error(request, f"Kimlik bilgisi dosyası bulunamadı: {credentials_file}. Proje köküne credentials.json veya client_secret_*.json koyun.")
+        return redirect("/yonetim/")
 
     # Dev ortamında (localhost) OAuthlib HTTP redirect'i engeller.
     # Sadece DEBUG modunda insecure transport'a izin veriyoruz.
@@ -124,7 +124,7 @@ def google_oauth_start(request):
     return redirect(authorization_url)
 
 
-@staff_member_required
+@staff_required
 def oauth2callback(request):
     """Google OAuth callback: code exchange yapar ve token.pickle üretir."""
     from google_auth_oauthlib.flow import Flow
@@ -143,15 +143,15 @@ def oauth2callback(request):
         session_state = incoming_state
         request.session["google_oauth_state"] = incoming_state
     if not session_state:
-        messages.error(request, "OAuth state bulunamadı. Lütfen 'Google’a Bağlan' ile işlemi yeniden başlatın.")
-        return redirect("/admin/")
+        messages.error(request, "Yetkilendirme durumu bulunamadı. Lütfen 'Google’a Bağlan' ile işlemi yeniden başlatın.")
+        return redirect("/yonetim/")
     if incoming_state and session_state != incoming_state:
-        messages.error(request, "OAuth state uyuşmadı. Lütfen 'Google’a Bağlan' ile işlemi yeniden başlatın.")
-        return redirect("/admin/")
+        messages.error(request, "Yetkilendirme durumu uyuşmuyor. Lütfen 'Google’a Bağlan' ile işlemi yeniden başlatın.")
+        return redirect("/yonetim/")
 
     if not credentials_file.exists():
-        messages.error(request, f"credentials.json bulunamadı: {credentials_file}")
-        return redirect("/admin/")
+        messages.error(request, f"Kimlik bilgisi dosyası bulunamadı: {credentials_file}")
+        return redirect("/yonetim/")
 
     # Dev ortamında (localhost) OAuthlib HTTP redirect'i engeller.
     if settings.DEBUG and redirect_uri.startswith(("http://localhost", "http://127.0.0.1")):
@@ -165,25 +165,25 @@ def oauth2callback(request):
     )
     try:
         if "code" not in request.GET:
-            messages.error(request, "OAuth callback'te 'code' parametresi yok. Lütfen tekrar deneyin.")
-            return redirect("/admin/")
+            messages.error(request, "Yetkilendirme geri dönüşünde 'code' parametresi yok. Lütfen tekrar deneyin.")
+            return redirect("/yonetim/")
         flow.fetch_token(authorization_response=request.build_absolute_uri())
         creds = flow.credentials
         with open(token_file, "wb") as f:
             pickle.dump(creds, f)
-        messages.success(request, "Google OAuth bağlantısı tamamlandı. Token kaydedildi.")
+        messages.success(request, "Google bağlantısı tamamlandı. Erişim bilgisi kaydedildi.")
     except Exception as e:
-        messages.error(request, f"OAuth callback hatası: {e}")
+        messages.error(request, f"Yetkilendirme geri dönüş hatası: {e}")
     finally:
         # Tek kullanımlık state temizliği
         request.session.pop("google_oauth_state", None)
         request.session.pop("google_oauth_redirect_uri", None)
 
-    # Ayarlar sayfasına dön
-    return redirect("/admin/ozal_online/sitesettings/1/change/?section=api")
+    # Yönetim paneli Site Ayarları sayfasına dön
+    return redirect("/yonetim/ozal_online/SiteSettings/1/change/?section=api")
 
 
-@staff_member_required
+@staff_required
 def admin_logs_latest_api(request):
     """Log kayıtları için en son kayıt bilgisini döner (dinamik refresh için)."""
     latest = LogEntry.objects.order_by("-id").values("id", "created_at").first()

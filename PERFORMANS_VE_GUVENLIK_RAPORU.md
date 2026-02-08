@@ -10,7 +10,7 @@
 ### 1.1 Veritabanı
 
 #### Olumlu
-- **select_related / prefetch_related:** Birçok view’da kullanılıyor (örn. `my_courses`, `teacher_panel`, `course_attendance`, `exam_list`, `exam_results`, `student_exam_list`, admin querysets). İlişkili nesneler tek/ek sorgularda çekiliyor.
+- **select_related / prefetch_related:** Birçok view’da kullanılıyor (örn. `my_courses`, `teacher_panel`, `course_attendance`, `exam_list`, `exam_results`, `student_exam_list`, panel view’ları). İlişkili nesneler tek/ek sorgularda çekiliyor.
 - **İndeksler:** Course, Enrollment, Attendance, Notification, Exam, Question, Answer, ExamResult, LogEntry, DbMediaFile modellerinde anlamlı alanlara index tanımlı; sorgu hızı destekleniyor.
 - **Yoklama sayfası:** Daha önce yapılan düzeltmeyle N+1 kaldırılmış; toplu `values_list` ve bellek içi eşleştirme kullanılıyor.
 
@@ -18,7 +18,7 @@
 - **Misafir öğrenci “tüm müsait dersler”:** `my_courses` içinde misafir öğrenci için `Course.objects.all().exclude(is_finished=True)` çalıştırılıp sonuç `list()` ile belleğe alınıyor. Ders sayısı çok artarsa bellek ve ilk yanıt süresi artar. Filtreleme (fakülte, bölüm, sınıf, tarih) ve “zamanı geçmemiş” koşulu veritabanında (Q ile) yapılıp sayfalama DB tarafında yapılabilir.
 - **student_exam_list – is_active güncellemesi:** Sayfadaki her sınav için döngüde `exam.save(update_fields=['is_active'])` çağrılıyor. Sayfa başına 10 sınav için 10 UPDATE. Bu güncelleme isteğe bağlı bir cron/management command ile periyodik yapılabilir; sayfa açılışında zorunlu olmayabilir.
 - **Context processor – bildirimler:** `courses.context_processors.notifications` her sayfada `request.user.notifications.filter(is_read=False).count()` ve `order_by('-created_at')[:10]` çalıştırıyor. Giriş yapmış her istekte 2 ek sorgu. Yoğun trafikte önbellek (ör. kullanıcı bazlı, kısa TTL) veya sadece bildirim ikonu olan sayfalarda sorgulama düşünülebilir.
-- **admin_stats context processor:** Sadece `/admin/` path’inde çalışıyor; ancak admin sayfalarında birden fazla count sorgusu var. Gerekirse tek bir özet sorgu veya cache ile hafifletilebilir.
+- **Panel / istatistik sorguları:** Yönetim paneli dashboard ve listelerde birden fazla count/aggregate sorgusu olabilir. Gerekirse tek bir özet sorgu veya cache ile hafifletilebilir.
 
 ### 1.2 Önbellek
 - **CACHES:** `LocMemCache` kullanılıyor; rate limit ve session (cached_db) için uygun. Production’da tek sunucu dışında paylaşımlı cache (örn. Redis) önerilir.
@@ -70,7 +70,7 @@
 ### 2.6 Hassas veri ve yapılandırma
 - **SECRET_KEY:** `os.environ.get('SECRET_KEY', ...)` ile varsayılan değer kullanılıyor; production’da mutlaka ortam değişkeni ile verilmeli, varsayılan kullanılmamalı.
 - **E-posta şifresi:** Artık settings’te sabit şifre yok; SiteSettings veya env kullanılıyor (daha önce düzeltildi).
-- **SiteSettings:** E-posta şifresi, API anahtarları vb. DB’de; admin/panel erişimi kısıtlı. Production’da DB yedeği ve erişim logları düşünülmeli.
+- **SiteSettings:** E-posta şifresi, API anahtarları vb. DB’de; yalnızca özel yönetim paneli (`/yonetim/`) üzerinden erişim. Production’da DB yedeği ve erişim logları düşünülmeli.
 - **Loglama:** Audit log’da request path, POST keys (ilk 50) tutuluyor; şifre veya token alanları loglanmıyor. Genel olarak hassas alanlar korunuyor.
 
 ### 2.7 SQL / komut enjeksiyonu

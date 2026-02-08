@@ -5,9 +5,9 @@ from django.contrib import messages
 from django.db.models import Count, Q
 from django.http import Http404
 from django.utils import timezone
-from .models import Course, Enrollment, Notification, Attendance, CourseMaterial, Semester, CurriculumCourse
-from .forms import CourseCreateForm, CourseMaterialForm, BulkCourseCreateForm
-from .file_validators import validate_file_extension, validate_file_size, validate_file_content
+from courses.models import Course, Enrollment, Notification, Attendance, CourseMaterial, Semester, CurriculumCourse
+from courses.forms import CourseCreateForm, CourseMaterialForm, BulkCourseCreateForm
+from courses.file_validators import validate_file_extension, validate_file_size, validate_file_content
 from django.core.exceptions import ValidationError
 from accounts.models import User, StudentProfile
 from django.http import FileResponse, Http404, HttpResponseForbidden
@@ -20,14 +20,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 
-def _safe_int(value, default=None):
-    """GET/POST'tan gelen sayıyı güvenle int'e çevirir; geçersizse default döner (500 hatası önlenir)."""
-    if value is None or (isinstance(value, str) and value.strip() == ''):
-        return default
-    try:
-        return int(value)
-    except (ValueError, TypeError):
-        return default
+from courses.views.common import _safe_int
 
 
 @login_required
@@ -72,10 +65,11 @@ def my_courses(request):
     all_available_courses = None
     all_available_courses_page = None
     if is_guest_student:
-        # DB'de filtrele + makul limit (bellek ve performans); zamanı geçmemiş Python'da
+        # DB'de filtrele: course_date >= bugün (geçmiş dersler DB'de elenir), zamanı geçmemiş (bugün bitiş saati) Python'da
         all_available_courses = (
             Course.objects.all()
             .exclude(is_finished=True)
+            .filter(course_date__gte=today)
             .select_related('teacher')
         )
         if faculty_filter:
@@ -113,7 +107,7 @@ def my_courses(request):
         ), reverse=True)
         
         paginator_all = Paginator(filtered_courses, 10)
-        page_number_all = request.GET.get('page_all', 1)
+        page_number_all = _safe_int(request.GET.get('page_all'), 1)
         all_available_courses_page = paginator_all.get_page(page_number_all)
     
     all_courses = approved_courses
@@ -144,7 +138,7 @@ def my_courses(request):
     courses = courses_to_keep + courses_to_move
     
     paginator = Paginator(courses, 10)
-    page_number = request.GET.get('page', 1)
+    page_number = _safe_int(request.GET.get('page'), 1)
     courses_page = paginator.get_page(page_number)
     
     faculty_options = Course.Faculty.choices
@@ -272,7 +266,7 @@ def teacher_panel(request):
     courses_with_stats = courses_with_stats + courses_to_move
     
     paginator = Paginator(courses_with_stats, 10)
-    page_number = request.GET.get('page', 1)
+    page_number = _safe_int(request.GET.get('page'), 1)
     courses_page = paginator.get_page(page_number)
     
     faculty_options = Course.Faculty.choices
@@ -285,7 +279,7 @@ def teacher_panel(request):
     ).select_related('course', 'user').order_by('-created_at')
     
     paginator_enrollments = Paginator(pending_enrollments, 15)
-    page_number_enrollments = request.GET.get('page_enrollments', 1)
+    page_number_enrollments = _safe_int(request.GET.get('page_enrollments'), 1)
     enrollments_page = paginator_enrollments.get_page(page_number_enrollments)
     
     return render(request, 'courses/teacher_panel.html', {
@@ -777,7 +771,7 @@ def delete_material(request, material_id):
 @login_required
 def mark_notification_read(request, notification_id):
     from django.http import JsonResponse
-    from .models import Notification
+    from courses.models import Notification
     from django.template.loader import render_to_string
     
     try:
@@ -804,7 +798,7 @@ def mark_notification_read(request, notification_id):
 @login_required
 def delete_notification(request, notification_id):
     from django.http import JsonResponse
-    from .models import Notification
+    from courses.models import Notification
     from django.template.loader import render_to_string
     
     try:
@@ -830,7 +824,7 @@ def delete_notification(request, notification_id):
 @login_required
 def get_notifications(request):
     from django.http import JsonResponse
-    from .models import Notification
+    from courses.models import Notification
     from django.template.loader import render_to_string
     
     notifications = request.user.notifications.order_by('-created_at')[:10]
@@ -962,7 +956,7 @@ def start_course(request, course_id):
 
     if not course.meet_link:
         try:
-            from .google_calendar_api import create_google_meet_link
+            from courses.google_calendar_api import create_google_meet_link
 
             result = create_google_meet_link(
                 course_name=course.name,
@@ -979,14 +973,14 @@ def start_course(request, course_id):
                 messages.error(
                     request,
                     "Google Meet toplantısı oluşturulamadı. "
-                    "Admin panelinden 'Google’a Bağlan' ile OAuth bağlantısını tamamlayın veya dersi manuel Meet linki ile başlatın."
+                    "Admin panelinden 'Google'a Bağlan' ile OAuth bağlantısını tamamlayın veya dersi manuel Meet linki ile başlatın."
                 )
                 return redirect('teacher_panel')
         except Exception as e:
             messages.error(
                 request,
                 f"Google Meet linki oluşturulamadı: {str(e)}. "
-                "Admin panelinden 'Google’a Bağlan' ile OAuth bağlantısını tamamlayın."
+                "Admin panelinden 'Google'a Bağlan' ile OAuth bağlantısını tamamlayın."
             )
             return redirect('teacher_panel')
 
@@ -1020,7 +1014,7 @@ def exam_list(request):
     if request.user.role != User.Roles.TEACHER:
         return redirect('my_courses')
     
-    from .models import Exam
+    from courses.models import Exam
     from django.core.paginator import Paginator
     
     exams = Exam.objects.filter(created_by=request.user).select_related('course').order_by('-created_at')
@@ -1029,7 +1023,7 @@ def exam_list(request):
         exams = exams.filter(Q(title__icontains=q) | Q(course__name__icontains=q))
     
     paginator = Paginator(exams, 10)
-    page_number = request.GET.get('page', 1)
+    page_number = _safe_int(request.GET.get('page'), 1)
     page_obj = paginator.get_page(page_number)
     
     exams_with_stats = []
@@ -1052,7 +1046,7 @@ def create_exam(request):
     if request.user.role != User.Roles.TEACHER:
         return redirect('my_courses')
     
-    from .models import Exam
+    from courses.models import Exam
     
     if request.method == 'POST':
         course_id = request.POST.get('course')
@@ -1141,7 +1135,7 @@ def exam_edit(request, exam_id):
     """Sınav bilgilerini düzenle (soru ekleme sayfasından erişilebilir)."""
     if request.user.role != User.Roles.TEACHER:
         return redirect('my_courses')
-    from .models import Exam
+    from courses.models import Exam
     exam = get_object_or_404(Exam, id=exam_id)
     if exam.created_by != request.user:
         messages.error(request, 'Bu sınavı düzenleme yetkiniz yok.')
@@ -1232,7 +1226,7 @@ def exam_edit(request, exam_id):
 
 @login_required
 def exam_detail(request, exam_id):
-    from .models import Exam, Question, Answer
+    from courses.models import Exam, Question, Answer
     from django.utils import timezone
     
     exam = get_object_or_404(Exam, id=exam_id)
@@ -1248,7 +1242,7 @@ def exam_detail(request, exam_id):
 
     if request.method == 'POST' and request.user.role == User.Roles.TEACHER:
         if is_exam_passed:
-            messages.error(request, '⏰ Zamanı geçen sınavlara soru eklenemez. Sadece mevcut sorular ve sonuçlar görüntülenebilir.')
+            messages.error(request, 'Zamanı geçen sınavlara soru eklenemez. Sadece mevcut sorular ve sonuçlar görüntülenebilir.')
             return redirect('exam_detail', exam_id=exam.id)
 
         action = request.POST.get('action')
@@ -1307,7 +1301,7 @@ def exam_detail(request, exam_id):
 @login_required
 def exam_question_edit(request, exam_id, question_id):
     """Sınav sorusunu düzenle"""
-    from .models import Exam, Question, Answer
+    from courses.models import Exam, Question, Answer
 
     exam = get_object_or_404(Exam, id=exam_id)
     if request.user.role != User.Roles.TEACHER or exam.created_by != request.user:
@@ -1348,7 +1342,7 @@ def exam_question_edit(request, exam_id, question_id):
 
 @login_required
 def exam_results(request, exam_id):
-    from .models import Exam, ExamResult
+    from courses.models import Exam, ExamResult
     exam = get_object_or_404(Exam, id=exam_id, created_by=request.user)
     
     if request.user.role != User.Roles.TEACHER:
@@ -1368,7 +1362,7 @@ def student_exam_list(request):
     if request.user.role not in [User.Roles.STUDENT, User.Roles.GUEST_STUDENT]:
         return redirect('my_courses')
     
-    from .models import Exam, Enrollment, ExamResult
+    from courses.models import Exam, Enrollment, ExamResult
     from django.utils import timezone
     from django.core.paginator import Paginator
     
@@ -1421,7 +1415,7 @@ def student_exam_list(request):
         })
     
     paginator = Paginator(exams_with_status, 10)
-    page_number = request.GET.get('page', 1)
+    page_number = _safe_int(request.GET.get('page'), 1)
     page_obj = paginator.get_page(page_number)
     
     return render(request, 'courses/student_exam_list.html', {
@@ -1433,8 +1427,8 @@ def student_exam_list(request):
 @login_required
 def take_exam(request, exam_id):
     """Sınavı çöz"""
-    from .models import Exam, Question, ExamResult, StudentAnswer
-    from .models import Enrollment
+    from courses.models import Exam, Question, ExamResult, StudentAnswer
+    from courses.models import Enrollment
     from django.utils import timezone
     
     exam = get_object_or_404(Exam, id=exam_id)
@@ -1460,9 +1454,7 @@ def take_exam(request, exam_id):
     
     if now > exam.end_date:
         messages.error(request, 'Sınav süresi dolmuştur.')
-        if exam.is_active:
-            exam.is_active = False
-            exam.save(update_fields=['is_active'])
+        # is_active güncellemesi update_exam_active_status management command (cron) ile yapılır
         return redirect('student_exam_list')
     
     existing_result = ExamResult.objects.filter(exam=exam, student=request.user).first()
@@ -1530,7 +1522,7 @@ def take_exam(request, exam_id):
 
 @login_required
 def exam_result_view(request, exam_id):
-    from .models import Exam, ExamResult, Question, StudentAnswer
+    from courses.models import Exam, ExamResult, Question, StudentAnswer
     from django.utils import timezone
     exam = get_object_or_404(Exam, id=exam_id)
     
@@ -1575,7 +1567,7 @@ def exam_result_view(request, exam_id):
 @login_required
 def filter_curriculum_courses(request):
     from django.http import JsonResponse
-    from .models import CurriculumCourse
+    from courses.models import CurriculumCourse
     
     semester_id = request.GET.get('semester_id')
     faculty = request.GET.get('faculty')
@@ -1616,7 +1608,7 @@ def _get_exam_conflict(course, start_date, end_date, exclude_exam_id=None):
     Aynı fakülte/bölüm/sınıf için aynı saat aralığında başka sınav var mı?
     Varsa çakışan Exam döner, yoksa None.
     """
-    from .models import Exam
+    from courses.models import Exam
     qs = Exam.objects.filter(
         course__allowed_faculty=course.allowed_faculty,
         course__allowed_department=course.allowed_department,
@@ -1719,7 +1711,7 @@ def bulk_create_courses(request):
         messages.error(request, 'Bu işlem için yetkiniz yok.')
         return redirect('my_courses')
 
-    from .forms import CourseCreateForm as CCF
+    from courses.forms import CourseCreateForm as CCF
     course_faculty_choices = list(Course.Faculty.choices)
     faculty_label_to_code = {label: code for code, label in course_faculty_choices}
 
@@ -1833,14 +1825,14 @@ def bulk_create_courses(request):
                             messages.warning(request, f'... ve {len(errors) - 15} ek hata.')
                     if created_count and not errors:
                         if is_admin:
-                            return redirect('admin:courses_course_changelist')
+                            return redirect('/yonetim/courses/Course/')
                         return redirect('teacher_panel')
                     if not created_count and errors:
                         pass
         return render(request, 'courses/bulk_course_create.html', {
             'form': form,
             'is_teacher': is_teacher,
-            'back_url': 'teacher_panel' if is_teacher else 'admin:courses_course_changelist',
+            'back_url': 'teacher_panel' if is_teacher else '/yonetim/courses/Course/',
         })
     form = BulkCourseCreateForm()
     if is_teacher:
@@ -1850,5 +1842,20 @@ def bulk_create_courses(request):
     return render(request, 'courses/bulk_course_create.html', {
         'form': form,
         'is_teacher': is_teacher,
-        'back_url': 'teacher_panel' if is_teacher else 'admin:courses_course_changelist',
+        'back_url': 'teacher_panel' if is_teacher else '/yonetim/courses/Course/',
     })
+
+
+def send_course_notifications(course):
+    """
+    Ders için uygun öğrencilere bildirim oluşturur (management command tarafından çağrılır).
+    Onaylı kayıtlı öğrencilere ders hatırlatması bildirimi gönderir.
+    """
+    for enrollment in Enrollment.objects.filter(
+        course=course, status=Enrollment.Status.APPROVED
+    ).select_related('user'):
+        Notification.objects.create(
+            user=enrollment.user,
+            message=f'"{course.name}" dersi ile ilgili hatırlatma.',
+            url=f'/kurs/ders-detay/{course.id}/',
+        )

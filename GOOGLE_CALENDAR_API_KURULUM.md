@@ -132,6 +132,28 @@ pip install google-api-python-client google-auth-httplib2 google-auth-oauthlib
 
 ---
 
+## 🔄 Alternatif: Otomatik Bağlantı (Service Account) – OAuth Gerekmez
+
+**"Google'a Bağlan" butonuna hiç basmadan** Meet linklerinin otomatik oluşmasını istiyorsanız Service Account kullanın. Tek seferlik kurulum yeterlidir.
+
+### Adımlar
+
+1. **Google Cloud Console** > aynı proje > **APIs & Services** > **Credentials**
+2. **+ CREATE CREDENTIALS** > **Service account**
+3. Service account adı verin, **Create and Continue** > **Done**
+4. Oluşan service account satırına tıklayın > **Keys** sekmesi > **Add Key** > **Create new key** > **JSON** > İndir
+5. İndirilen JSON dosyasını metin editörüyle açın, **içeriğin tamamını** kopyalayın
+6. **Yönetim Paneli** > **Site Ayarları** > **Google Meet** bölümü:
+   - **Otomatik bağlantı (Service Account)** kutusunu işaretleyin
+   - **Service Account JSON** alanına kopyaladığınız JSON’u yapıştırın
+   - **Takvim ID / E-posta**: Meet etkinliklerinin oluşturulacağı takvimin e-posta adresini girin (örn. `dersler@okul.edu` veya `primary`). Bu takvimin, Service Account e-postasına (**Keys** sayfasında veya JSON içindeki `client_email`) **paylaşılmış** olması gerekir:
+     - Google Calendar’da ilgili takvime gidin > **Ayarlar ve paylaşım** > **Belirli kişilerle paylaş** > Service Account e-postasını ekleyin (**Etkinlikleri değiştirme** yetkisi verin)
+7. **Kaydet**
+
+Bundan sonra ders başlatıldığında Meet linki **otomatik** oluşur; admin onayı veya "Google'a Bağlan" gerekmez.
+
+---
+
 ## ✅ 8. Test ve Doğrulama
 
 1. Bir ders oluşturun veya mevcut bir dersi başlatın
@@ -225,6 +247,11 @@ online-egitim-projesi/
 - [ ] Python paketleri yüklendi
 - [ ] İlk OAuth onayı yapıldı ve `token.pickle` oluşturuldu
 - [ ] Test edildi - gerçek Google Meet linki oluşturuldu
+
+
+
+
+
 
 
 

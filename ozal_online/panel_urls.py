@@ -7,6 +7,7 @@ app_name = 'yonetim'
 
 urlpatterns = [
     path('giris/', panel_views.panel_login, name='panel_login'),
+    path('cikis/', panel_views.panel_logout, name='panel_logout'),
     path('', panel_views.dashboard, name='dashboard'),
     path('<str:app_label>/<str:model_name>/', panel_views.model_list, name='model_list'),
     path('<str:app_label>/<str:model_name>/add/', panel_views.model_add, name='model_add'),

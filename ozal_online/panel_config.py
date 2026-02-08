@@ -1,4 +1,6 @@
 # Yönetim paneli menü ve model yapılandırması (Django admin'den bağımsız)
+# Site ayarları bölümleri ve alan listeleri için TEK KAYNAK: bu dosya.
+# Panel formları, Site Ayarları sayfası ve ileride başka kullanımlar panel_config'ten beslenir.
 # super_admin_only: True olan menüler sadece is_superuser (Süper Admin) kullanıcılara gösterilir.
 
 PANEL_MENU = [
@@ -99,6 +101,12 @@ PANEL_FORM_EXCLUDE = {
     ('ozal_online', 'LogEntry'): [],
 }
 
+# Kritik modellerde özel ModelForm (alan bazlı validasyon için). Yoksa modelform_factory kullanılır.
+# Örnek: ('accounts', 'User'): 'accounts.forms.PanelUserForm'
+PANEL_CUSTOM_FORMS = {
+    ('accounts', 'User'): 'accounts.forms.PanelUserForm',
+}
+
 # Sadece listeleme (form yok)
 PANEL_READONLY_MODELS = {
     ('ozal_online', 'LogEntry'),
@@ -137,7 +145,7 @@ SITE_SETTINGS_SECTIONS = [
     {'key': 'api_ayarlari', 'label': 'API Ayarları', 'icon': 'bi-key', 'fields': ['api_enabled', 'api_rate_limit', 'api_key']},
     {'key': 'performance', 'label': 'Performans', 'icon': 'bi-speedometer2', 'fields': ['performance_monitoring', 'enable_page_speed', 'enable_analytics', 'cache_enabled', 'cache_timeout_seconds', 'pagination_items_per_page']},
     {'key': 'cdn', 'label': 'CDN', 'icon': 'bi-cloud', 'fields': ['cdn_enabled', 'cdn_url', 'static_files_cdn', 'media_files_cdn']},
-    {'key': 'google_meet', 'label': 'Google Meet', 'icon': 'bi-camera-video', 'fields': ['google_meet_enabled', 'google_meet_auto_create', 'google_credentials_file', 'google_token_file', 'google_oauth_redirect_uri']},
+    {'key': 'google_meet', 'label': 'Google Meet', 'icon': 'bi-camera-video', 'fields': ['google_meet_enabled', 'google_meet_auto_create', 'google_use_service_account', 'google_service_account_json', 'google_calendar_id', 'google_credentials_file', 'google_token_file', 'google_oauth_redirect_uri']},
     {'key': 'notification', 'label': 'Bildirimler', 'icon': 'bi-bell', 'fields': ['notification_enabled', 'email_notifications']},
     {'key': 'general', 'label': 'Genel', 'icon': 'bi-gear', 'fields': ['maintenance_mode', 'maintenance_message', 'max_file_size_mb', 'allowed_file_types']},
     {'key': 'pages', 'label': 'Sayfalar', 'icon': 'bi-file-text', 'fields': ['about_page_content', 'contact_page_enabled', 'contact_form_enabled', 'contact_form_email', 'custom_page_1_title', 'custom_page_1_content', 'custom_page_1_url', 'custom_page_2_title', 'custom_page_2_content', 'custom_page_2_url']},

@@ -140,12 +140,12 @@ class AuditLogMiddleware:
     """
     İstek bazlı audit logging:
     - Thread-local içine request koyar (signal'lar request bilgisine erişebilsin)
-    - Admin panelindeki kritik POST işlemlerini loglar
+    - Yönetim panelindeki kritik POST işlemlerini loglar
     """
 
     def __init__(self, get_response):
         self.get_response = get_response
-        self._admin_change_re = re.compile(r"^/admin/[^/]+/[^/]+/(add/|\\d+/(change|delete)/)")
+        self._panel_change_re = re.compile(r"^/yonetim/[^/]+/[^/]+/(add/|\d+/(change|delete)/)")
 
     def __call__(self, request):
         set_current_request(request)
@@ -156,12 +156,12 @@ class AuditLogMiddleware:
             clear_current_request()
 
         try:
-            # Admin değişikliklerini logla (çok kritik istek)
+            # Yönetim paneli değişikliklerini logla (add/change/delete; model ve pk ile izlenebilir)
             if (
-                request.path.startswith("/admin/")
+                request.path.startswith("/yonetim/")
                 and request.method == "POST"
                 and request.user.is_authenticated
-                and self._admin_change_re.match(request.path)
+                and self._panel_change_re.match(request.path)
                 and response.status_code in (200, 302)
             ):
                 from ozal_online.models import LogEntry, SiteSettings
@@ -169,19 +169,42 @@ class AuditLogMiddleware:
                 settings_obj = SiteSettings.load()
                 if settings_obj.logging_enabled:
                     ua = get_user_agent(request)
+                    # Path'ten model ve pk çıkar: /yonetim/app/model/add/ veya /yonetim/app/model/123/change/
+                    parts = request.path.strip('/').split('/')
+                    app_label = parts[1] if len(parts) > 1 else ''
+                    model_name = parts[2] if len(parts) > 2 else ''
+                    action, pk = '', None
+                    if len(parts) >= 4:
+                        if parts[3] == 'add':
+                            action = 'add'
+                        elif len(parts) >= 5 and parts[4] in ('change', 'delete'):
+                            try:
+                                pk = int(parts[3])
+                                action = parts[4]
+                            except (ValueError, IndexError):
+                                pass
+                    detail_msg = f"{app_label}.{model_name}"
+                    if pk is not None:
+                        detail_msg += f" pk={pk} action={action}"
+                    else:
+                        detail_msg += f" action={action or 'add'}"
                     LogEntry.create_log(
                         level=LogEntry.LogLevel.INFO,
-                        message="ADMIN_CHANGE",
-                        module="admin",
+                        message="PANEL_CHANGE",
+                        module="yonetim",
                         user=request.user,
                         ip_address=get_client_ip(request),
                         request_path=request.path,
                         request_method=request.method,
-                        detail=request.path,
+                        detail=detail_msg,
                         user_agent=ua,
                         extra_data={
                             "status_code": response.status_code,
                             "user_agent": ua,
+                            "app_label": app_label,
+                            "model_name": model_name,
+                            "action": action or "add",
+                            "pk": pk,
                             "post_keys": sorted(list(request.POST.keys()))[:50],
                         },
                     )
@@ -194,8 +217,8 @@ class AuditLogMiddleware:
 
 class AdminOnlyLoginMiddleware:
     """
-    Django admin arayüzü kapatıldı. Staff kullanıcılar /admin/ veya /admin/login/ sonrası
-    özel yönetim paneline (/yonetim/) yönlendirilir.
+    Eski /admin/ ve /admin/login/ adresleri yönetim paneline (/yonetim/) yönlendirilir.
+    URL'deki redirect'lere ek olarak middleware ile de yakalanır.
     """
     def __init__(self, get_response):
         self.get_response = get_response
@@ -204,16 +227,14 @@ class AdminOnlyLoginMiddleware:
         path = request.path
         from django.shortcuts import redirect
         from urllib.parse import urlencode
-        # Admin giriş sayfası: her zaman panel girişine yönlendir
         if path.startswith('/admin/login'):
             next_val = request.GET.get('next', '/yonetim/')
             return redirect('/yonetim/giris/?' + urlencode({'next': next_val}))
-        # Sadece giriş yapmış staff için /admin -> /yonetim
         if request.method != 'GET' or not path.startswith('/admin') or not (request.user.is_authenticated and request.user.is_staff):
             return self.get_response(request)
         if path in ('/admin', '/admin/'):
             return redirect('/yonetim/')
-        if path.startswith('/admin/logout') or path.startswith('/admin/api/'):
+        if path.startswith('/admin/logout'):
             return self.get_response(request)
         return redirect('/yonetim/')
 

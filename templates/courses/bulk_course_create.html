@@ -15,7 +15,7 @@
   <div class="col-lg-10">
     <div class="card">
       <div class="card-body p-4">
-        <form method="post" enctype="multipart/form-data">
+        <form method="post" enctype="multipart/form-data" id="bulkCourseForm">
           {% csrf_token %}
           
           <div class="mb-4">
@@ -69,7 +69,7 @@
               <li><strong>Fakülte</strong> (veya <code>faculty</code>) - Fakülte kodu (ENG, SOC, vb.) veya tam adı - <span class="text-danger">Zorunlu</span></li>
               <li><strong>Bölüm</strong> (veya <code>department</code>) - <span class="text-danger">Zorunlu</span></li>
               <li><strong>Sınıf</strong> (veya <code>grade</code>) - 1, 2, 3 veya 4 - <span class="text-danger">Zorunlu</span></li>
-              <li><strong>Akademisyen Email</strong> (veya <code>teacher_email</code>) - <span class="text-success">Opsiyonel</span> (varsayılan akademisyen kullanılır)</li>
+              <li><strong>Akademisyen E-posta</strong> (veya <code>teacher_email</code>) - <span class="text-success">Opsiyonel</span> (varsayılan akademisyen kullanılır)</li>
               <li><strong>Tarih</strong> (veya <code>date</code>) - YYYY-MM-DD, DD.MM.YYYY veya DD/MM/YYYY formatında - <span class="text-success">Opsiyonel</span></li>
               <li><strong>Saat</strong> (veya <code>schedule</code>) - Örn: 11.00-12.00 - <span class="text-success">Opsiyonel</span></li>
             </ul>
@@ -86,8 +86,8 @@ Algoritma Analizi,ENG,Bilgisayar Mühendisliği,2,teacher@example.com,2024-10-15
             <a href="{% url back_url %}" class="btn btn-secondary">
               <i class="bi bi-x-circle"></i> İptal
             </a>
-            <button type="submit" class="btn btn-primary">
-              <i class="bi bi-upload"></i> Dersleri Yükle
+            <button type="submit" class="btn btn-primary" id="bulkSubmitBtn" aria-label="Toplu ders yükleme gönder">
+              <i class="bi bi-upload"></i> <span class="btn-text">Dersleri Yükle</span>
             </button>
           </div>
         </form>
@@ -95,6 +95,20 @@ Algoritma Analizi,ENG,Bilgisayar Mühendisliği,2,teacher@example.com,2024-10-15
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('bulkCourseForm').addEventListener('submit', function() {
+  var btn = document.getElementById('bulkSubmitBtn');
+  if (btn && !btn.disabled) {
+    btn.disabled = true;
+    var textEl = btn.querySelector('.btn-text');
+    if (textEl) textEl.textContent = 'Yükleniyor...';
+    btn.insertAdjacentHTML('beforeend', ' <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>');
+  }
+});
+</script>
 {% endblock %}
 
 

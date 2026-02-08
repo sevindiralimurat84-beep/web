@@ -5,6 +5,7 @@ __pycache__/
 *.so
 .Python
 venv/
+.venv/
 env/
 ENV/
 *.egg-info/
@@ -25,6 +26,7 @@ db.sqlite3-journal
 # IDE
 .vscode/
 .idea/
+.vs/
 *.swp
 *.swo
 *~
@@ -37,6 +39,11 @@ token.json
 # OS
 .DS_Store
 Thumbs.db
+
+
+
+
+
 
 
 

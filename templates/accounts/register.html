@@ -28,7 +28,7 @@
               name="{{ form.email.name }}" 
               id="{{ form.email.id_for_label }}" 
               class="form-control" 
-              placeholder="E-mail adresinizi giriniz"
+              placeholder="E-posta adresinizi giriniz"
               required
               value="{{ form.email.value|default:register_email|default:'' }}"
               {% if code_sent or register_email %}readonly style="background: #f8f9fa;"{% endif %}

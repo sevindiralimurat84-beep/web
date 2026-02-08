@@ -20,7 +20,9 @@ import os
 
 
 def _bypass_code_allowed():
-    """Özel doğrulama kodu (515546): DEBUG=True (geliştirme) veya ALLOW_BYPASS_CODE=true iken kabul edilir."""
+    """Özel doğrulama kodu (515546) geliştirme aşamasında kullanılır.
+    DEBUG=True veya ALLOW_BYPASS_CODE=true iken kabul edilir.
+    Production'da ALLOW_BYPASS_CODE set edilmezse 515546 devre dışı kalır."""
     return settings.DEBUG or os.environ.get('ALLOW_BYPASS_CODE', '').lower() == 'true'
 
 
@@ -592,9 +594,8 @@ def password_reset_code(request):
         messages.error(request, 'Lütfen önce e-posta adresinizi girin.')
         return redirect('password_reset_request')
     
-    try:
-        user = User.objects.get(email=email)
-    except User.DoesNotExist:
+    user = User.objects.filter(email=email).first()
+    if not user:
         messages.error(request, 'Geçersiz işlem.')
         return redirect('password_reset_request')
     
@@ -644,17 +645,19 @@ def password_reset_confirm(request):
         messages.error(request, 'Geçersiz işlem. Lütfen baştan başlayın.')
         return redirect('password_reset_request')
     
-    try:
-        user = User.objects.get(email=email)
-        # 515546 özel kod - sadece ALLOW_BYPASS_CODE=true iken veritabanı atlanır
-        if not (_bypass_code_allowed() and code == '515546'):
-            reset_code = PasswordResetCode.objects.get(user=user, code=code)
-            if reset_code.is_used is False:
-                messages.error(request, 'Lütfen önce doğrulama kodunu girin.')
-                return redirect('password_reset_code')
-    except (User.DoesNotExist, PasswordResetCode.DoesNotExist):
+    user = User.objects.filter(email=email).first()
+    if not user:
         messages.error(request, 'Geçersiz işlem.')
         return redirect('password_reset_request')
+    # 515546 özel kod - geliştirme aşamasında; production'da ALLOW_BYPASS_CODE set edilmezse devre dışı
+    if not (_bypass_code_allowed() and code == '515546'):
+        reset_code = PasswordResetCode.objects.filter(user=user, code=code).first()
+        if not reset_code:
+            messages.error(request, 'Geçersiz işlem.')
+            return redirect('password_reset_request')
+        if not reset_code.is_used:
+            messages.error(request, 'Lütfen önce doğrulama kodunu girin.')
+            return redirect('password_reset_code')
     
     if request.method == 'POST':
         form = PasswordResetForm(user, request.POST)

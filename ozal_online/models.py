@@ -252,8 +252,25 @@ class SiteSettings(models.Model):
     # Google Meet Ayarları
     google_meet_enabled = models.BooleanField(_('Google Meet Aktif'), default=True)
     google_meet_auto_create = models.BooleanField(_('Otomatik Toplantı Oluştur'), default=True)
-    google_credentials_file = models.CharField(_('Google Credentials Dosya Yolu'), max_length=500, blank=True, default='credentials.json', help_text='Proje kök dizinindeki credentials.json dosyasının yolu')
-    google_token_file = models.CharField(_('Google Token Dosya Yolu'), max_length=500, blank=True, default='token.pickle', help_text='Proje kök dizinindeki token.pickle dosyasının yolu')
+    # Otomatik bağlantı: Service Account kullan (OAuth / "Google\'a Bağlan" gerekmez)
+    google_use_service_account = models.BooleanField(
+        _('Otomatik bağlantı (Service Account)'),
+        default=False,
+        help_text='Açıksa OAuth yerine Service Account JSON kullanılır; "Google\'a Bağlan" gerekmez.'
+    )
+    google_service_account_json = models.TextField(
+        _('Service Account JSON'),
+        blank=True,
+        help_text='Google Cloud Console\'dan indirilen Service Account anahtar JSON içeriği (tam yapıştırın). Otomatik bağlantı için kullanılır.'
+    )
+    google_calendar_id = models.CharField(
+        _('Takvim ID / E-posta'),
+        max_length=255,
+        blank=True,
+        help_text='Etkinliklerin oluşturulacağı takvim. Service Account kullanırken: Bu takvimin, Service Account e-postası (xxx@xxx.iam.gserviceaccount.com) ile paylaşılmış olması gerekir. Örn: your@email.com veya primary'
+    )
+    google_credentials_file = models.CharField(_('Google Credentials Dosya Yolu'), max_length=500, blank=True, default='credentials.json', help_text='Proje kökündeki dosya adı (örn. credentials.json veya client_secret_xxx.apps.googleusercontent.com.json). Boş bırakırsanız önce credentials.json, yoksa client_secret_*.json otomatik aranır.')
+    google_token_file = models.CharField(_('Google Token Dosya Yolu'), max_length=500, blank=True, default='token.pickle', help_text='Proje kök dizinindeki token.pickle dosyasının yolu (OAuth kullanılıyorsa)')
     google_oauth_redirect_uri = models.URLField(_('Google OAuth Redirect URI'), blank=True, default='http://localhost:8000/oauth2callback/', help_text='OAuth yönlendirme URI\'si')
     
     # Güvenlik Ayarları

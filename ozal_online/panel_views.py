@@ -1,26 +1,39 @@
 # Yönetim paneli view'ları - Django admin'den tamamen bağımsız
 
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth import authenticate, login
+from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib import messages
+from django.views.decorators.csrf import csrf_protect
 from django.core.paginator import Paginator
-from django.db.models import Count
+from django.db.models import Count, Q
+from django.core.cache import cache
 from django.apps import apps
 from django.forms import modelform_factory
-from django.http import Http404, HttpResponseForbidden
+from django.http import Http404
 
 from .panel_config import (
     PANEL_MENU,
     PANEL_LIST_DISPLAY,
     PANEL_FORM_EXCLUDE,
+    PANEL_CUSTOM_FORMS,
     PANEL_READONLY_MODELS,
     PANEL_SINGLETON_MODELS,
     PANEL_SUPER_ADMIN_ONLY_MODELS,
     PANEL_NO_DELETE_MODELS,
     SITE_SETTINGS_SECTIONS,
 )
+
+
+def _safe_int(value, default=None):
+    """GET/POST sayı değerini güvenle int'e çevirir (500 hatası önlenir)."""
+    if value is None or (isinstance(value, str) and value.strip() == ''):
+        return default
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return default
 
 
 def get_panel_menu(request):
@@ -76,6 +89,18 @@ def panel_login(request):
     return render(request, 'yonetim/login.html', {'form': form, 'next_url': next_url})
 
 
+@csrf_protect
+def panel_logout(request):
+    """Yönetim paneli çıkış. Django admin'den bağımsız. POST (form) veya GET (/admin/logout uyumu) kabul eder."""
+    if request.method == 'POST':
+        logout(request)
+        return redirect('yonetim:panel_login')
+    if request.method == 'GET':
+        logout(request)
+        return redirect('yonetim:panel_login')
+    return redirect('yonetim:panel_login')
+
+
 def get_model(app_label, model_name):
     """app_label ve model_name ile Model sınıfını döndürür."""
     try:
@@ -102,31 +127,48 @@ def is_readonly_model(app_label, model_name):
 
 @staff_required
 def dashboard(request):
-    """Panel ana sayfa - özet kartlar ve menü."""
+    """Panel ana sayfa - özet kartlar ve menü. İstatistikler kısa TTL cache ile azaltılır."""
     from accounts.models import User
     from courses.models import Course, Enrollment, Exam, Notification
 
-    total_users = User.objects.count()
-    total_courses = Course.objects.count()
-    total_enrollments = Enrollment.objects.filter(status='approved').count()
-    total_exams = Exam.objects.count()
-    unread_notifications = Notification.objects.filter(is_read=False).count()
-    teachers_count = User.objects.filter(role='teacher').count()
-    students_count = User.objects.filter(role='student').count() + User.objects.filter(role='guest').count()
-    pending_enrollments = Enrollment.objects.filter(status='pending').count()
+    cache_key = 'panel_dashboard_stats'
+    cache_ttl = 60  # saniye
+    stats = cache.get(cache_key)
+    if stats is None:
+        # Kullanıcı sayıları tek aggregate ile
+        user_counts = User.objects.aggregate(
+            total=Count('id'),
+            teachers=Count('id', filter=Q(role='teacher')),
+            students=Count('id', filter=Q(role__in=['student', 'guest'])),
+        )
+        total_users = user_counts['total'] or 0
+        teachers_count = user_counts['teachers'] or 0
+        students_count = user_counts['students'] or 0
+
+        total_courses = Course.objects.count()
+        total_enrollments = Enrollment.objects.filter(status='approved').count()
+        total_exams = Exam.objects.count()
+        unread_notifications = Notification.objects.filter(is_read=False).count()
+        pending_enrollments = Enrollment.objects.filter(status='pending').count()
+
+        stats = {
+            'total_users': total_users,
+            'teachers_count': teachers_count,
+            'students_count': students_count,
+            'total_courses': total_courses,
+            'total_enrollments': total_enrollments,
+            'total_exams': total_exams,
+            'unread_notifications': unread_notifications,
+            'pending_enrollments': pending_enrollments,
+        }
+        cache.set(cache_key, stats, cache_ttl)
+
     recent_courses = Course.objects.select_related('teacher', 'semester').order_by('-id')[:5]
     recent_enrollments = Enrollment.objects.select_related('user', 'course').order_by('-created_at')[:5]
 
     context = {
         'panel_menu': get_panel_menu(request),
-        'total_users': total_users,
-        'total_courses': total_courses,
-        'total_enrollments': total_enrollments,
-        'total_exams': total_exams,
-        'unread_notifications': unread_notifications,
-        'teachers_count': teachers_count,
-        'students_count': students_count,
-        'pending_enrollments': pending_enrollments,
+        **stats,
         'recent_courses': recent_courses,
         'recent_enrollments': recent_enrollments,
         'page_title': 'Dashboard',
@@ -141,9 +183,10 @@ def model_list(request, app_label, model_name):
     if not Model:
         raise Http404('Model bulunamadı')
     if not can_access_panel_model(request.user, app_label, model_name):
-        return HttpResponseForbidden(
-            '<h1>403 Erişim reddedildi</h1><p>Bu sayfaya sadece Süper Admin erişebilir.</p>'
-        )
+        return render(request, '403.html', {
+            'message': 'Bu sayfaya sadece Süper Admin erişebilir.',
+            'panel_menu': get_panel_menu(request),
+        }, status=403)
 
     # SiteSettings singleton: tek kayıt varsa doğrudan düzenleme sayfasına yönlendir
     if app_label == 'ozal_online' and model_name == 'SiteSettings':
@@ -180,7 +223,7 @@ def model_list(request, app_label, model_name):
 
     per_page = 15
     paginator = Paginator(qs, per_page)
-    page = request.GET.get('page', 1)
+    page = _safe_int(request.GET.get('page'), 1)
     page_obj = paginator.get_page(page)
 
     # Tablo başlıkları ve satır hücreleri
@@ -250,7 +293,12 @@ def model_list(request, app_label, model_name):
 
 
 def _get_model_form(Model, app_label, model_name):
-    """ModelForm oluştur - exclude ve readonly alanlar."""
+    """ModelForm oluştur - özel form varsa onu, yoksa exclude ile modelform_factory."""
+    key = (app_label, model_name)
+    if key in PANEL_CUSTOM_FORMS:
+        from django.utils.module_loading import import_string
+        form_class = import_string(PANEL_CUSTOM_FORMS[key])
+        return form_class
     exclude = get_form_exclude(app_label, model_name)
     return modelform_factory(Model, exclude=exclude)
 
@@ -271,9 +319,10 @@ def model_add(request, app_label, model_name):
     if not Model:
         raise Http404('Model bulunamadı')
     if not can_access_panel_model(request.user, app_label, model_name):
-        return HttpResponseForbidden(
-            '<h1>403 Erişim reddedildi</h1><p>Bu sayfaya sadece Süper Admin erişebilir.</p>'
-        )
+        return render(request, '403.html', {
+            'message': 'Bu sayfaya sadece Süper Admin erişebilir.',
+            'panel_menu': get_panel_menu(request),
+        }, status=403)
     if is_readonly_model(app_label, model_name):
         messages.error(request, 'Bu model için ekleme yapılamaz.')
         return redirect('yonetim:model_list', app_label=app_label, model_name=model_name)
@@ -324,9 +373,10 @@ def model_change(request, app_label, model_name, pk):
     if not Model:
         raise Http404('Model bulunamadı')
     if not can_access_panel_model(request.user, app_label, model_name):
-        return HttpResponseForbidden(
-            '<h1>403 Erişim reddedildi</h1><p>Bu sayfaya sadece Süper Admin erişebilir.</p>'
-        )
+        return render(request, '403.html', {
+            'message': 'Bu sayfaya sadece Süper Admin erişebilir.',
+            'panel_menu': get_panel_menu(request),
+        }, status=403)
     if is_readonly_model(app_label, model_name):
         messages.error(request, 'Bu model düzenlenemez.')
         return redirect('yonetim:model_list', app_label=app_label, model_name=model_name)

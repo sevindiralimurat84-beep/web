@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% if form.errors %}{% translate "Error:" %} {% endif %}Giriş - Online Eğitim Platformu</title>
+    <title>{% if form.errors %}{% translate "Hata:" %} {% endif %}Giriş - Online Eğitim Platformu</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     {{ form.media }}
@@ -399,7 +399,7 @@
               name="{{ form.email.name }}" 
               id="{{ form.email.id_for_label }}" 
               class="form-control" 
-              placeholder="E-mail adresinizi giriniz"
+              placeholder="E-posta adresinizi giriniz"
               required
               autofocus
               value="{{ form.email.value|default:'' }}"
@@ -423,7 +423,7 @@
               required
               autofocus
             >
-            <button type="button" class="password-toggle" onclick="togglePassword('{{ form.password.id_for_label }}')" tabindex="-1">
+            <button type="button" class="password-toggle" onclick="togglePassword('{{ form.password.id_for_label }}')" tabindex="-1" aria-label="Şifreyi göster veya gizle">
               <i class="bi bi-eye" id="eye-icon-{{ form.password.id_for_label }}"></i>
             </button>
           </div>
@@ -437,7 +437,7 @@
         </div>
 
         <div class="submit-row">
-          <input type="submit" value="Giriş Yap">
+          <input type="submit" value="Giriş Yap" aria-label="Giriş yap butonu">
         </div>
 
         <div class="login-links">
@@ -489,7 +489,7 @@ document.addEventListener('DOMContentLoaded', function() {
   const passwordInput = form.querySelector('input[name="password"]');
   
   if (emailInput) {
-    emailInput.placeholder = 'E-mail adresinizi giriniz';
+    emailInput.placeholder = 'E-posta adresinizi giriniz';
     emailInput.setAttribute('type', 'email');
     emailInput.classList.add('form-control');
   }

@@ -2,8 +2,26 @@ import os
 from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, SetPasswordForm
-from django.contrib.admin.forms import AdminAuthenticationForm
 from .models import User, StudentProfile, PasswordResetCode, LoginCode, RegisterCode
+
+
+class PanelUserForm(forms.ModelForm):
+    """Yönetim paneli kullanıcı formu: alan bazlı doğrulama (e-posta tekil, zorunlu alanlar)."""
+    class Meta:
+        model = User
+        exclude = ('password', 'last_login', 'date_joined')
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email')
+        if not email:
+            return email
+        email = User.objects.normalize_email(email)
+        qs = User.objects.filter(email__iexact=email)
+        if self.instance and self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise forms.ValidationError('Bu e-posta adresi zaten kayıtlı.')
+        return email
 
 
 class AdminUserCreationForm(forms.ModelForm):
@@ -47,8 +65,8 @@ class UserProfileForm(forms.ModelForm):
         fields = ('email', 'first_name', 'last_name')
 
 
-class AdminEmailAuthenticationForm(AdminAuthenticationForm):
-    """Admin paneli için email tabanlı authentication form"""
+class AdminEmailAuthenticationForm(AuthenticationForm):
+    """Yönetim paneli için email tabanlı authentication form (Django admin bağımsız)"""
     username = forms.EmailField(
         label='E-posta',
         widget=forms.EmailInput(attrs={
@@ -381,7 +399,7 @@ class StudentProfileForm(forms.ModelForm):
 
 
 class PasswordResetRequestForm(forms.Form):
-    """Şifre sıfırlama için email giriş formu"""
+    """Şifre sıfırlama için email giriş formu. Kayıtlı olmayan e-posta da kabul edilir (aynı mesaj gösterilir)."""
     email = forms.EmailField(
         label='E-posta',
         widget=forms.EmailInput(attrs={
@@ -392,10 +410,8 @@ class PasswordResetRequestForm(forms.Form):
     
     def clean_email(self):
         email = self.cleaned_data.get('email')
-        try:
-            user = User.objects.get(email=email)
-        except User.DoesNotExist:
-            raise forms.ValidationError('Bu e-posta adresine kayıtlı bir kullanıcı bulunamadı.')
+        if email:
+            email = User.objects.normalize_email(email)
         return email
 
 

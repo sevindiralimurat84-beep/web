@@ -3,8 +3,8 @@ from courses.models import Course, Enrollment, CourseMaterial, Notification
 
 
 def admin_stats(request):
-    """Admin paneli için istatistikler"""
-    if request.path.startswith('/admin/'):
+    """Yönetim paneli için istatistikler (şablonlarda kullanılabilir)"""
+    if request.path.startswith('/yonetim/'):
         try:
             # Toplam öğrenci: role=STUDENT olan kullanıcılar
             total_students = User.objects.filter(role=User.Roles.STUDENT).count()
