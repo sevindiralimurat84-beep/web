@@ -1084,6 +1084,34 @@ def create_exam(request):
         except ValueError:
             messages.warning(request, 'Tarih formatı hatası, varsayılan zamanlar kullanıldı.')
         
+        # Sınav çakışması: aynı bölüm/sınıf için aynı saat aralığında başka sınav var mı?
+        conflicting = _get_exam_conflict(course, start_date, end_date)
+        if conflicting:
+            messages.error(
+                request,
+                f'Sınav çakışması: "{course.allowed_department}" bölümü {course.allowed_grade}. sınıf için '
+                f'{start_date.strftime("%d.%m.%Y %H:%M")}-{end_date.strftime("%d.%m.%Y %H:%M")} aralığında '
+                f'zaten "{conflicting.title}" ({conflicting.course.name}) sınavı bulunuyor. '
+                'Lütfen tarih/saat veya ders (bölüm/sınıf) değiştirin.'
+            )
+            courses = Course.objects.filter(teacher=request.user)
+            start_iso = start_date.strftime('%Y-%m-%dT%H:%M')
+            end_iso = end_date.strftime('%Y-%m-%dT%H:%M')
+            return render(request, 'courses/create_exam.html', {
+                'courses': courses,
+                'form_data': {
+                    'course_id': course_id,
+                    'title': request.POST.get('title', ''),
+                    'description': request.POST.get('description', ''),
+                    'total_questions': request.POST.get('total_questions', '10'),
+                    'duration': request.POST.get('duration', '60'),
+                    'passing_score': request.POST.get('passing_score', '50'),
+                    'allow_going_back': request.POST.get('allow_going_back') in ('on', '1', 'true'),
+                    'start_date_iso': start_iso,
+                    'end_date_iso': end_iso,
+                },
+            })
+        
         allow_going_back = request.POST.get('allow_going_back') in ('on', '1', 'true')
         exam = Exam.objects.create(
             course=course,
@@ -1103,7 +1131,102 @@ def create_exam(request):
     
     courses = Course.objects.filter(teacher=request.user)
     return render(request, 'courses/create_exam.html', {
-        'courses': courses
+        'courses': courses,
+        'form_data': None,
+    })
+
+
+@login_required
+def exam_edit(request, exam_id):
+    """Sınav bilgilerini düzenle (soru ekleme sayfasından erişilebilir)."""
+    if request.user.role != User.Roles.TEACHER:
+        return redirect('my_courses')
+    from .models import Exam
+    exam = get_object_or_404(Exam, id=exam_id)
+    if exam.created_by != request.user:
+        messages.error(request, 'Bu sınavı düzenleme yetkiniz yok.')
+        return redirect('exam_list')
+
+    if request.method == 'POST':
+        title = request.POST.get('title')
+        if not title:
+            messages.error(request, 'Sınav başlığı zorunludur.')
+            return redirect('exam_edit', exam_id=exam.id)
+        course_id = request.POST.get('course')
+        course = get_object_or_404(Course, id=course_id, teacher=request.user)
+
+        start_date_str = request.POST.get('start_date')
+        end_date_str = request.POST.get('end_date')
+        tr_timezone = ZoneInfo('Europe/Istanbul')
+        start_date = exam.start_date
+        end_date = exam.end_date
+        try:
+            if start_date_str:
+                naive_start = datetime.strptime(start_date_str, '%Y-%m-%dT%H:%M')
+                start_date = timezone.make_aware(naive_start, tr_timezone)
+            if end_date_str:
+                naive_end = datetime.strptime(end_date_str, '%Y-%m-%dT%H:%M')
+                end_date = timezone.make_aware(naive_end, tr_timezone)
+        except ValueError:
+            messages.warning(request, 'Tarih formatı hatalı, mevcut tarihler korundu.')
+
+        current_question_count = exam.questions.count()
+        total_questions = _safe_int(request.POST.get('total_questions'), exam.total_questions)
+        if total_questions < current_question_count:
+            messages.error(request, f'Toplam soru sayısı en az eklenen soru sayısı ({current_question_count}) kadar olmalıdır.')
+            return redirect('exam_edit', exam_id=exam.id)
+
+        # Sınav çakışması: aynı bölüm/sınıf için aynı saat aralığında başka sınav var mı? (bu sınav hariç)
+        conflicting = _get_exam_conflict(course, start_date, end_date, exclude_exam_id=exam.id)
+        if conflicting:
+            messages.error(
+                request,
+                f'Sınav çakışması: "{course.allowed_department}" bölümü {course.allowed_grade}. sınıf için '
+                f'{start_date.strftime("%d.%m.%Y %H:%M")}-{end_date.strftime("%d.%m.%Y %H:%M")} aralığında '
+                f'zaten "{conflicting.title}" ({conflicting.course.name}) sınavı bulunuyor. '
+                'Lütfen tarih/saat veya ders (bölüm/sınıf) değiştirin.'
+            )
+            courses = Course.objects.filter(teacher=request.user)
+            start_iso = start_date.strftime('%Y-%m-%dT%H:%M')
+            end_iso = end_date.strftime('%Y-%m-%dT%H:%M')
+            return render(request, 'courses/exam_edit.html', {
+                'exam': exam,
+                'courses': courses,
+                'start_date_iso': start_iso,
+                'end_date_iso': end_iso,
+                'form_data': {
+                    'course_id': course_id,
+                    'title': title,
+                    'description': request.POST.get('description', ''),
+                    'total_questions': total_questions,
+                    'duration': request.POST.get('duration', ''),
+                    'passing_score': request.POST.get('passing_score', ''),
+                    'allow_going_back': request.POST.get('allow_going_back') in ('on', '1', 'true'),
+                },
+            })
+
+        allow_going_back = request.POST.get('allow_going_back') in ('on', '1', 'true')
+        exam.course = course
+        exam.title = title.strip()
+        exam.description = request.POST.get('description', '')
+        exam.duration = _safe_int(request.POST.get('duration'), exam.duration)
+        exam.total_questions = total_questions
+        exam.passing_score = _safe_int(request.POST.get('passing_score'), exam.passing_score)
+        exam.allow_going_back = allow_going_back
+        exam.start_date = start_date
+        exam.end_date = end_date
+        exam.save()
+        messages.success(request, 'Sınav bilgileri güncellendi.')
+        return redirect('exam_detail', exam_id=exam.id)
+
+    courses = Course.objects.filter(teacher=request.user)
+    start_iso = exam.start_date.strftime('%Y-%m-%dT%H:%M')
+    end_iso = exam.end_date.strftime('%Y-%m-%dT%H:%M')
+    return render(request, 'courses/exam_edit.html', {
+        'exam': exam,
+        'courses': courses,
+        'start_date_iso': start_iso,
+        'end_date_iso': end_iso,
     })
 
 
@@ -1486,6 +1609,25 @@ def _normalize_header(h):
         'saat': 'schedule', 'schedule': 'schedule',
     }
     return aliases.get(s, s)
+
+
+def _get_exam_conflict(course, start_date, end_date, exclude_exam_id=None):
+    """
+    Aynı fakülte/bölüm/sınıf için aynı saat aralığında başka sınav var mı?
+    Varsa çakışan Exam döner, yoksa None.
+    """
+    from .models import Exam
+    qs = Exam.objects.filter(
+        course__allowed_faculty=course.allowed_faculty,
+        course__allowed_department=course.allowed_department,
+        course__allowed_grade=course.allowed_grade,
+    ).filter(
+        start_date__lt=end_date,
+        end_date__gt=start_date,
+    )
+    if exclude_exam_id:
+        qs = qs.exclude(pk=exclude_exam_id)
+    return qs.select_related('course').first()
 
 
 def _has_schedule_conflict(teacher, course_date, schedule):

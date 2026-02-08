@@ -24,40 +24,40 @@
           <select name="course" id="course" class="form-select" required>
             <option value="">Ders Seçin</option>
             {% for course in courses %}
-              <option value="{{ course.id }}">{{ course.name }} ({{ course.code }})</option>
+              <option value="{{ course.id }}" {% if form_data and form_data.course_id|stringformat:"s" == course.id|stringformat:"s" %}selected{% endif %}>{{ course.name }} ({{ course.code }})</option>
             {% endfor %}
           </select>
         </div>
         
         <div class="col-md-12">
           <label for="title" class="form-label"><i class="bi bi-pencil"></i> Sınav Başlığı <span class="text-danger">*</span></label>
-          <input type="text" name="title" id="title" class="form-control" required placeholder="Örn: Vize Sınavı, Final Sınavı">
+          <input type="text" name="title" id="title" class="form-control" required placeholder="Örn: Vize Sınavı, Final Sınavı" value="{% if form_data %}{{ form_data.title }}{% endif %}">
         </div>
         
         <div class="col-md-12">
           <label for="description" class="form-label"><i class="bi bi-card-text"></i> Açıklama</label>
-          <textarea name="description" id="description" class="form-control" rows="3" placeholder="Sınav hakkında açıklama (isteğe bağlı)"></textarea>
+          <textarea name="description" id="description" class="form-control" rows="3" placeholder="Sınav hakkında açıklama (isteğe bağlı)">{% if form_data %}{{ form_data.description }}{% endif %}</textarea>
         </div>
         
         <div class="col-md-6">
           <label for="total_questions" class="form-label"><i class="bi bi-question-circle"></i> Toplam Soru Sayısı <span class="text-danger">*</span></label>
-          <input type="number" name="total_questions" id="total_questions" class="form-control" min="1" required placeholder="Örn: 20">
+          <input type="number" name="total_questions" id="total_questions" class="form-control" min="1" required placeholder="Örn: 20" value="{% if form_data %}{{ form_data.total_questions }}{% else %}10{% endif %}">
         </div>
         
         <div class="col-md-6">
           <label for="duration" class="form-label"><i class="bi bi-clock"></i> Süre (dakika) <span class="text-danger">*</span></label>
-          <input type="number" name="duration" id="duration" class="form-control" min="1" required placeholder="Örn: 60">
+          <input type="number" name="duration" id="duration" class="form-control" min="1" required placeholder="Örn: 60" value="{% if form_data %}{{ form_data.duration }}{% else %}60{% endif %}">
         </div>
         
         <div class="col-md-6">
           <label for="passing_score" class="form-label"><i class="bi bi-check-circle"></i> Geçme Notu (%)</label>
-          <input type="number" name="passing_score" id="passing_score" class="form-control" min="0" max="100" value="50" placeholder="50">
+          <input type="number" name="passing_score" id="passing_score" class="form-control" min="0" max="100" value="{% if form_data %}{{ form_data.passing_score }}{% else %}50{% endif %}" placeholder="50">
         </div>
         
         <div class="col-md-12">
           <label class="form-label"><i class="bi bi-arrow-left-right"></i> Önceki soruya dönüş</label>
           <div class="form-check">
-            <input type="checkbox" name="allow_going_back" id="allow_going_back" class="form-check-input" value="1" checked>
+            <input type="checkbox" name="allow_going_back" id="allow_going_back" class="form-check-input" value="1" {% if not form_data or form_data.allow_going_back %}checked{% endif %}>
             <label for="allow_going_back" class="form-check-label">Öğrenciler önceki soruya dönebilsin (Sonraki / Önceki Soru butonlarıyla)</label>
           </div>
           <small class="text-muted">İşareti kaldırırsanız sınavda sadece "Sonraki Soru" gösterilir, geri dönüş olmaz.</small>
@@ -65,12 +65,12 @@
         
         <div class="col-md-6">
           <label for="start_date" class="form-label"><i class="bi bi-calendar"></i> Başlangıç Tarihi <span class="text-danger">*</span></label>
-          <input type="datetime-local" name="start_date" id="start_date" class="form-control" required>
+          <input type="datetime-local" name="start_date" id="start_date" class="form-control" required value="{% if form_data %}{{ form_data.start_date_iso }}{% endif %}">
         </div>
         
         <div class="col-md-6">
           <label for="end_date" class="form-label"><i class="bi bi-calendar-check"></i> Bitiş Tarihi <span class="text-danger">*</span></label>
-          <input type="datetime-local" name="end_date" id="end_date" class="form-control" required>
+          <input type="datetime-local" name="end_date" id="end_date" class="form-control" required value="{% if form_data %}{{ form_data.end_date_iso }}{% endif %}">
         </div>
       </div>
       
