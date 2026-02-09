@@ -140,7 +140,16 @@ class CourseCreateForm(forms.ModelForm):
         choices=[(1, '1. Sınıf'), (2, '2. Sınıf'), (3, '3. Sınıf'), (4, '4. Sınıf')],
         widget=forms.Select(attrs={'class': 'form-select'})
     )
-    
+    meet_link = forms.URLField(
+        label='Canlı ders linki (isteğe bağlı)',
+        required=False,
+        widget=forms.URLInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'https://... (Google Meet, toplantı uygulaması vb.)',
+        }),
+        help_text='Girilirse ders başlatıldığında bu link kullanılır; boş bırakılırsa Google Meet ile otomatik link oluşturulur.',
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Fakülte seçimine göre bölüm listesini filtrelemek için (boş seçenek her zaman olsun)
@@ -259,7 +268,7 @@ class CourseCreateForm(forms.ModelForm):
     class Meta:
         model = Course
         # teacher: admin'de çakışma kontrolü için; akademisyen panelinde view tarafından gizlenir
-        fields = ('semester', 'curriculum_course', 'name', 'course_date', 'schedule', 'allowed_faculty', 'allowed_department', 'allowed_grade', 'teacher')
+        fields = ('semester', 'curriculum_course', 'name', 'course_date', 'schedule', 'allowed_faculty', 'allowed_department', 'allowed_grade', 'meet_link', 'teacher')
 
 
 class CourseMaterialForm(forms.ModelForm):

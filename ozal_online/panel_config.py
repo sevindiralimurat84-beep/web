@@ -56,6 +56,7 @@ PANEL_MENU = [
         'super_admin_only': True,
         'items': [
             {'label': 'Site Ayarları', 'app_label': 'ozal_online', 'model_name': 'SiteSettings'},
+            {'label': 'Ayar önizleme (eşzamanlı test)', 'url_name': 'yonetim:settings_preview'},
             {'label': 'Log Kayıtları', 'app_label': 'ozal_online', 'model_name': 'LogEntry'},
         ],
     },
@@ -76,7 +77,7 @@ PANEL_LIST_DISPLAY = {
     ('courses', 'Semester'): ['academic_year', 'period', 'id'],
     ('courses', 'CurriculumCourse'): ['name', 'code', 'faculty', 'department', 'grade', 'semester'],
     ('courses', 'CurriculumSchedule'): ['curriculum_course', 'day_of_week', 'start_time', 'end_time'],
-    ('courses', 'Course'): ['name', 'code', 'teacher', 'course_date', 'schedule', 'allowed_faculty', 'allowed_department', 'allowed_grade'],
+    ('courses', 'Course'): ['id', 'name', 'code', 'teacher', 'course_date', 'schedule', 'allowed_faculty', 'allowed_department', 'allowed_grade'],
     ('courses', 'Enrollment'): ['user', 'course', 'status', 'created_at'],
     ('courses', 'Attendance'): ['course', 'student', 'date', 'status'],
     ('courses', 'CourseMaterial'): ['title', 'course', 'material_type', 'uploaded_at'],

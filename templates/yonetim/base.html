@@ -113,6 +113,8 @@
         .panel-content .form-control, .panel-content .input-group-text { background: rgba(255,255,255,0.08); border-color: var(--panel-card-border); color: var(--panel-text); }
         .panel-content .form-control::placeholder { color: var(--panel-text-muted); }
         .panel-content .form-control:focus { background: rgba(255,255,255,0.1); border-color: var(--panel-accent); color: var(--panel-text); box-shadow: 0 0 0 0.2rem rgba(59,130,246,0.25); }
+        /* Select açıldığında seçeneklerin okunaklı olması (açık gri yerine koyu metin) */
+        .panel-content select option { color: #212529 !important; background-color: #fff !important; }
         .panel-content .form-label { color: var(--panel-text); }
         .panel-content .invalid-feedback { color: #f87171; }
         .panel-content .pagination .page-link { background: var(--panel-card-bg); border-color: var(--panel-card-border); color: var(--panel-text); }
@@ -184,7 +186,12 @@
                             </button>
                             <div class="nav-group-items collapse" id="nav-{{ item.key }}">
                             {% for sub in item.items %}
-                                {% if sub.app_label and sub.model_name %}
+                                {% if sub.url_name %}
+                                <a class="nav-link {% if request.resolver_match.url_name == 'settings_preview' %}active{% endif %}" href="{% url sub.url_name %}">
+                                    <i class="bi bi-circle-fill" style="font-size: 0.35rem;"></i>
+                                    <span>{{ sub.label }}</span>
+                                </a>
+                                {% elif sub.app_label and sub.model_name %}
                                 <a class="nav-link" href="{% url 'yonetim:model_list' app_label=sub.app_label model_name=sub.model_name %}">
                                     <i class="bi bi-circle-fill" style="font-size: 0.35rem;"></i>
                                     <span>{{ sub.label }}</span>

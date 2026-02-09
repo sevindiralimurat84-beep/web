@@ -177,6 +177,37 @@ def dashboard(request):
 
 
 @staff_required
+def settings_preview(request):
+    """Site Ayarları'nın projede anlık okunduğunu test sayfası. Panelde değişiklik yapıp sayfayı yenileyin."""
+    try:
+        from ozal_online.models import SiteSettings
+        s = SiteSettings.load()
+        snapshot = {
+            'site_name': s.site_name,
+            'university_name': s.university_name,
+            'platform_name': s.platform_name,
+            'primary_color': s.primary_color,
+            'secondary_color': s.secondary_color,
+            'email_enabled': s.email_enabled,
+            'email_host': s.email_host or '(boş)',
+            'email_port': s.email_port,
+            'email_host_user': (s.email_host_user or '')[:3] + '...' if (s.email_host_user or '').strip() else '(boş)',
+            'email_configured': bool((s.email_host_password or '').strip()),
+        }
+        settings_pk = s.pk
+    except Exception as e:
+        snapshot = {'error': str(e)}
+        settings_pk = None
+    context = {
+        'panel_menu': get_panel_menu(request),
+        'snapshot': snapshot,
+        'settings_pk': settings_pk,
+        'page_title': 'Ayar önizleme (eşzamanlı test)',
+    }
+    return render(request, 'yonetim/settings_preview.html', context)
+
+
+@staff_required
 def model_list(request, app_label, model_name):
     """Model listesi - sayfalama ve ekle/düzenle linkleri."""
     Model = get_model(app_label, model_name)

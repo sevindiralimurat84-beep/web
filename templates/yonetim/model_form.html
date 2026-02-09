@@ -11,6 +11,10 @@
 
 <h1 class="h4 mb-4 fw-bold text-white">{{ page_title }}</h1>
 
+{% if object %}
+<p class="text-white-50 small mb-3"><strong>Kayıt ID:</strong> <span class="text-white">{{ object.pk }}</span></p>
+{% endif %}
+
 <div class="card border-0">
     <div class="card-body">
         <form method="post" enctype="multipart/form-data">

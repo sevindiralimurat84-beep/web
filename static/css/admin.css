@@ -1111,3 +1111,38 @@ body.change-list #changelist {
   color: var(--mtu-blue) !important;
   margin: 0;
 }
+
+/* ========== Select / dropdown seçenekleri – sadece admin form listeleri ========== */
+/* Açılan listedeki seçeneklerin okunaklı olması için koyu metin, açık arka plan */
+#content select option,
+#content-main select option,
+.form-row select option,
+.admin-form select option {
+  color: #212529 !important;
+  background-color: #fff !important;
+}
+
+/* Kapalı select kutusunda görünen metnin de okunaklı kalması */
+#content .form-row select,
+#content-main .form-row select {
+  color: #e0e0e0 !important;
+}
+
+#content .form-row select option,
+#content-main .form-row select option {
+  color: #212529 !important;
+  background-color: #fff !important;
+}
+
+/* Changelist aksiyon dropdown (action select) seçenekleri */
+.change-list .actions select option {
+  color: #212529 !important;
+  background-color: #fff !important;
+}
+
+/* Filtre ve arama alanlarındaki select'ler */
+#changelist-filter select option,
+#changelist-search select option {
+  color: #212529 !important;
+  background-color: #fff !important;
+}
