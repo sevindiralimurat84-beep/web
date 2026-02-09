@@ -66,13 +66,13 @@
         </div>
         
         <div class="col-md-6">
-          <label for="start_date" class="form-label"><i class="bi bi-calendar"></i> Başlangıç Tarihi <span class="text-danger">*</span></label>
+          <label for="start_date" class="form-label"><i class="bi bi-calendar"></i> Başlangıç Tarihi ve Saati <span class="text-danger">*</span></label>
           <input type="datetime-local" name="start_date" id="start_date" class="form-control" required value="{{ start_date_iso }}">
+          <small class="text-muted">Bitiş, başlangıç + sınav süresine göre otomatik hesaplanır.</small>
         </div>
-        
         <div class="col-md-6">
-          <label for="end_date" class="form-label"><i class="bi bi-calendar-check"></i> Bitiş Tarihi <span class="text-danger">*</span></label>
-          <input type="datetime-local" name="end_date" id="end_date" class="form-control" required value="{{ end_date_iso }}">
+          <label class="form-label"><i class="bi bi-calendar-check"></i> Bitiş (otomatik)</label>
+          <div class="form-control bg-light" style="pointer-events: none;">{{ exam.end_date|date:"d.m.Y H:i" }}</div>
         </div>
       </div>
       

@@ -1052,8 +1052,8 @@ def create_exam(request):
         course_id = request.POST.get('course')
         title = request.POST.get('title')
         
-        start_date_str = request.POST.get('start_date') 
-        end_date_str = request.POST.get('end_date')
+        start_date_str = request.POST.get('start_date')
+        duration_minutes = _safe_int(request.POST.get('duration'), 60)
         
         if not course_id or not title:
             messages.error(request, 'Lütfen tüm alanları doldurun.')
@@ -1064,19 +1064,13 @@ def create_exam(request):
         tr_timezone = ZoneInfo('Europe/Istanbul')
         now_aware = timezone.now().astimezone(tr_timezone)
         start_date = now_aware
-        end_date = now_aware + timezone.timedelta(days=7)
-        
         try:
             if start_date_str:
                 naive_start = datetime.strptime(start_date_str, '%Y-%m-%dT%H:%M')
                 start_date = timezone.make_aware(naive_start, tr_timezone)
-                
-            if end_date_str:
-                naive_end = datetime.strptime(end_date_str, '%Y-%m-%dT%H:%M')
-                end_date = timezone.make_aware(naive_end, tr_timezone)
-                
         except ValueError:
-            messages.warning(request, 'Tarih formatı hatası, varsayılan zamanlar kullanıldı.')
+            messages.warning(request, 'Tarih formatı hatası, varsayılan başlangıç kullanıldı.')
+        end_date = start_date + timezone.timedelta(minutes=duration_minutes)
         
         # Sınav çakışması: aynı bölüm/sınıf için aynı saat aralığında başka sınav var mı?
         conflicting = _get_exam_conflict(course, start_date, end_date)
@@ -1090,7 +1084,6 @@ def create_exam(request):
             )
             courses = Course.objects.filter(teacher=request.user)
             start_iso = start_date.strftime('%Y-%m-%dT%H:%M')
-            end_iso = end_date.strftime('%Y-%m-%dT%H:%M')
             return render(request, 'courses/create_exam.html', {
                 'courses': courses,
                 'form_data': {
@@ -1102,7 +1095,6 @@ def create_exam(request):
                     'passing_score': request.POST.get('passing_score', '50'),
                     'allow_going_back': request.POST.get('allow_going_back') in ('on', '1', 'true'),
                     'start_date_iso': start_iso,
-                    'end_date_iso': end_iso,
                 },
             })
         
@@ -1156,19 +1148,16 @@ def exam_edit(request, exam_id):
         course = get_object_or_404(Course, id=course_id, teacher=request.user)
 
         start_date_str = request.POST.get('start_date')
-        end_date_str = request.POST.get('end_date')
+        duration_minutes = _safe_int(request.POST.get('duration'), exam.duration)
         tr_timezone = ZoneInfo('Europe/Istanbul')
         start_date = exam.start_date
-        end_date = exam.end_date
         try:
             if start_date_str:
                 naive_start = datetime.strptime(start_date_str, '%Y-%m-%dT%H:%M')
                 start_date = timezone.make_aware(naive_start, tr_timezone)
-            if end_date_str:
-                naive_end = datetime.strptime(end_date_str, '%Y-%m-%dT%H:%M')
-                end_date = timezone.make_aware(naive_end, tr_timezone)
         except ValueError:
-            messages.warning(request, 'Tarih formatı hatalı, mevcut tarihler korundu.')
+            messages.warning(request, 'Tarih formatı hatalı, mevcut başlangıç korundu.')
+        end_date = start_date + timezone.timedelta(minutes=duration_minutes)
 
         current_question_count = exam.questions.count()
         total_questions = _safe_int(request.POST.get('total_questions'), exam.total_questions)
@@ -1188,12 +1177,10 @@ def exam_edit(request, exam_id):
             )
             courses = Course.objects.filter(teacher=request.user)
             start_iso = start_date.strftime('%Y-%m-%dT%H:%M')
-            end_iso = end_date.strftime('%Y-%m-%dT%H:%M')
             return render(request, 'courses/exam_edit.html', {
                 'exam': exam,
                 'courses': courses,
                 'start_date_iso': start_iso,
-                'end_date_iso': end_iso,
                 'form_data': {
                     'course_id': course_id,
                     'title': title,
@@ -1221,12 +1208,10 @@ def exam_edit(request, exam_id):
 
     courses = Course.objects.filter(teacher=request.user)
     start_iso = exam.start_date.strftime('%Y-%m-%dT%H:%M')
-    end_iso = exam.end_date.strftime('%Y-%m-%dT%H:%M')
     return render(request, 'courses/exam_edit.html', {
         'exam': exam,
         'courses': courses,
         'start_date_iso': start_iso,
-        'end_date_iso': end_iso,
     })
 
 
