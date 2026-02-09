@@ -17,6 +17,14 @@
             {% if form.non_field_errors %}
             <div class="alert alert-danger">{{ form.non_field_errors }}</div>
             {% endif %}
+            {% if form.errors %}
+            <div class="alert alert-warning d-flex align-items-start gap-2">
+                <i class="bi bi-exclamation-triangle flex-shrink-0 mt-1"></i>
+                <div>
+                    <strong>Kayıt yapılamadı.</strong> Aşağıda kırmızı işaretli alanları kontrol edin.
+                </div>
+            </div>
+            {% endif %}
 
             <div class="accordion accordion-flush" id="settingsAccordion">
             {% for sec in settings_sections %}
@@ -45,6 +53,11 @@
                             <a href="{% url 'google_oauth_start' %}" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">Google'a Bağlan</a>
                         </div>
                         {% endif %}
+                        <div class="mt-4 pt-3 border-top border-secondary">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg me-1"></i> Bu bölümü kaydet
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -53,7 +66,7 @@
 
             <div class="card border-0 mt-4 mb-4">
                 <div class="card-body">
-                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                    <button type="submit" class="btn btn-primary">Tümünü kaydet</button>
                     <a href="{% url 'yonetim:model_list' app_label=app_label model_name=model_name %}" class="btn btn-outline-secondary ms-2">İptal</a>
                 </div>
             </div>

@@ -388,7 +388,12 @@ def model_change(request, app_label, model_name, pk):
         if form.is_valid():
             form.save()
             messages.success(request, 'Kayıt güncellendi.')
+            # Site Ayarları: aynı sayfada kal (liste yerine tekrar form göster)
+            if app_label == 'ozal_online' and model_name == 'SiteSettings':
+                return redirect('yonetim:model_change', app_label=app_label, model_name=model_name, pk=obj.pk)
             return redirect('yonetim:model_list', app_label=app_label, model_name=model_name)
+        else:
+            messages.error(request, 'Kayıt yapılamadı. Lütfen hataları düzeltin.')
     else:
         form = ModelForm(instance=obj)
     _apply_form_control(form)
@@ -396,6 +401,9 @@ def model_change(request, app_label, model_name, pk):
     # Site Ayarları: bölüm menülü özel şablon
     if app_label == 'ozal_online' and model_name == 'SiteSettings':
         form_field_names = set(form.fields.keys())
+        all_section_field_names = set()
+        for sec in SITE_SETTINGS_SECTIONS:
+            all_section_field_names.update(f for f in sec['fields'] if f in form_field_names)
         sections = []
         for sec in SITE_SETTINGS_SECTIONS:
             sec_fields = [f for f in sec['fields'] if f in form_field_names]
@@ -406,6 +414,15 @@ def model_change(request, app_label, model_name, pk):
                     'icon': sec.get('icon', 'bi-gear'),
                     'fields': sec_fields,
                 })
+        # Formda olup hiçbir bölümde olmayan alanlar (kayıt kaybı olmasın diye)
+        other_fields = sorted(form_field_names - all_section_field_names)
+        if other_fields:
+            sections.append({
+                'key': '_other',
+                'label': 'Diğer alanlar',
+                'icon': 'bi-gear',
+                'fields': other_fields,
+            })
         context = {
             'panel_menu': get_panel_menu(request),
             'model': Model,

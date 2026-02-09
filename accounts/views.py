@@ -3,10 +3,11 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect, render, get_object_or_404
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.core.mail import send_mail
 from django.conf import settings
 from django.template.loader import render_to_string
+from ozal_online.mail_backend import get_site_from_email, send_site_mail
 from django.views import View
 
 from .forms import (
@@ -189,10 +190,11 @@ Malatya Turgut Özal Üniversitesi
 """
                     
                     try:
-                        send_mail(
+                        from_email = get_site_from_email() or settings.DEFAULT_FROM_EMAIL
+                        send_site_mail(
                             subject,
                             plain_message,
-                            settings.DEFAULT_FROM_EMAIL,
+                            from_email,
                             [email],
                             html_message=html_message,
                             fail_silently=False,
@@ -214,8 +216,13 @@ Malatya Turgut Özal Üniversitesi
                     except Exception as e:
                         import logging
                         logger = logging.getLogger(__name__)
-                        logger.error(f'Email gönderme hatası: {str(e)}', exc_info=True)
-                        messages.error(request, f'E-posta gönderilirken bir hata oluştu: {str(e)}. Lütfen tekrar deneyin.')
+                        logger.exception("Email gönderme hatası")
+                        err_msg = str(e)
+                        if "E-posta ayarları" in err_msg or "Site Ayarları" in err_msg:
+                            user_message = "E-posta şu an gönderilemiyor. Lütfen daha sonra tekrar deneyin veya site yöneticisi ile iletişime geçin."
+                        else:
+                            user_message = "E-posta gönderilemedi. Lütfen daha sonra tekrar deneyin."
+                        messages.error(request, user_message)
                         # E-posta gönderilemediyse session'a kaydetme ve formu tekrar göster
                         return render(request, 'accounts/register.html', {
                             'form': form,
@@ -541,40 +548,37 @@ Malatya Turgut Özal Üniversitesi
 """
 
             try:
-                send_mail(
+                from_email = get_site_from_email() or settings.DEFAULT_FROM_EMAIL
+                send_site_mail(
                     subject,
                     plain_message,
-                    settings.DEFAULT_FROM_EMAIL,
+                    from_email,
                     [user.email],
                     html_message=html_message,
                     fail_silently=False,
                 )
                 # Session'a email'i kaydet
                 request.session['password_reset_email'] = email
-
-                # Console backend kullanılıyorsa kodu session'a kaydet (geliştirme için)
-                if settings.EMAIL_BACKEND == 'django.core.mail.backends.console.EmailBackend':
-                    request.session['dev_reset_code'] = reset_code.code
-                    messages.info(
-                        request,
-                        f'Geliştirme modu: Doğrulama kodunuz {reset_code.code}. '
-                        f'(Email konsola yazıldı - sunucu konsolunu kontrol edin)'
-                    )
-                else:
-                    messages.success(
-                        request,
-                        'Doğrulama kodu e-posta adresinize gönderildi. Lütfen e-postanızı kontrol edin.'
-                    )
-
+                messages.success(
+                    request,
+                    'Doğrulama kodu e-posta adresinize gönderildi. Lütfen e-postanızı kontrol edin.'
+                )
                 return redirect('password_reset_code')
             except Exception as e:
                 import logging
                 logger = logging.getLogger(__name__)
-                logger.error(f'Email gönderme hatası: {str(e)}')
-                messages.error(
-                    request,
-                    f'E-posta gönderilirken bir hata oluştu: {str(e)}. Lütfen tekrar deneyin.'
-                )
+                logger.exception("Email gönderme hatası")
+                err_msg = str(e)
+                # Kullanıcıya kısa ve anlaşılır mesaj; teknik detay ve panel linki gösterme
+                if "E-posta ayarları" in err_msg or "Site Ayarları" in err_msg:
+                    user_message = "E-posta şu an gönderilemiyor. Lütfen daha sonra tekrar deneyin veya site yöneticisi ile iletişime geçin."
+                elif "535" in err_msg or "authentication" in err_msg.lower() or "Username and Password" in err_msg:
+                    user_message = f"E-posta gönderilemedi. Gmail ayarları kontrol ediliyor; lütfen daha sonra tekrar deneyin."
+                elif "connection" in err_msg.lower() or "timed out" in err_msg.lower():
+                    user_message = "E-posta gönderilemedi. Bağlantı hatası; lütfen daha sonra tekrar deneyin."
+                else:
+                    user_message = f"E-posta gönderilemedi. Lütfen daha sonra tekrar deneyin."
+                messages.error(request, user_message)
     else:
         form = PasswordResetRequestForm()
     
@@ -618,15 +622,9 @@ def password_reset_code(request):
     else:
         form = PasswordResetCodeForm(user=user)
     
-    # Geliştirme modunda kodu göster
-    dev_code = None
-    if settings.EMAIL_BACKEND == 'django.core.mail.backends.console.EmailBackend':
-        dev_code = request.session.get('dev_reset_code')
-    
     return render(request, 'accounts/password_reset_code.html', {
         'form': form,
         'email': email,
-        'dev_code': dev_code
     })
 
 

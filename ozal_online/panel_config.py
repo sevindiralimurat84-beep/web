@@ -105,6 +105,7 @@ PANEL_FORM_EXCLUDE = {
 # Örnek: ('accounts', 'User'): 'accounts.forms.PanelUserForm'
 PANEL_CUSTOM_FORMS = {
     ('accounts', 'User'): 'accounts.forms.PanelUserForm',
+    ('ozal_online', 'SiteSettings'): 'ozal_online.forms.SiteSettingsForm',
 }
 
 # Sadece listeleme (form yok)

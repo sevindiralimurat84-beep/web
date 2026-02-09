@@ -3,9 +3,6 @@ E-posta gönderimini test etmek için management komutu
 Kullanım: python manage.py test_email recipient@example.com
 """
 from django.core.management.base import BaseCommand
-from django.core.mail import send_mail
-from django.conf import settings
-from django.template.loader import render_to_string
 
 
 class Command(BaseCommand):
@@ -25,21 +22,24 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("E-POSTA GÖNDERİM TESTİ"))
         self.stdout.write("="*60)
         
-        # E-posta ayarlarını kontrol et
-        self.stdout.write("\nE-posta Ayarları:")
-        self.stdout.write(f"  EMAIL_BACKEND: {settings.EMAIL_BACKEND}")
-        self.stdout.write(f"  EMAIL_HOST: {settings.EMAIL_HOST}")
-        self.stdout.write(f"  EMAIL_PORT: {settings.EMAIL_PORT}")
-        self.stdout.write(f"  EMAIL_USE_TLS: {settings.EMAIL_USE_TLS}")
-        self.stdout.write(f"  EMAIL_HOST_USER: {'✓ Ayarlanmış' if settings.EMAIL_HOST_USER else '✗ AYARLANMAMIŞ'}")
-        self.stdout.write(f"  EMAIL_HOST_PASSWORD: {'✓ Ayarlanmış' if settings.EMAIL_HOST_PASSWORD else '✗ AYARLANMAMIŞ'}")
-        self.stdout.write(f"  DEFAULT_FROM_EMAIL: {settings.DEFAULT_FROM_EMAIL}")
-        
-        if not settings.EMAIL_HOST_USER or not settings.EMAIL_HOST_PASSWORD:
-            self.stdout.write(self.style.ERROR("\n⚠️  E-posta ayarları eksik!"))
-            self.stdout.write("Lütfen environment variable'ları ayarlayın:")
-            self.stdout.write("  PowerShell: $env:EMAIL_HOST_USER='your_email@gmail.com'")
-            self.stdout.write("  PowerShell: $env:EMAIL_HOST_PASSWORD='your_app_password'")
+        # E-posta ayarlarını kontrol et (SiteSettings kullanılıyor)
+        self.stdout.write("\nE-posta Ayarları (Site Ayarları → E-posta):")
+        try:
+            from ozal_online.models import SiteSettings
+            s = SiteSettings.load()
+            self.stdout.write(f"  E-posta Aktif: {'Evet' if s.email_enabled else 'Hayır'}")
+            self.stdout.write(f"  EMAIL_HOST: {s.email_host or '(boş)'}")
+            self.stdout.write(f"  EMAIL_PORT: {s.email_port}")
+            self.stdout.write(f"  TLS: {s.email_use_tls}")
+            self.stdout.write(f"  EMAIL_HOST_USER: {'✓ Ayarlanmış' if (s.email_host_user or '').strip() else '✗ AYARLANMAMIŞ'}")
+            self.stdout.write(f"  EMAIL_HOST_PASSWORD: {'✓ Ayarlanmış' if s.email_host_password else '✗ AYARLANMAMIŞ'}")
+            self.stdout.write(f"  Gönderen (from): {s.email_from or s.email_host_user or '(boş)'}")
+            if not s.email_enabled or not (s.email_host_user or '').strip() or not s.email_host_password:
+                self.stdout.write(self.style.ERROR("\n⚠️  E-posta ayarları eksik!"))
+                self.stdout.write("Yönetim paneli → Site Ayarları → E-posta: 'E-posta Aktif' işaretleyin ve SMTP bilgilerini girin.")
+                return
+        except Exception as e:
+            self.stdout.write(self.style.ERROR(f"  Site ayarları yüklenemedi: {e}"))
             return
         
         # Test e-postası gönder
@@ -56,10 +56,11 @@ Uygulama: Online Eğitim Sistemi
 Üniversite: Malatya Turgut Özal Üniversitesi
 """
             
-            send_mail(
+            from ozal_online.mail_backend import send_site_mail
+            send_site_mail(
                 subject,
                 message,
-                settings.DEFAULT_FROM_EMAIL,
+                None,
                 [recipient_email],
                 fail_silently=False,
             )

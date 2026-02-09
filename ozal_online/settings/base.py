@@ -144,33 +144,17 @@ CRISPY_TEMPLATE_PACK = "bootstrap5"
 
 AUTH_USER_MODEL = 'accounts.User'
 
-try:
-    from ozal_online.models import SiteSettings
-    _site_settings = SiteSettings.load()
-    if _site_settings.email_enabled:
-        EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-        EMAIL_HOST = _site_settings.email_host or 'smtp.gmail.com'
-        EMAIL_PORT = _site_settings.email_port or 587
-        EMAIL_USE_TLS = _site_settings.email_use_tls
-        EMAIL_HOST_USER = _site_settings.email_host_user or ''
-        EMAIL_HOST_PASSWORD = _site_settings.email_host_password or ''
-        DEFAULT_FROM_EMAIL = _site_settings.email_from or _site_settings.email_host_user or ''
-    else:
-        EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-        EMAIL_HOST = 'smtp.gmail.com'
-        EMAIL_PORT = 587
-        EMAIL_USE_TLS = True
-        EMAIL_HOST_USER = ''
-        EMAIL_HOST_PASSWORD = ''
-        DEFAULT_FROM_EMAIL = ''
-except Exception:
-    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-    EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
-    EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
-    EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() == 'true'
-    EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
-    EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
-    DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', '')
+# E-posta: Her gönderimde SiteSettings'ten okunur (ozal_online.mail_backend.SiteSettingsSMTPBackend).
+# Panelden yapılan değişiklikler sunucu yeniden başlatılmadan uygulanır.
+EMAIL_BACKEND = 'ozal_online.mail_backend.SiteSettingsSMTPBackend'
+# Varsayılan değerler (SiteSettings yüklenemezse veya ilk açılışta kullanılabilir)
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() == 'true'
+EMAIL_USE_SSL = False
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@localhost')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
