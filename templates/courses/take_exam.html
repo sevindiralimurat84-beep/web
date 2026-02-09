@@ -76,12 +76,59 @@
 
     .question-image {
         transition: transform 0.3s ease;
+        max-height: 280px;
+        width: auto;
+        object-fit: contain;
+        cursor: pointer;
     }
 
     .question-image:hover {
         transform: scale(1.02);
     }
 
+    /* Soru resmi sadece sol sütunda, şıklarla çakışmasın */
+    .question-image-wrap {
+        display: inline-block;
+        max-width: 100%;
+    }
+    .question-content-col {
+        overflow: hidden;
+    }
+    .answers-col {
+        min-width: 0;
+    }
+
+    /* Sınav formu kalan ekranı doldursun, sayfa scrollu gereksin */
+    .exam-form-fullheight {
+        display: flex;
+        flex-direction: column;
+        min-height: calc(100vh - 220px);
+    }
+    .exam-form-fullheight .row {
+        flex: 1;
+        min-height: 0;
+        align-items: stretch;
+    }
+    .exam-form-fullheight .col-lg-8 {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+    /* Sadece görünen soru kartı kalan yüksekliği doldurup içeriği scroll yapsın */
+    .exam-form-fullheight .col-lg-8 .question-page[style*="block"] {
+        flex: 1;
+        min-height: 0;
+        display: flex !important;
+        flex-direction: column;
+    }
+    .exam-form-fullheight .question-card .card-body {
+        flex: 1;
+        overflow-y: auto;
+        min-height: 0;
+    }
+    .exam-form-fullheight .question-card {
+        margin-bottom: 0;
+    }
     /* Sağda soru grid alanı */
     .exam-sidebar {
         position: sticky;
@@ -116,31 +163,24 @@
 {% endblock %}
 
 {% block content %}
-<div class="page-header mb-4">
+<div class="page-header mb-2">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
         <div>
             <h2 class="mb-2 fw-bold"><i class="bi bi-pencil-square"></i> {{ exam.title }}</h2>
-            <p class="mb-0 text-muted">{{ exam.course.name }}</p>
+            <p class="mb-0 opacity-75">{{ exam.course.name }}</p>
+        </div>
+        <div class="text-end text-md-nowrap">
+            <div class="small opacity-90 mb-1"><strong>Sınav Bilgileri</strong></div>
+            <div class="d-flex flex-wrap justify-content-end gap-3 small">
+                <span><i class="bi bi-clock"></i> {{ exam.duration }} dk</span>
+                <span><i class="bi bi-question-circle"></i> {{ questions.count }} soru</span>
+                <span><i class="bi bi-check-circle"></i> Geçme: %{{ exam.passing_score }}</span>
+            </div>
         </div>
     </div>
 </div>
 
-<div class="alert alert-info shadow-sm border-0">
-    <div class="d-flex gap-3">
-        <i class="bi bi-info-circle-fill fs-4 text-info"></i>
-        <div>
-            <strong class="d-block mb-1">Sınav Bilgileri:</strong>
-            <ul class="mb-0 ps-3">
-                <li>Süre: {{ exam.duration }} dakika</li>
-                <li>Toplam Soru: {{ questions.count }}</li>
-                <li>Geçme Notu: {{ exam.passing_score }}%</li>
-                <li><strong>Önemli:</strong> Sınav ekranından ayrılırsanız (başka sekmeye geçmek vb.) sınavınız otomatik olarak sonlandırılır.</li>
-            </ul>
-        </div>
-    </div>
-</div>
-
-<form method="post" id="examForm">
+<form method="post" id="examForm" class="exam-form-fullheight">
     {% csrf_token %}
     <div class="row g-4">
         {# Sol: sadece soru alanı – sağında boşluk (sağ sütun için) #}
@@ -153,27 +193,33 @@
                 <span class="badge bg-primary rounded-pill">{{ question.points }} puan</span>
             </div>
         </div>
-        <div class="card-body p-4">
-            <p class="mb-4 lead" style="font-size: 1.1rem;">{{ question.question_text }}</p>
-
-            {% if question.question_image %}
-            <div class="mb-4 text-center position-relative" style="display: inline-block;">
-                <img src="{{ question.question_image.url }}" alt="Soru görseli" class="img-fluid rounded shadow-sm question-image" style="max-height: 400px; cursor: pointer;" onclick="openImageModal('{{ question.question_image.url }}')">
-                <button type="button" class="btn btn-light btn-sm position-absolute top-0 end-0 m-2 image-zoom-btn" onclick="openImageModal('{{ question.question_image.url }}')" style="border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.2); z-index: 10;" title="Görseli büyüt">
-                    <i class="bi bi-arrows-fullscreen text-primary"></i>
-                </button>
-            </div>
-            {% endif %}
-
-            <div class="answers d-flex flex-column gap-2">
-                {% for answer in question.answers.all %}
-                <div class="form-check p-0">
-                    <input class="btn-check question-radio" type="radio" name="question_{{ question.id }}" id="answer_{{ answer.id }}" value="{{ answer.id }}" data-question-index="{{ forloop.parentloop.counter0 }}">
-                    <label class="btn btn-outline-secondary w-100 text-start py-3 px-4 border-2" for="answer_{{ answer.id }}">
-                        <i class="bi bi-circle me-2"></i> {{ answer.answer_text }}
-                    </label>
+        <div class="card-body p-4 d-flex flex-column">
+            <div class="row g-4 flex-grow-1 min-height-0">
+                {# Sol: soru metni + resim (resim şıklara taşmasın) #}
+                <div class="col-12 col-lg-6 question-content-col">
+                    <p class="mb-3 lead" style="font-size: 1.1rem;">{{ question.question_text }}</p>
+                    {% if question.question_image %}
+                    <div class="question-image-wrap text-center position-relative">
+                        <img src="{{ question.question_image.url }}" alt="Soru görseli" class="img-fluid rounded shadow-sm question-image" onclick="openImageModal('{{ question.question_image.url }}')">
+                        <button type="button" class="btn btn-light btn-sm position-absolute top-0 end-0 m-2 image-zoom-btn" onclick="openImageModal('{{ question.question_image.url }}')" style="border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.2); z-index: 10;" title="Görseli büyüt">
+                            <i class="bi bi-arrows-fullscreen text-primary"></i>
+                        </button>
+                    </div>
+                    {% endif %}
                 </div>
-                {% endfor %}
+                {# Sağ: şıklar (resimle çakışmaz) #}
+                <div class="col-12 col-lg-6 answers-col">
+                    <div class="answers d-flex flex-column gap-2">
+                        {% for answer in question.answers.all %}
+                        <div class="form-check p-0">
+                            <input class="btn-check question-radio" type="radio" name="question_{{ question.id }}" id="answer_{{ answer.id }}" value="{{ answer.id }}" data-question-index="{{ forloop.parentloop.counter0 }}">
+                            <label class="btn btn-outline-secondary w-100 text-start py-3 px-4 border-2 d-block" for="answer_{{ answer.id }}">
+                                <i class="bi bi-circle me-2"></i> {{ answer.answer_text }}
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
             </div>
         </div>
     </div>

@@ -15,34 +15,34 @@
   </div>
 </div>
 
-<div class="row mb-4">
+<div class="row g-3 mb-3">
   <div class="col-md-4">
     <div class="card text-center">
-      <div class="card-body">
-        <h5 class="text-muted">Toplam Katılımcı</h5>
-        <h2 class="text-primary">{{ results.count }}</h2>
+      <div class="card-body py-3">
+        <h6 class="text-muted small mb-1">Toplam Katılımcı</h6>
+        <h4 class="text-primary mb-0">{{ results.count }}</h4>
       </div>
     </div>
   </div>
   <div class="col-md-4">
     <div class="card text-center">
-      <div class="card-body">
-        <h5 class="text-muted">Ortalama Puan</h5>
-        <h2 class="text-success">
+      <div class="card-body py-3">
+        <h6 class="text-muted small mb-1">Ortalama Puan</h6>
+        <h4 class="text-success mb-0">
           {% if results %}
             {{ exam.get_average_score }}%
           {% else %}
             0%
           {% endif %}
-        </h2>
+        </h4>
       </div>
     </div>
   </div>
   <div class="col-md-4">
     <div class="card text-center">
-      <div class="card-body">
-        <h5 class="text-muted">Geçme Notu</h5>
-        <h2 class="text-warning">{{ exam.passing_score }}%</h2>
+      <div class="card-body py-3">
+        <h6 class="text-muted small mb-1">Geçme Notu</h6>
+        <h4 class="text-warning mb-0">{{ exam.passing_score }}%</h4>
       </div>
     </div>
   </div>
@@ -50,7 +50,7 @@
 
 {% if results %}
   <div class="card">
-    <div class="card-header" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+    <div class="card-header card-header-minimal">
       <h5 class="mb-0"><i class="bi bi-people"></i> Öğrenci Sonuçları</h5>
     </div>
     <div class="card-body">

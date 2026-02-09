@@ -63,14 +63,14 @@
 </div>
 
 <div class="card">
-  <div class="card-header" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+  <div class="card-header card-header-minimal">
     <div class="d-flex justify-content-between align-items-center flex-wrap">
-      <h5 class="mb-0" style="color: white;"><i class="bi bi-book"></i> Derslerim</h5>
+      <h5 class="mb-0"><i class="bi bi-book"></i> Derslerim</h5>
       <div class="mt-2 mt-md-0">
         {% if courses_page %}
-          <span class="badge bg-light text-dark">{{ courses_page.paginator.count }} ders</span>
+          <span class="badge bg-secondary">{{ courses_page.paginator.count }} ders</span>
         {% else %}
-          <span class="badge bg-light text-dark">0 ders</span>
+          <span class="badge bg-secondary">0 ders</span>
         {% endif %}
       </div>
     </div>
@@ -136,7 +136,7 @@
       {# Arama Çubuğu #}
       <div class="mb-3">
         <div class="input-group">
-          <span class="input-group-text" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white; border: none;">
+          <span class="input-group-text input-group-text-minimal">
             <i class="bi bi-search"></i>
           </span>
           <input type="text" id="searchTeacherCourses" class="form-control" placeholder="Derslerde ara (ad, kod, fakülte, bölüm, sınıf, tarih, saat...)">
@@ -146,20 +146,20 @@
         </div>
       </div>
       <div class="table-responsive">
-        <table id="teacherCoursesTable" class="table table-hover align-middle">
-          <thead style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+        <table id="teacherCoursesTable" class="table table-hover align-middle table-header-minimal">
+          <thead>
             <tr>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-book"></i> Ders Adı</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-key"></i> Kod</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-building"></i> Fakülte</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-diagram-3"></i> Bölüm</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-people"></i> Sınıf</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-calendar"></i> Tarih</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-calendar-day"></i> Gün</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-clock"></i> Saat</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-people-fill"></i> Öğrenciler</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-broadcast"></i> Durum</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-gear"></i> Yönetim</th>
+              <th><i class="bi bi-book"></i> Ders Adı</th>
+              <th><i class="bi bi-key"></i> Kod</th>
+              <th><i class="bi bi-building"></i> Fakülte</th>
+              <th><i class="bi bi-diagram-3"></i> Bölüm</th>
+              <th><i class="bi bi-people"></i> Sınıf</th>
+              <th><i class="bi bi-calendar"></i> Tarih</th>
+              <th><i class="bi bi-calendar-day"></i> Gün</th>
+              <th><i class="bi bi-clock"></i> Saat</th>
+              <th><i class="bi bi-people-fill"></i> Öğrenciler</th>
+              <th><i class="bi bi-broadcast"></i> Durum</th>
+              <th><i class="bi bi-gear"></i> Yönetim</th>
             </tr>
           </thead>
           <tbody>
@@ -369,23 +369,23 @@
 {# Bekleyen Kayıtlar #}
 {% if pending_enrollments %}
   <div class="card mt-4">
-    <div class="card-header" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
-      <h5 class="mb-0" style="color: white;">
+    <div class="card-header card-header-minimal">
+      <h5 class="mb-0">
         <i class="bi bi-clock-history"></i> Bekleyen Kayıt Talepleri 
         <span class="badge bg-danger">{{ pending_enrollments.count }}</span>
       </h5>
     </div>
   <div class="card-body p-0">
     <div class="table-responsive">
-      <table class="table table-hover mb-0">
-        <thead style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+      <table class="table table-hover mb-0 table-header-minimal">
+        <thead>
           <tr>
-            <th style="color: white; font-weight: 600;">Öğrenci</th>
-            <th style="color: white; font-weight: 600;">E-posta</th>
-            <th style="color: white; font-weight: 600;">Ders</th>
-            <th style="color: white; font-weight: 600;">Ders Kodu</th>
-            <th style="color: white; font-weight: 600;">Tarih</th>
-            <th style="color: white; font-weight: 600;">İşlemler</th>
+            <th>Öğrenci</th>
+            <th>E-posta</th>
+            <th>Ders</th>
+            <th>Ders Kodu</th>
+            <th>Tarih</th>
+            <th>İşlemler</th>
           </tr>
         </thead>
         <tbody>
@@ -513,14 +513,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
 {# Katılma Talepleri Bölümü #}
 <div class="card mt-4" id="enrollment-requests">
-  <div class="card-header" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+  <div class="card-header card-header-minimal">
     <div class="d-flex justify-content-between align-items-center flex-wrap">
-      <h5 class="mb-0" style="color: white;"><i class="bi bi-person-check"></i> Katılma Talepleri</h5>
+      <h5 class="mb-0"><i class="bi bi-person-check"></i> Katılma Talepleri</h5>
       <div class="mt-2 mt-md-0">
         {% if enrollments_page %}
-          <span class="badge bg-light text-dark">{{ enrollments_page.paginator.count }} talep</span>
+          <span class="badge bg-secondary">{{ enrollments_page.paginator.count }} talep</span>
         {% else %}
-          <span class="badge bg-light text-dark">0 talep</span>
+          <span class="badge bg-secondary">0 talep</span>
         {% endif %}
       </div>
     </div>
@@ -530,7 +530,7 @@ document.addEventListener('DOMContentLoaded', function() {
       {# Arama Çubuğu #}
       <div class="mb-3">
         <div class="input-group">
-          <span class="input-group-text" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white; border: none;">
+          <span class="input-group-text input-group-text-minimal">
             <i class="bi bi-search"></i>
           </span>
           <input type="text" id="searchEnrollments" class="form-control" placeholder="Kayıtlarda ara (öğrenci, ders, kod, tarih, saat...)">
@@ -540,16 +540,16 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
       </div>
       <div class="table-responsive">
-        <table id="enrollmentsTable" class="table table-hover align-middle">
-          <thead style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+        <table id="enrollmentsTable" class="table table-hover align-middle table-header-minimal">
+          <thead>
             <tr>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-person"></i> Öğrenci</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-book"></i> Ders</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-key"></i> Kod</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-calendar"></i> Tarih</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-clock"></i> Saat</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-info-circle"></i> Bilgi</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-gear"></i> İşlemler</th>
+              <th><i class="bi bi-person"></i> Öğrenci</th>
+              <th><i class="bi bi-book"></i> Ders</th>
+              <th><i class="bi bi-key"></i> Kod</th>
+              <th><i class="bi bi-calendar"></i> Tarih</th>
+              <th><i class="bi bi-clock"></i> Saat</th>
+              <th><i class="bi bi-info-circle"></i> Bilgi</th>
+              <th><i class="bi bi-gear"></i> İşlemler</th>
             </tr>
           </thead>
           <tbody>

@@ -1136,10 +1136,16 @@ def exam_edit(request, exam_id):
     if request.user.role != User.Roles.TEACHER:
         return redirect('my_courses')
     from courses.models import Exam
+    from django.utils import timezone
     exam = get_object_or_404(Exam, id=exam_id)
     if exam.created_by != request.user:
         messages.error(request, 'Bu sınavı düzenleme yetkiniz yok.')
         return redirect('exam_list')
+
+    now = timezone.now()
+    if now >= exam.start_date:
+        messages.error(request, 'Başlamış veya zamanı geçen sınavlarda düzenleme yapılamaz.')
+        return redirect('exam_detail', exam_id=exam.id)
 
     if request.method == 'POST':
         title = request.POST.get('title')
@@ -1237,7 +1243,9 @@ def exam_detail(request, exam_id):
     
     now = timezone.now()
     is_exam_passed = now > exam.end_date
-    
+    is_exam_started = now >= exam.start_date
+    can_edit_exam_info = not is_exam_passed and not is_exam_started and request.user.role == User.Roles.TEACHER and exam.created_by == request.user
+
     questions = Question.objects.filter(exam=exam).order_by('order')
 
     if request.method == 'POST' and request.user.role == User.Roles.TEACHER:
@@ -1294,6 +1302,8 @@ def exam_detail(request, exam_id):
         'exam': exam,
         'questions': questions,
         'is_exam_passed': is_exam_passed,
+        'is_exam_started': is_exam_started,
+        'can_edit_exam_info': can_edit_exam_info,
         'remaining_questions': remaining_questions,
     })
 
@@ -1302,11 +1312,17 @@ def exam_detail(request, exam_id):
 def exam_question_edit(request, exam_id, question_id):
     """Sınav sorusunu düzenle"""
     from courses.models import Exam, Question, Answer
+    from django.utils import timezone
 
     exam = get_object_or_404(Exam, id=exam_id)
     if request.user.role != User.Roles.TEACHER or exam.created_by != request.user:
         messages.error(request, 'Bu sınava erişim yetkiniz yok.')
         return redirect('exam_list')
+
+    now = timezone.now()
+    if now >= exam.start_date:
+        messages.error(request, 'Başlamış veya zamanı geçen sınavlarda soru düzenlenemez.')
+        return redirect('exam_detail', exam_id=exam.id)
 
     question = get_object_or_404(Question, id=question_id, exam=exam)
     answers = list(question.answers.order_by('order'))

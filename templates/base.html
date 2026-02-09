@@ -45,8 +45,14 @@
         padding: 1rem 0;
         position: sticky;
         top: 0;
-        z-index: 1000;
+        z-index: 1030;
         backdrop-filter: blur(10px);
+      }
+      
+      /* Menü dropdown her zaman içeriğin üstünde (sticky kartlar vs. altında kalmaması için) */
+      .navbar .dropdown-menu,
+      #navbarMenuDropdownMenu {
+        z-index: 1050 !important;
       }
       
       a {
@@ -142,6 +148,7 @@
       #navbarMenuDropdownMenu {
         background: #fff !important;
         border: 1px solid rgba(0,0,0,0.1) !important;
+        z-index: 1050 !important;
       }
       #navbarMenuDropdownMenu .dropdown-header {
         color: #212529 !important;
@@ -266,16 +273,68 @@
       
       .page-header {
         background: var(--mtu-gradient);
-        color: white;
-        padding: 2rem;
-        border-radius: 16px;
-        margin-bottom: 2rem;
-        box-shadow: 0 4px 20px rgba(12, 45, 90, 0.15);
+        color: #fff;
+        padding: 0.9rem 1rem;
+        margin-bottom: 1.25rem;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(12, 45, 90, 0.12);
       }
       
       .page-header h1, .page-header h2, .page-header h3 {
         margin: 0;
-        color: white;
+        color: #fff;
+        font-weight: 600;
+        font-size: 1.2rem;
+        letter-spacing: -0.02em;
+      }
+      
+      .page-header .opacity-75 {
+        color: rgba(255,255,255,0.9);
+        font-size: 0.8125rem;
+      }
+      
+      .page-header .btn-light {
+        background: #fff;
+        color: var(--mtu-navy);
+        border: none;
+        font-weight: 500;
+        padding: 0.4rem 0.85rem;
+        font-size: 0.875rem;
+      }
+      
+      .page-header .btn-light:hover {
+        background: #f0f0f0;
+        color: var(--mtu-navy);
+      }
+      
+      .card-header-minimal {
+        background: var(--mtu-gradient);
+        color: #fff;
+        border: none;
+        font-weight: 600;
+        padding: 0.6rem 1rem;
+        font-size: 0.95rem;
+      }
+      
+      .card-header-minimal .mb-0,
+      .card-header-minimal h5 {
+        color: #fff;
+        font-size: 0.95rem;
+      }
+      
+      .table-header-minimal thead th {
+        background: var(--mtu-gradient) !important;
+        color: #fff !important;
+        border: none;
+        font-weight: 600;
+        font-size: 0.8125rem;
+        padding: 0.5rem 0.75rem;
+      }
+      
+      .input-group-text-minimal {
+        background: var(--mtu-gradient) !important;
+        color: #fff !important;
+        border: 1px solid rgba(255,255,255,0.2);
       }
       
       .btn-group .btn {
@@ -367,10 +426,10 @@
         .navbar-collapse { margin-top: 0.5rem; }
         .navbar .d-flex.gap-2 { gap: 0.5rem !important; }
         .container { padding-left: 0.75rem; padding-right: 0.75rem; }
-        .page-header { padding: 1.25rem 1rem; margin-bottom: 1.5rem; }
-        .page-header h1 { font-size: 1.5rem; }
-        .page-header h2 { font-size: 1.35rem; }
-        .page-header h3 { font-size: 1.2rem; }
+        .page-header { padding: 0.75rem 0.85rem; margin-bottom: 1.25rem; }
+        .page-header h1 { font-size: 1.25rem; }
+        .page-header h2 { font-size: 1.15rem; }
+        .page-header h3 { font-size: 1.05rem; }
         .card-body { padding: 1rem; }
         .card-header { padding: 0.75rem 1rem; }
         .btn { padding: 0.5rem 0.75rem; font-size: 0.875rem; }
@@ -382,9 +441,9 @@
         .navbar-brand .brand-subtitle { font-size: 0.7rem; }
         .btn-outline-light { padding: 0.4rem 0.75rem; font-size: 0.8125rem; }
         .container { padding-left: 0.5rem; padding-right: 0.5rem; margin-left: auto; margin-right: auto; }
-        .page-header { padding: 1rem 0.75rem; margin-bottom: 1rem; border-radius: 12px; }
-        .page-header h1 { font-size: 1.35rem; }
-        .page-header h2 { font-size: 1.2rem; }
+        .page-header { padding: 0.65rem 0.75rem; margin-bottom: 0.9rem; }
+        .page-header h1 { font-size: 1.1rem; }
+        .page-header h2 { font-size: 1rem; }
         .page-header .d-flex.flex-wrap { flex-direction: column; align-items: stretch !important; }
         .page-header .gap-2, .page-header .gap-3 { gap: 0.5rem !important; }
         .card { border-radius: 12px; }
@@ -404,8 +463,8 @@
 
       @media (max-width: 575.98px) {
         .navbar-brand img { width: 40px; height: 40px; }
-        .page-header h1 { font-size: 1.2rem; }
-        .page-header h2 { font-size: 1.1rem; }
+        .page-header h1 { font-size: 1.05rem; }
+        .page-header h2 { font-size: 0.95rem; }
         .btn-sm { padding: 0.35rem 0.6rem; font-size: 0.8rem; }
         .badge { font-size: 0.7rem; padding: 0.35rem 0.5rem; }
         .pagination { flex-wrap: wrap; justify-content: center; gap: 0.25rem; }

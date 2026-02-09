@@ -51,22 +51,22 @@
 {% if is_guest_student %}
   {# Misafir Öğrenci: Kabul Edildiğim Dersler #}
   <div class="card mb-4">
-    <div class="card-header" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+    <div class="card-header card-header-minimal">
       <div class="d-flex justify-content-between align-items-center flex-wrap">
-        <h5 class="mb-0" style="color: white;"><i class="bi bi-check-circle"></i> Kabul Edildiğim Dersler</h5>
+        <h5 class="mb-0"><i class="bi bi-check-circle"></i> Kabul Edildiğim Dersler</h5>
         <div class="mt-2 mt-md-0">
-          <span class="badge bg-light text-dark">{{ courses_page.paginator.count }} ders</span>
+          <span class="badge bg-secondary">{{ courses_page.paginator.count }} ders</span>
         </div>
       </div>
     </div>
 {% else %}
   {# Normal Öğrenci: Derslerim #}
   <div class="card">
-    <div class="card-header" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+    <div class="card-header card-header-minimal">
       <div class="d-flex justify-content-between align-items-center flex-wrap">
-        <h5 class="mb-0" style="color: white;"><i class="bi bi-book"></i> Derslerim</h5>
+        <h5 class="mb-0"><i class="bi bi-book"></i> Derslerim</h5>
         <div class="mt-2 mt-md-0">
-          <span class="badge bg-light text-dark">{{ courses_page.paginator.count }} ders</span>
+          <span class="badge bg-secondary">{{ courses_page.paginator.count }} ders</span>
         </div>
       </div>
     </div>
@@ -130,7 +130,7 @@
       {# Arama Çubuğu #}
       <div class="mb-3">
         <div class="input-group">
-          <span class="input-group-text" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white; border: none;">
+          <span class="input-group-text input-group-text-minimal">
             <i class="bi bi-search"></i>
           </span>
           <input type="text" id="searchCourses" class="form-control" placeholder="Derslerde ara (ad, kod, akademisyen, tarih, saat...)">
@@ -140,17 +140,17 @@
         </div>
       </div>
       <div class="table-responsive">
-        <table id="coursesTable" class="table table-hover align-middle">
-          <thead style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+        <table id="coursesTable" class="table table-hover align-middle table-header-minimal">
+          <thead>
             <tr>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-book"></i> Ders Adı</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-key"></i> Kod</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-person"></i> Akademisyen</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-calendar"></i> Tarih</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-calendar-day"></i> Gün</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-clock"></i> Saat</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-broadcast"></i> Durum</th>
-              <th style="color: white; font-weight: 600;"><i class="bi bi-gear"></i> İşlemler</th>
+              <th><i class="bi bi-book"></i> Ders Adı</th>
+              <th><i class="bi bi-key"></i> Kod</th>
+              <th><i class="bi bi-person"></i> Akademisyen</th>
+              <th><i class="bi bi-calendar"></i> Tarih</th>
+              <th><i class="bi bi-calendar-day"></i> Gün</th>
+              <th><i class="bi bi-clock"></i> Saat</th>
+              <th><i class="bi bi-broadcast"></i> Durum</th>
+              <th><i class="bi bi-gear"></i> İşlemler</th>
             </tr>
           </thead>
           <tbody>
@@ -298,14 +298,14 @@
 {% if is_guest_student %}
   {# Misafir Öğrenci: Tüm Dersler (Katılma Talebi Gönderebileceği) #}
   <div class="card mt-4">
-    <div class="card-header" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+    <div class="card-header card-header-minimal">
       <div class="d-flex justify-content-between align-items-center flex-wrap">
-        <h5 class="mb-0" style="color: white;"><i class="bi bi-list-ul"></i> Tüm Dersler</h5>
+        <h5 class="mb-0"><i class="bi bi-list-ul"></i> Tüm Dersler</h5>
         <div class="mt-2 mt-md-0">
           {% if all_available_courses_page %}
-            <span class="badge bg-light text-dark">{{ all_available_courses_page.paginator.count }} ders</span>
+            <span class="badge bg-secondary">{{ all_available_courses_page.paginator.count }} ders</span>
           {% else %}
-            <span class="badge bg-light text-dark">0 ders</span>
+            <span class="badge bg-secondary">0 ders</span>
           {% endif %}
         </div>
       </div>
@@ -370,7 +370,7 @@
         {# Arama Çubuğu #}
         <div class="mb-3">
           <div class="input-group">
-            <span class="input-group-text" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white; border: none;">
+            <span class="input-group-text input-group-text-minimal">
               <i class="bi bi-search"></i>
             </span>
             <input type="text" id="searchAllCourses" class="form-control" placeholder="Tüm derslerde ara (ad, kod, akademisyen, tarih, saat...)">
@@ -380,17 +380,17 @@
           </div>
         </div>
         <div class="table-responsive">
-          <table id="allCoursesTable" class="table table-hover align-middle">
-            <thead style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+          <table id="allCoursesTable" class="table table-hover align-middle table-header-minimal">
+            <thead>
               <tr>
-                <th style="color: white; font-weight: 600;"><i class="bi bi-book"></i> Ders Adı</th>
-                <th style="color: white; font-weight: 600;"><i class="bi bi-key"></i> Kod</th>
-                <th style="color: white; font-weight: 600;"><i class="bi bi-person"></i> Akademisyen</th>
-                <th style="color: white; font-weight: 600;"><i class="bi bi-calendar"></i> Tarih</th>
-                <th style="color: white; font-weight: 600;"><i class="bi bi-calendar-day"></i> Gün</th>
-                <th style="color: white; font-weight: 600;"><i class="bi bi-clock"></i> Saat</th>
-                <th style="color: white; font-weight: 600;"><i class="bi bi-broadcast"></i> Durum</th>
-                <th style="color: white; font-weight: 600;"><i class="bi bi-gear"></i> İşlemler</th>
+                <th><i class="bi bi-book"></i> Ders Adı</th>
+                <th><i class="bi bi-key"></i> Kod</th>
+                <th><i class="bi bi-person"></i> Akademisyen</th>
+                <th><i class="bi bi-calendar"></i> Tarih</th>
+                <th><i class="bi bi-calendar-day"></i> Gün</th>
+                <th><i class="bi bi-clock"></i> Saat</th>
+                <th><i class="bi bi-broadcast"></i> Durum</th>
+                <th><i class="bi bi-gear"></i> İşlemler</th>
               </tr>
             </thead>
             <tbody>

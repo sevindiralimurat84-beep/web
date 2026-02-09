@@ -1,5 +1,13 @@
 {% extends 'base.html' %}
 {% block title %}{{ exam.title }} - Soru Ekleme{% endblock %}
+{% block extra_css %}
+<style>
+  .exam-questions-list .exam-question-item:last-child { border-bottom: none !important; }
+  .exam-questions-list::-webkit-scrollbar { width: 8px; }
+  .exam-questions-list::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+  .exam-questions-list::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+</style>
+{% endblock %}
 {% block content %}
 <div class="page-header">
   <div class="d-flex justify-content-between align-items-center flex-wrap">
@@ -15,34 +23,37 @@
   </div>
 </div>
 
-<div class="row">
+<div class="row g-3">
+  {# Sol: Soru ekleme formu + Eklenen sorular listesi #}
   <div class="col-lg-8">
     {% if is_exam_passed %}
-      <div class="alert alert-warning mb-4">
+      <div class="alert alert-warning mb-3">
         <i class="bi bi-exclamation-triangle-fill me-2"></i>
-        <strong>⏰ Zamanı Geçen Sınav:</strong> Bu sınavın tarihi ve saati geçmiştir ({{ exam.end_date|date:"d.m.Y H:i" }}). Yeni soru eklenemez. Sadece mevcut sorular ve sonuçlar görüntülenebilir.
+        <strong>⏰ Zamanı Geçen Sınav:</strong> Bu sınavın tarihi ve saati geçmiştir ({{ exam.end_date|date:"d.m.Y H:i" }}). Düzenleme yapılamaz, sadece mevcut sorular ve sonuçlar görüntülenebilir.
+      </div>
+    {% elif is_exam_started %}
+      <div class="alert alert-info mb-3">
+        <i class="bi bi-info-circle-fill me-2"></i>
+        <strong>Sınav başladı:</strong> Bu sınavda artık düzenleme yapılamaz. Sadece görüntüleme yapabilirsiniz.
       </div>
     {% endif %}
-    {% if not is_exam_passed and request.user.role == 'teacher' and remaining_questions > 0 %}
-    <div class="card mb-4">
-      <div class="card-header" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+    {% if can_edit_exam_info and remaining_questions > 0 %}
+    <div class="card mb-3">
+      <div class="card-header card-header-minimal">
         <h5 class="mb-0"><i class="bi bi-plus-circle"></i> Yeni Soru Ekle ({{ remaining_questions }} soru hakkı kaldı)</h5>
       </div>
       <div class="card-body">
         <form method="post" enctype="multipart/form-data">
           {% csrf_token %}
-          
           <div class="mb-3">
             <label for="question_text" class="form-label"><i class="bi bi-question-circle"></i> Soru Metni <span class="text-danger">*</span></label>
             <textarea name="question_text" id="question_text" class="form-control" rows="4" required placeholder="Soru metnini buraya yazın..."></textarea>
           </div>
-          
           <div class="mb-3">
             <label for="question_image" class="form-label"><i class="bi bi-image"></i> Soru Fotoğrafı (İsteğe Bağlı)</label>
             <input type="file" name="question_image" id="question_image" class="form-control" accept="image/*">
             <small class="text-muted">Soru için görsel ekleyebilirsiniz (JPG, PNG, GIF)</small>
           </div>
-          
           <div class="row mb-3">
             <div class="col-md-6">
               <label for="question_points" class="form-label"><i class="bi bi-star"></i> Puan</label>
@@ -58,12 +69,9 @@
               </select>
             </div>
           </div>
-          
           <div id="answers-container">
             <label class="form-label"><i class="bi bi-check-circle"></i> Cevaplar <span class="text-danger">*</span></label>
-            <div id="answers-list">
-              <!-- Cevaplar JavaScript ile dinamik olarak eklenecek -->
-            </div>
+            <div id="answers-list"></div>
             <div class="mb-3">
               <label for="correct_answer" class="form-label"><i class="bi bi-check2-circle"></i> Doğru Cevap</label>
               <select name="correct_answer" id="correct_answer" class="form-select" required>
@@ -74,48 +82,112 @@
               </select>
             </div>
           </div>
-          
-          <button type="submit" class="btn btn-primary">
-            <i class="bi bi-check-circle"></i> Soruyu Ekle
-          </button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle"></i> Soruyu Ekle</button>
         </form>
       </div>
     </div>
     {% endif %}
-  </div>
-  
-  <div class="col-lg-4">
+
+    {# Eklenen sorular — sol alanda, kaydırılabilir liste #}
+    {% if questions %}
     <div class="card">
-      <div class="card-header d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #0c2d5a 0%, #0ea6c6 100%); color: white;">
+      <div class="card-header card-header-minimal d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-list-ul"></i> Eklenen Sorular ({{ questions.count }}/{{ exam.total_questions }})</h5>
+      </div>
+      <div class="card-body p-0">
+        <div class="exam-questions-list" style="max-height: 70vh; overflow-y: auto;">
+          {% for question in questions %}
+          <div class="exam-question-item border-bottom p-3">
+            <div class="row g-3 align-items-start">
+              {# Sol: soru metni + resim #}
+              <div class="col-12 col-md-6 question-content-col">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                  <span class="badge bg-primary rounded-pill">Soru {{ question.order }}</span>
+                  <span class="text-muted small">({{ question.points }} puan)</span>
+                  {% if can_edit_exam_info %}
+                  <div class="d-flex gap-1 ms-auto">
+                    <a href="{% url 'exam_question_edit' exam.id question.id %}" class="btn btn-sm btn-outline-primary" title="Düzenle">
+                      <i class="bi bi-pencil"></i>
+                    </a>
+                    <form method="post" action="{% url 'exam_detail' exam.id %}" class="d-inline" onsubmit="return confirm('Bu soruyu silmek istediğinize emin misiniz?');">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="delete_question">
+                      <input type="hidden" name="question_id" value="{{ question.id }}">
+                      <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </form>
+                  </div>
+                  {% endif %}
+                </div>
+                <p class="mb-2 text-dark">{{ question.question_text }}</p>
+                {% if question.question_image %}
+                  <div class="question-image-wrap">
+                    <img src="{{ question.question_image.url }}" alt="Soru görseli" class="img-thumbnail" style="max-height: 200px; width: auto;">
+                  </div>
+                {% endif %}
+              </div>
+              {# Sağ: şıklar #}
+              <div class="col-12 col-md-6 answers-col">
+                <small class="text-muted d-block mb-1">Cevaplar:</small>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                  {% for answer in question.answers.all %}
+                    {% if answer.is_correct %}
+                      <span class="badge bg-success px-3 py-2">{{ answer.answer_text }}</span>
+                    {% else %}
+                      <span class="badge bg-secondary px-3 py-2">{{ answer.answer_text }}</span>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="card">
+      <div class="card-body text-center py-5 text-muted">
+        <i class="bi bi-question-circle" style="font-size: 2.5rem;"></i>
+        <p class="mt-2 mb-0">Henüz soru eklenmedi. Yukarıdaki formdan soru ekleyebilirsiniz.</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  {# Sağ: Sınav bilgileri #}
+  <div class="col-lg-4">
+    <div class="card sticky-top" style="top: 1rem;">
+      <div class="card-header card-header-minimal d-flex justify-content-between align-items-center">
         <h5 class="mb-0"><i class="bi bi-info-circle"></i> Sınav Bilgileri</h5>
-        {% if request.user.role == 'teacher' and exam.created_by_id == request.user.id %}
+        {% if can_edit_exam_info %}
         <a href="{% url 'exam_edit' exam.id %}" class="btn btn-sm btn-light" title="Sınav bilgilerini düzenle">
           <i class="bi bi-pencil"></i> Düzenle
         </a>
         {% endif %}
       </div>
       <div class="card-body">
-        <p><strong>Ders:</strong> {{ exam.course.name }}</p>
-        <p><strong>Süre:</strong> {{ exam.duration }} dakika</p>
-        <p><strong>Toplam Soru:</strong> {{ exam.total_questions }}</p>
-        <p><strong>Eklenen Soru:</strong> {{ questions.count }}</p>
-        <p><strong>Geçme Notu:</strong> {{ exam.passing_score }}%</p>
+        <p class="mb-2"><strong>Ders:</strong> {{ exam.course.name }}</p>
+        <p class="mb-2"><strong>Süre:</strong> {{ exam.duration }} dakika</p>
+        <p class="mb-2"><strong>Toplam Soru:</strong> {{ exam.total_questions }}</p>
+        <p class="mb-2"><strong>Eklenen Soru:</strong> {{ questions.count }}</p>
+        <p class="mb-2"><strong>Geçme Notu:</strong> {{ exam.passing_score }}%</p>
         <hr>
-        <p><strong>Başlangıç:</strong> {{ exam.start_date|date:"d.m.Y H:i" }}</p>
-        <p><strong>Bitiş:</strong> {{ exam.end_date|date:"d.m.Y H:i" }}</p>
-        
+        <p class="mb-2"><strong>Başlangıç:</strong> {{ exam.start_date|date:"d.m.Y H:i" }}</p>
+        <p class="mb-2"><strong>Bitiş:</strong> {{ exam.end_date|date:"d.m.Y H:i" }}</p>
         {% if remaining_questions == 0 %}
-          <div class="alert alert-success mt-3">
+          <div class="alert alert-success mt-3 py-2 small">
             <i class="bi bi-check-circle"></i> Tüm sorular eklendi!
           </div>
         {% else %}
-          <div class="alert alert-warning mt-3">
+          <div class="alert alert-warning mt-3 py-2 small">
             <i class="bi bi-exclamation-triangle"></i> {{ remaining_questions }} soru daha eklenmeli.
           </div>
         {% endif %}
-        {% if request.user.role == 'teacher' and exam.created_by_id == request.user.id %}
+        {% if can_edit_exam_info %}
         <div class="mt-3">
-          <a href="{% url 'exam_edit' exam.id %}" class="btn btn-primary w-100">
+          <a href="{% url 'exam_edit' exam.id %}" class="btn btn-primary w-100 btn-sm">
             <i class="bi bi-pencil"></i> Düzenle
           </a>
         </div>
@@ -124,60 +196,6 @@
     </div>
   </div>
 </div>
-
-{% if questions %}
-  <div class="card mt-4">
-    <div class="card-header">
-      <h5 class="mb-0"><i class="bi bi-list-ul"></i> Eklenen Sorular ({{ questions.count }}/{{ exam.total_questions }})</h5>
-    </div>
-    <div class="card-body">
-      <div class="list-group">
-        {% for question in questions %}
-          <div class="list-group-item">
-            <div class="d-flex justify-content-between align-items-start">
-              <div class="flex-grow-1">
-                <h6 class="mb-2">Soru {{ question.order }} ({{ question.points }} puan)</h6>
-                <p class="mb-2">{{ question.question_text }}</p>
-                {% if question.question_image %}
-                  <img src="{{ question.question_image.url }}" alt="Soru görseli" class="img-thumbnail" style="max-width: 200px;">
-                {% endif %}
-                <div class="mt-2">
-                  <small class="text-muted">Cevaplar:</small>
-                  <ul class="list-unstyled mb-0">
-                    {% for answer in question.answers.all %}
-                      <li>
-                        {% if answer.is_correct %}
-                          <span class="badge bg-success">{{ answer.answer_text }}</span>
-                        {% else %}
-                          <span class="badge bg-secondary">{{ answer.answer_text }}</span>
-                        {% endif %}
-                      </li>
-                    {% endfor %}
-                  </ul>
-                </div>
-              </div>
-              {% if not is_exam_passed and request.user.role == 'teacher' %}
-              <div class="d-flex gap-2 ms-2">
-                <a href="{% url 'exam_question_edit' exam.id question.id %}" class="btn btn-sm btn-outline-primary" title="Düzenle">
-                  <i class="bi bi-pencil"></i> Düzenle
-                </a>
-                <form method="post" action="{% url 'exam_detail' exam.id %}" class="d-inline" onsubmit="return confirm('Bu soruyu silmek istediğinize emin misiniz?');">
-                  {% csrf_token %}
-                  <input type="hidden" name="action" value="delete_question">
-                  <input type="hidden" name="question_id" value="{{ question.id }}">
-                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
-                    <i class="bi bi-trash"></i> Sil
-                  </button>
-                </form>
-              </div>
-              {% endif %}
-            </div>
-          </div>
-        {% endfor %}
-      </div>
-    </div>
-  </div>
-{% endif %}
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
