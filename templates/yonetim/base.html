@@ -8,17 +8,18 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     <style>
+        /* Ana proje paleti: MTÜ lacivert (#0c2d5a) + turkuaz (#0ea6c6) - Akademisyen paneli ile uyumlu */
         :root {
-            --panel-sidebar-bg: #0f172a;
+            --panel-sidebar-bg: #0c2d5a;
             --panel-sidebar-text: #e2e8f0;
-            --panel-sidebar-hover: #1e293b;
-            --panel-accent: #3b82f6;
-            --panel-topbar-bg: #1e293b;
-            --panel-content-bg: #0f172a;
-            --panel-card-bg: #1e293b;
-            --panel-card-border: rgba(255,255,255,0.06);
-            --panel-text: #e2e8f0;
-            --panel-text-muted: #94a3b8;
+            --panel-sidebar-hover: #0f3d6d;
+            --panel-accent: #0ea6c6;
+            --panel-topbar-bg: #0c2d5a;
+            --panel-content-bg: #f5f5f5;
+            --panel-card-bg: #ffffff;
+            --panel-card-border: rgba(0,0,0,0.08);
+            --panel-text: #212529;
+            --panel-text-muted: #6c757d;
         }
         body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--panel-content-bg); min-height: 100vh; color: var(--panel-text); }
         .panel-wrapper { display: flex; min-height: 100vh; }
@@ -34,7 +35,7 @@
             padding: 1.25rem 1.5rem;
             font-weight: 700;
             font-size: 1.1rem;
-            border-bottom: 1px solid rgba(255,255,255,0.08);
+            border-bottom: 1px solid rgba(255,255,255,0.12);
             display: flex;
             align-items: center;
             gap: 0.5rem;
@@ -52,7 +53,7 @@
             transition: background .2s, border-color .2s;
         }
         .panel-sidebar .nav-link:hover { background: var(--panel-sidebar-hover); color: #fff; }
-        .panel-sidebar .nav-link.active { background: rgba(59, 130, 246, 0.15); border-left-color: var(--panel-accent); color: #fff; }
+        .panel-sidebar .nav-link.active { background: rgba(14, 166, 198, 0.2); border-left-color: var(--panel-accent); color: #fff; }
         .panel-sidebar .nav-link i { width: 1.25rem; text-align: center; opacity: 0.9; }
         .panel-sidebar .nav-group .nav-link { padding-left: 2.25rem; }
         .panel-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
@@ -68,69 +69,70 @@
         }
         .panel-topbar .search-wrap { max-width: 280px; }
         .panel-topbar .search-wrap input {
-            background: rgba(255,255,255,0.08);
-            border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.2);
             color: #fff;
             padding: 0.5rem 1rem 0.5rem 2.5rem;
             border-radius: 8px;
         }
-        .panel-topbar .search-wrap input::placeholder { color: #94a3b8; }
+        .panel-topbar .search-wrap input::placeholder { color: rgba(255,255,255,0.7); }
         .panel-topbar .search-wrap { position: relative; }
-        .panel-topbar .search-wrap i { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: #94a3b8; }
+        .panel-topbar .search-wrap i { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: rgba(255,255,255,0.8); }
         .panel-topbar .user-menu { display: flex; align-items: center; gap: 0.75rem; }
         .panel-topbar .user-avatar {
             width: 36px; height: 36px; border-radius: 50%;
             background: var(--panel-accent); color: #fff;
             display: flex; align-items: center; justify-content: center; font-weight: 600;
         }
-        .panel-topbar .dropdown-menu { background: var(--panel-card-bg); border-color: var(--panel-card-border); }
-        .panel-topbar .dropdown-item { color: var(--panel-text); }
-        .panel-topbar .dropdown-item:hover { background: var(--panel-sidebar-hover); color: #fff; }
-        .panel-topbar .dropdown-divider { border-color: var(--panel-card-border); opacity: 1; }
+        .panel-topbar .dropdown-menu { background: #fff; border: 1px solid rgba(0,0,0,0.1); box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+        .panel-topbar .dropdown-item { color: #212529; }
+        .panel-topbar .dropdown-item:hover { background: #f0f7fa; color: #0c2d5a; }
+        .panel-topbar .dropdown-divider { border-color: rgba(0,0,0,0.08); opacity: 1; }
         .panel-content { flex: 1; padding: 1.5rem; overflow: auto; background: var(--panel-content-bg); color: var(--panel-text); }
         .panel-content .card {
             background: var(--panel-card-bg);
             border: 1px solid var(--panel-card-border);
             border-radius: 10px;
             color: var(--panel-text);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
         }
-        .panel-content .card-header { background: rgba(0,0,0,0.2); border-bottom: 1px solid var(--panel-card-border); color: var(--panel-text); }
-        .panel-content .btn-primary { background: var(--panel-accent); border-color: var(--panel-accent); }
-        .panel-content .btn-outline-primary { color: #60a5fa; border-color: #60a5fa; }
-        .panel-content .btn-outline-primary:hover { background: rgba(96,165,250,0.2); color: #93c5fd; border-color: #60a5fa; }
-        .panel-content .btn-outline-secondary { color: var(--panel-text-muted); border-color: rgba(255,255,255,0.2); }
-        .panel-content .btn-outline-secondary:hover { background: rgba(255,255,255,0.08); color: #fff; border-color: rgba(255,255,255,0.3); }
+        .panel-content .card-header { background: #f8f9fa; border-bottom: 1px solid var(--panel-card-border); color: var(--panel-text); font-weight: 600; }
+        .panel-content .btn-primary { background: var(--panel-accent); border-color: var(--panel-accent); color: #fff; }
+        .panel-content .btn-primary:hover { background: #0b8fa8; border-color: #0b8fa8; color: #fff; }
+        .panel-content .btn-outline-primary { color: var(--panel-accent); border-color: var(--panel-accent); }
+        .panel-content .btn-outline-primary:hover { background: rgba(14, 166, 198, 0.1); color: #0b8fa8; border-color: var(--panel-accent); }
+        .panel-content .btn-outline-secondary { color: var(--panel-text-muted); border-color: #dee2e6; }
+        .panel-content .btn-outline-secondary:hover { background: #f8f9fa; color: #212529; border-color: #adb5bd; }
         .panel-content .table { color: var(--panel-text); }
-        .panel-content .table thead th { border-color: var(--panel-card-border); color: var(--panel-text-muted); font-weight: 600; }
-        .panel-content .table td, .panel-content .table th { border-color: var(--panel-card-border); }
-        .panel-content .table tbody tr:hover { background: rgba(255,255,255,0.03); }
-        .panel-content .table-striped tbody tr:nth-of-type(odd) { background: rgba(0,0,0,0.15); }
-        .panel-content .table-light { background: rgba(0,0,0,0.2) !important; color: var(--panel-text) !important; }
+        .panel-content .table thead th { border-color: #dee2e6; color: var(--panel-text-muted); font-weight: 600; background: #f8f9fa; }
+        .panel-content .table td, .panel-content .table th { border-color: #dee2e6; }
+        .panel-content .table tbody tr:hover { background: rgba(14, 166, 198, 0.04); }
+        .panel-content .table-striped tbody tr:nth-of-type(odd) { background: #fafbfc; }
+        .panel-content .table-light { background: #f8f9fa !important; color: var(--panel-text) !important; }
         .panel-content .breadcrumb { background: transparent; padding: 0; }
-        .panel-content .breadcrumb-item a { color: #60a5fa; text-decoration: none; }
+        .panel-content .breadcrumb-item a { color: var(--panel-accent); text-decoration: none; }
         .panel-content .breadcrumb-item.active { color: var(--panel-text-muted); }
-        .panel-content .bg-light { background: rgba(0,0,0,0.2) !important; border-color: var(--panel-card-border) !important; color: var(--panel-text) !important; }
-        .panel-content .form-control, .panel-content .input-group-text { background: rgba(255,255,255,0.08); border-color: var(--panel-card-border); color: var(--panel-text); }
-        .panel-content .form-control::placeholder { color: var(--panel-text-muted); }
-        .panel-content .form-control:focus { background: rgba(255,255,255,0.1); border-color: var(--panel-accent); color: var(--panel-text); box-shadow: 0 0 0 0.2rem rgba(59,130,246,0.25); }
-        /* Select açıldığında seçeneklerin okunaklı olması (açık gri yerine koyu metin) */
+        .panel-content .bg-light { background: #f8f9fa !important; border-color: #dee2e6 !important; color: var(--panel-text) !important; }
+        .panel-content .form-control, .panel-content .input-group-text { background: #fff; border-color: #dee2e6; color: #212529; }
+        .panel-content .form-control::placeholder { color: #adb5bd; }
+        .panel-content .form-control:focus { background: #fff; border-color: var(--panel-accent); color: #212529; box-shadow: 0 0 0 0.2rem rgba(14, 166, 198, 0.2); }
         .panel-content select option { color: #212529 !important; background-color: #fff !important; }
         .panel-content .form-label { color: var(--panel-text); }
-        .panel-content .invalid-feedback { color: #f87171; }
-        .panel-content .pagination .page-link { background: var(--panel-card-bg); border-color: var(--panel-card-border); color: var(--panel-text); }
-        .panel-content .pagination .page-link:hover { background: var(--panel-sidebar-hover); border-color: var(--panel-card-border); color: #fff; }
-        .panel-content .pagination .page-item.active .page-link { background: var(--panel-accent); border-color: var(--panel-accent); }
+        .panel-content .invalid-feedback { color: #dc3545; }
+        .panel-content .pagination .page-link { background: #fff; border-color: #dee2e6; color: var(--panel-text); }
+        .panel-content .pagination .page-link:hover { background: #f8f9fa; border-color: #dee2e6; color: var(--panel-accent); }
+        .panel-content .pagination .page-item.active .page-link { background: var(--panel-accent); border-color: var(--panel-accent); color: #fff; }
         .panel-content .text-muted { color: var(--panel-text-muted) !important; }
-        .panel-content .alert { border: 1px solid rgba(255,255,255,0.1); }
-        .panel-content .dropdown-menu { background: var(--panel-card-bg); border-color: var(--panel-card-border); }
-        .panel-content .dropdown-item { color: var(--panel-text); }
-        .panel-content .dropdown-item:hover { background: var(--panel-sidebar-hover); color: #fff; }
-        .panel-content .dropdown-divider { border-color: var(--panel-card-border); opacity: 1; }
-        .panel-content .list-group-item { background: rgba(0,0,0,0.15); border-color: var(--panel-card-border); color: var(--panel-text); }
-        .panel-content .alert-danger { background: rgba(248,113,113,0.12); color: #fca5a5; border-color: rgba(248,113,113,0.25); }
-        .panel-content .alert-success { background: rgba(34,197,94,0.12); color: #86efac; border-color: rgba(34,197,94,0.25); }
-        .panel-content .alert-info { background: rgba(59,130,246,0.12); color: #93c5fd; border-color: rgba(59,130,246,0.25); }
-        .panel-content .alert-warning { background: rgba(234,179,8,0.12); color: #fde047; border-color: rgba(234,179,8,0.25); }
+        .panel-content .alert { border: 1px solid transparent; }
+        .panel-content .dropdown-menu { background: #fff; border: 1px solid rgba(0,0,0,0.1); box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+        .panel-content .dropdown-item { color: #212529; }
+        .panel-content .dropdown-item:hover { background: #f0f7fa; color: #0c2d5a; }
+        .panel-content .dropdown-divider { border-color: rgba(0,0,0,0.08); opacity: 1; }
+        .panel-content .list-group-item { background: #fff; border-color: #dee2e6; color: var(--panel-text); }
+        .panel-content .alert-danger { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+        .panel-content .alert-success { background: #d4edda; color: #155724; border-color: #c3e6cb; }
+        .panel-content .alert-info { background: #e6f7fb; color: #0c5460; border-color: #b8e6f0; }
+        .panel-content .alert-warning { background: #fff3cd; color: #856404; border-color: #ffeeba; }
         .panel-sidebar .nav-group-toggle {
             color: var(--panel-sidebar-text);
             padding: 0.6rem 1.5rem;
@@ -149,10 +151,10 @@
         .panel-sidebar .nav-group-toggle:hover { background: var(--panel-sidebar-hover); color: #fff; }
         .panel-sidebar .nav-group-toggle i.bi-chevron-down { margin-left: auto; transition: transform .2s; }
         .panel-sidebar .nav-group-toggle[aria-expanded="true"] i.bi-chevron-down { transform: rotate(180deg); }
-        .panel-sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1040; }
+        .panel-sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1040; }
         .panel-wrapper.sidebar-open .panel-sidebar-overlay { display: block; }
         @media (max-width: 991.98px) {
-            .panel-sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 1050; transform: translateX(-100%); transition: transform .25s; box-shadow: 4px 0 20px rgba(0,0,0,0.3); }
+            .panel-sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 1050; transform: translateX(-100%); transition: transform .25s; box-shadow: 4px 0 20px rgba(0,0,0,0.2); }
             .panel-wrapper.sidebar-open .panel-sidebar { transform: translateX(0); }
         }
     </style>
@@ -214,7 +216,7 @@
                     <input type="text" class="form-control form-control-sm" placeholder="Ara..." id="panelSearch">
                 </div>
                 <div class="user-menu">
-                    <a href="/" class="text-white-50 text-decoration-none small me-2"><i class="bi bi-house"></i> Site</a>
+                    <a href="{% url 'teacher_panel' %}" class="text-white-50 text-decoration-none small me-2"><i class="bi bi-house"></i> Site</a>
                     <div class="dropdown">
                         <button class="btn btn-link text-white text-decoration-none p-0 d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
                             <span class="user-avatar">{{ user.get_full_name|slice:":1"|upper|default:"A" }}</span>
@@ -227,7 +229,7 @@
                             <li>
                                 <form method="post" action="{% url 'yonetim:panel_logout' %}" class="d-inline">
                                     {% csrf_token %}
-                                    <input type="hidden" name="next" value="{% url 'yonetim:panel_login' %}">
+                                    <input type="hidden" name="next" value="{% url 'login' %}">
                                     <button type="submit" class="dropdown-item text-danger border-0 bg-transparent w-100 text-start px-3 py-2"><i class="bi bi-box-arrow-right me-1"></i> Çıkış</button>
                                 </form>
                             </li>

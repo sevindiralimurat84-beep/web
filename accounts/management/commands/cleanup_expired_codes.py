@@ -6,11 +6,11 @@ from django.core.management.base import BaseCommand
 from django.db.models import Q
 from django.utils import timezone
 
-from accounts.models import PasswordResetCode, LoginCode, RegisterCode
+from accounts.models import PasswordResetCode, RegisterCode
 
 
 class Command(BaseCommand):
-    help = 'Süresi dolmuş veya kullanılmış şifre sıfırlama, giriş ve kayıt kodlarını siler.'
+    help = 'Süresi dolmuş veya kullanılmış şifre sıfırlama ve kayıt kodlarını siler.'
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -28,17 +28,13 @@ class Command(BaseCommand):
         if not dry_run:
             PasswordResetCode.objects.filter(q).delete()
 
-        deleted_lc = LoginCode.objects.filter(q).count()
-        if not dry_run:
-            LoginCode.objects.filter(q).delete()
-
         deleted_rc = RegisterCode.objects.filter(q).count()
         if not dry_run:
             RegisterCode.objects.filter(q).delete()
 
         self.stdout.write(
             self.style.SUCCESS(
-                f'Şifre sıfırlama: {deleted_pr}, Giriş: {deleted_lc}, Kayıt: {deleted_rc} kayıt '
+                f'Şifre sıfırlama: {deleted_pr}, Kayıt: {deleted_rc} kayıt '
                 + ('(dry-run, silinmedi)' if dry_run else 'silindi.')
             )
         )

@@ -4,7 +4,7 @@ Kullanım: python manage.py clear_all_data
 """
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
-from accounts.models import StudentProfile, PasswordResetCode, LoginCode, RegisterCode
+from accounts.models import StudentProfile, PasswordResetCode, RegisterCode
 from courses.models import Course, Enrollment, Notification, Attendance, CourseMaterial
 from django.db import transaction
 
@@ -32,7 +32,7 @@ class Command(BaseCommand):
             self.stdout.write('  - Tüm kullanıcılar (superuser dahil)')
             self.stdout.write('  - Tüm dersler')
             self.stdout.write('  - Tüm bildirimler')
-            self.stdout.write('  - Tüm giriş/şifre sıfırlama/kayıt kodları')
+            self.stdout.write('  - Tüm şifre sıfırlama ve kayıt kodları')
             self.stdout.write('  - Tüm kayıtlar, yoklamalar, materyaller')
             self.stdout.write('')
             
@@ -62,9 +62,6 @@ class Command(BaseCommand):
                 Course.objects.all().delete()
                 
                 # 2. Kodları sil
-                self.stdout.write('  - Giriş kodları siliniyor...')
-                LoginCode.objects.all().delete()
-                
                 self.stdout.write('  - Şifre sıfırlama kodları siliniyor...')
                 PasswordResetCode.objects.all().delete()
                 

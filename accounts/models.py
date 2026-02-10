@@ -147,54 +147,6 @@ class PasswordResetCode(models.Model):
         return True
 
 
-class LoginCode(models.Model):
-    """Giriş için doğrulama kodu modeli"""
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='login_codes', verbose_name=_('Kullanıcı'))
-    code = models.CharField(_('Doğrulama Kodu'), max_length=6, unique=True)
-    created_at = models.DateTimeField(_('Oluşturulma Tarihi'), auto_now_add=True)
-    expires_at = models.DateTimeField(_('Son Geçerlilik Tarihi'))
-    is_used = models.BooleanField(_('Kullanıldı mı?'), default=False)
-    
-    class Meta:
-        verbose_name = _('Giriş Kodu')
-        verbose_name_plural = _('Giriş Kodları')
-        ordering = ['-created_at']
-        indexes = [
-            models.Index(fields=['expires_at', 'is_used']),
-        ]
-
-    def __str__(self):
-        return f"{self.user.email} - {self.code}"
-    
-    @classmethod
-    def generate_code(cls, user):
-        """Yeni bir giriş doğrulama kodu oluştur"""
-        # Eski kodları temizle
-        cls.objects.filter(user=user, is_used=False).update(is_used=True)
-        
-        # 6 haneli rastgele kod oluştur
-        code = ''.join([str(secrets.randbelow(10)) for _ in range(6)])
-        
-        # 1 saat geçerlilik süresi
-        from datetime import timedelta
-        expires_at = timezone.now() + timedelta(hours=1)
-        
-        login_code = cls.objects.create(
-            user=user,
-            code=code,
-            expires_at=expires_at
-        )
-        return login_code
-    
-    def is_valid(self):
-        """Kodun geçerli olup olmadığını kontrol et"""
-        if self.is_used:
-            return False
-        if timezone.now() > self.expires_at:
-            return False
-        return True
-
-
 class RegisterCode(models.Model):
     """Kayıt için doğrulama kodu modeli"""
     email = models.EmailField(_('E-posta Adresi'), max_length=255)

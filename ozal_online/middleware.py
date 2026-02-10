@@ -229,7 +229,7 @@ class AdminOnlyLoginMiddleware:
         from urllib.parse import urlencode
         if path.startswith('/admin/login'):
             next_val = request.GET.get('next', '/yonetim/')
-            return redirect('/yonetim/giris/?' + urlencode({'next': next_val}))
+            return redirect('/hesap/giris/?' + urlencode({'next': next_val}))
         if request.method != 'GET' or not path.startswith('/admin') or not (request.user.is_authenticated and request.user.is_staff):
             return self.get_response(request)
         if path in ('/admin', '/admin/'):

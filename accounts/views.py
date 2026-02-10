@@ -14,7 +14,7 @@ from .forms import (
     EmailAuthenticationForm, RegisterForm, StudentProfileForm, UserProfileForm,
     PasswordResetRequestForm, PasswordResetCodeForm, PasswordResetForm
 )
-from .models import StudentProfile, User, PasswordResetCode, LoginCode, RegisterCode
+from .models import StudentProfile, User, PasswordResetCode, RegisterCode
 from courses.models import Course, Enrollment
 from django.db import transaction
 import os
@@ -34,7 +34,9 @@ def home(request):
         if request.session.get('just_registered', False):
             request.session.pop('just_registered', None)  # Flag'i temizle
             return redirect('profile')
-        
+        # Admin (staff) → yönetim paneline
+        if request.user.is_staff:
+            return redirect('yonetim:dashboard')
         # Normal giriş yapıldıysa role göre yönlendir
         if request.user.role == User.Roles.TEACHER:
             return redirect('teacher_panel')
@@ -53,8 +55,10 @@ class EmailLoginView(View):
             return redirect(self.get_success_url())
         
         form = EmailAuthenticationForm()
+        next_url = request.GET.get('next', '')
         return render(request, self.template_name, {
-            'form': form
+            'form': form,
+            'next': next_url,
         })
     
     def post(self, request, *args, **kwargs):
@@ -83,8 +87,10 @@ class EmailLoginView(View):
             # Form hataları zaten form'da gösterilecek
             pass
         
+        next_url = request.GET.get('next') or request.POST.get('next', '')
         return render(request, self.template_name, {
-            'form': form
+            'form': form,
+            'next': next_url,
         })
     
     def get_success_url(self):
@@ -92,8 +98,17 @@ class EmailLoginView(View):
         if self.request.session.get('just_registered', False):
             self.request.session.pop('just_registered', None)  # Flag'i temizle
             return reverse_lazy('profile')
-        
-        # Normal giriş yapıldıysa ana sayfaya yönlendir
+        # next parametresi varsa ve kullanıcı staff ise (örn. yönetim paneli) oraya yönlendir
+        next_url = self.request.GET.get('next') or self.request.POST.get('next')
+        if next_url and self.request.user.is_authenticated and self.request.user.is_staff:
+            return next_url
+        # Rol bazlı yönlendirme: admin → yönetim, öğretmen → öğretmen paneli, diğerleri → derslerim
+        if self.request.user.is_authenticated:
+            if self.request.user.is_staff:
+                return reverse('yonetim:dashboard')
+            if self.request.user.role == User.Roles.TEACHER:
+                return reverse('teacher_panel')
+            return reverse('my_courses')
         return reverse_lazy('home')
 
 

@@ -106,8 +106,8 @@ PANEL_FORM_EXCLUDE = {
 PANEL_CUSTOM_FORMS = {
     ('accounts', 'User'): 'accounts.forms.PanelUserForm',
     ('accounts', 'StudentProfile'): 'accounts.forms.StudentProfileForm',
-    ('courses', 'Course'): 'courses.admin.CourseAdminForm',
-    ('courses', 'CurriculumCourse'): 'courses.admin.CurriculumCourseAdminForm',
+    ('courses', 'Course'): 'courses.panel_forms.CourseAdminForm',
+    ('courses', 'CurriculumCourse'): 'courses.panel_forms.CurriculumCourseAdminForm',
     ('ozal_online', 'SiteSettings'): 'ozal_online.forms.SiteSettingsForm',
 }
 

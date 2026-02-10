@@ -9,7 +9,7 @@
     </ol>
 </nav>
 
-<h1 class="h4 mb-4 fw-bold text-white">{{ page_title }}</h1>
+<h1 class="h4 mb-4 fw-bold">{{ page_title }}</h1>
 
 <div>
     <form method="post" enctype="multipart/form-data" id="siteSettingsForm">
@@ -28,9 +28,9 @@
 
             <div class="accordion accordion-flush" id="settingsAccordion">
             {% for sec in settings_sections %}
-            <div class="accordion-item border-0 mb-2" id="section-{{ sec.key }}" style="background: var(--panel-card-bg, #1e293b); border: 1px solid var(--panel-card-border, rgba(255,255,255,0.06)) !important; border-radius: 8px;">
+            <div class="accordion-item border-0 mb-2" id="section-{{ sec.key }}" style="background: var(--panel-card-bg); border: 1px solid var(--panel-card-border) !important; border-radius: 8px;">
                 <h2 class="accordion-header">
-                    <button class="accordion-button collapsed py-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ sec.key }}" aria-expanded="false" aria-controls="collapse-{{ sec.key }}" style="background: rgba(0,0,0,0.2); color: var(--panel-text, #e2e8f0); border: none; box-shadow: none;">
+                    <button class="accordion-button collapsed py-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ sec.key }}" aria-expanded="false" aria-controls="collapse-{{ sec.key }}" style="background: #f8f9fa; color: var(--panel-text); border: none; box-shadow: none;">
                         <i class="bi {{ sec.icon }} me-2 opacity-75"></i>
                         <span class="fw-bold">{{ sec.label }}</span>
                     </button>
@@ -74,9 +74,9 @@
 </div>
 
 <style>
-#siteSettingsForm .accordion-button::after { filter: brightness(0) invert(1); opacity: 0.7; }
+#siteSettingsForm .accordion-button::after { filter: none; opacity: 0.6; }
 #siteSettingsForm .accordion-button:focus { box-shadow: none; border-color: transparent; }
-#siteSettingsForm .accordion-button:not(.collapsed) { background: rgba(59,130,246,0.15) !important; color: #fff !important; }
-#siteSettingsForm .accordion-body { background: var(--panel-card-bg, #1e293b); color: var(--panel-text, #e2e8f0); }
+#siteSettingsForm .accordion-button:not(.collapsed) { background: rgba(14, 166, 198, 0.12) !important; color: #0c2d5a !important; }
+#siteSettingsForm .accordion-body { background: var(--panel-card-bg); color: var(--panel-text); }
 </style>
 {% endblock %}

@@ -9,7 +9,7 @@
 </nav>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h4 mb-0 fw-bold text-white">{{ page_title }}</h1>
+    <h1 class="h4 mb-0 fw-bold">{{ page_title }}</h1>
     {% if can_add %}
         <a href="{% url 'yonetim:model_add' app_label=app_label model_name=model_name %}" class="btn btn-primary btn-sm">
             <i class="bi bi-plus-lg me-1"></i> Yeni Ekle
@@ -19,7 +19,7 @@
 
 <div class="card border-0 shadow-sm">
     <div class="card-body p-0">
-        <div class="p-3 border-bottom d-flex flex-wrap align-items-center gap-3" style="background: rgba(0,0,0,0.2); border-color: var(--panel-card-border, rgba(255,255,255,0.06)) !important;">
+        <div class="p-3 border-bottom d-flex flex-wrap align-items-center gap-3" style="background: #f8f9fa; border-color: var(--panel-card-border) !important;">
             <form method="get" class="d-flex gap-2 flex-grow-1" style="min-width: 280px;">
                 <input type="hidden" name="page" value="1">
                 <span class="input-group-text border-end-0"><i class="bi bi-search text-muted"></i></span>
@@ -67,7 +67,7 @@
             </table>
         </div>
         {% if page_obj.paginator.num_pages > 1 %}
-            <div class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: rgba(0,0,0,0.2); border-color: var(--panel-card-border, rgba(255,255,255,0.06)) !important;">
+            <div class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: #f8f9fa; border-color: var(--panel-card-border) !important;">
                 <small class="text-muted">
                     {{ page_obj.start_index }}-{{ page_obj.end_index }} / {{ page_obj.paginator.count }} kayıt
                 </small>

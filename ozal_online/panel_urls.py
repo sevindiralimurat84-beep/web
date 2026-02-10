@@ -6,7 +6,7 @@ from . import panel_views
 app_name = 'yonetim'
 
 urlpatterns = [
-    path('giris/', panel_views.panel_login, name='panel_login'),
+    path('giris/', panel_views.panel_login_redirect, name='panel_login'),
     path('cikis/', panel_views.panel_logout, name='panel_logout'),
     path('', panel_views.dashboard, name='dashboard'),
     path('ayar-onizleme/', panel_views.settings_preview, name='settings_preview'),

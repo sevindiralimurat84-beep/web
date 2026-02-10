@@ -110,7 +110,7 @@ class PanelPermissionTest(TestCase):
         response = self.client.get('/yonetim/', follow=False)
         self.assertIn(response.status_code, (302, 403))
         if response.status_code == 302:
-            self.assertTrue(response.url.startswith('/yonetim/giris'))
+            self.assertTrue(response.url.startswith('/hesap/giris/'), f'Expected redirect to login, got {response.url}')
 
     def test_panel_dashboard_staff_can_access(self):
         """Staff kullanıcı panel dashboard'a erişebilir."""

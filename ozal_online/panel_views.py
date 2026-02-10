@@ -5,6 +5,8 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib import messages
+from django.urls import reverse
+from urllib.parse import urlencode
 from django.views.decorators.csrf import csrf_protect
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
@@ -66,39 +68,27 @@ def can_access_panel_model(user, app_label, model_name):
 
 
 def staff_required(view_func):
-    """Sadece staff kullanıcılar erişebilir."""
-    decorator = user_passes_test(lambda u: u.is_authenticated and u.is_staff, login_url='/yonetim/giris/')
+    """Sadece staff kullanıcılar erişebilir. Yetkisiz/giriş yapmamış kullanıcılar normal giriş sayfasına yönlendirilir."""
+    decorator = user_passes_test(lambda u: u.is_authenticated and u.is_staff, login_url='/hesap/giris/')
     return login_required(decorator(view_func))
 
 
-def panel_login(request):
-    """Yönetim paneli giriş sayfası. Staff kullanıcılar kullanıcı adı/şifre ile giriş yapar."""
-    if request.user.is_authenticated and request.user.is_staff:
-        next_url = request.GET.get('next') or request.POST.get('next') or '/yonetim/'
-        return redirect(next_url)
-    form = AuthenticationForm(request, data=request.POST or None)
-    if request.method == 'POST' and form.is_valid():
-        user = form.get_user()
-        if not user.is_staff:
-            messages.error(request, 'Yönetim paneline sadece yetkili kullanıcılar giriş yapabilir.')
-        else:
-            login(request, user)
-            next_url = request.POST.get('next') or request.GET.get('next') or '/yonetim/'
-            return redirect(next_url)
+def panel_login_redirect(request):
+    """Eski yönetim giriş URL'si: tek giriş ekranına (hesap/giris) yönlendirir; next=/yonetim/ ile."""
     next_url = request.GET.get('next', '/yonetim/')
-    return render(request, 'yonetim/login.html', {'form': form, 'next_url': next_url})
+    return redirect(reverse('login') + '?' + urlencode({'next': next_url}))
 
 
 @csrf_protect
 def panel_logout(request):
-    """Yönetim paneli çıkış. Django admin'den bağımsız. POST (form) veya GET (/admin/logout uyumu) kabul eder."""
+    """Yönetim paneli çıkış. Çıkış sonrası normal giriş sayfasına yönlendirir."""
     if request.method == 'POST':
         logout(request)
-        return redirect('yonetim:panel_login')
+        return redirect('login')
     if request.method == 'GET':
         logout(request)
-        return redirect('yonetim:panel_login')
-    return redirect('yonetim:panel_login')
+        return redirect('login')
+    return redirect('login')
 
 
 def get_model(app_label, model_name):

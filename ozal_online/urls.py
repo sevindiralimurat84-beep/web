@@ -28,7 +28,7 @@ urlpatterns = [
     path('yonetim/api/stats/', admin_stats_api, name='admin_stats_api'),
     path('yonetim/api/logs/latest/', admin_logs_latest_api, name='admin_logs_latest_api'),
     path('admin/', RedirectView.as_view(url='/yonetim/', permanent=False)),
-    path('admin/login/', RedirectView.as_view(url='/yonetim/giris/', permanent=False)),
+    path('admin/login/', RedirectView.as_view(url='/hesap/giris/?next=/yonetim/', permanent=False)),
     path('admin/logout/', panel_views.panel_logout, name='admin_logout_redirect'),
     # Media dosyaları: önce DB'den, yoksa disk'ten fallback
     path('media/<path:path>', media_file, name='media_file'),

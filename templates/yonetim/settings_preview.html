@@ -2,9 +2,9 @@
 {% load static %}
 
 {% block content %}
-<h1 class="h4 mb-4 fw-bold text-white">Ayar önizleme (eşzamanlı test)</h1>
+<h1 class="h4 mb-4 fw-bold">Ayar önizleme (eşzamanlı test)</h1>
 
-<p class="text-white-50 small mb-4">
+<p class="text-muted small mb-4">
     Bu sayfa, Site Ayarları'nın her istekte veritabanından okunduğunu test etmek içindir.
     <strong>Site Ayarları</strong> sayfasında bir değeri değiştirip kaydedin, sonra bu sayfayı <strong>yenileyin (F5)</strong>.
     Aşağıdaki değerler sunucu yeniden başlatılmadan güncellenmiş olmalı.
@@ -15,18 +15,18 @@
         {% if snapshot.error %}
         <p class="text-danger mb-0">{{ snapshot.error }}</p>
         {% else %}
-        <table class="table table-dark table-borderless mb-0">
+        <table class="table table-borderless mb-0">
             <tbody>
-                <tr><td class="text-white-50" style="width:220px;">site_name</td><td class="text-white">{{ snapshot.site_name }}</td></tr>
-                <tr><td class="text-white-50">university_name</td><td class="text-white">{{ snapshot.university_name }}</td></tr>
-                <tr><td class="text-white-50">platform_name</td><td class="text-white">{{ snapshot.platform_name }}</td></tr>
-                <tr><td class="text-white-50">primary_color</td><td><span class="badge rounded" style="background-color:{{ snapshot.primary_color }}">{{ snapshot.primary_color }}</span></td></tr>
-                <tr><td class="text-white-50">secondary_color</td><td><span class="badge rounded" style="background-color:{{ snapshot.secondary_color }}">{{ snapshot.secondary_color }}</span></td></tr>
-                <tr><td class="text-white-50">email_enabled</td><td class="text-white">{{ snapshot.email_enabled|yesno:"Evet,Hayır" }}</td></tr>
-                <tr><td class="text-white-50">email_host</td><td class="text-white">{{ snapshot.email_host }}</td></tr>
-                <tr><td class="text-white-50">email_port</td><td class="text-white">{{ snapshot.email_port }}</td></tr>
-                <tr><td class="text-white-50">email_host_user</td><td class="text-white">{{ snapshot.email_host_user }}</td></tr>
-                <tr><td class="text-white-50">E-posta şifresi ayarlı</td><td class="text-white">{{ snapshot.email_configured|yesno:"Evet,Hayır" }}</td></tr>
+                <tr><td class="text-muted" style="width:220px;">site_name</td><td>{{ snapshot.site_name }}</td></tr>
+                <tr><td class="text-muted">university_name</td><td>{{ snapshot.university_name }}</td></tr>
+                <tr><td class="text-muted">platform_name</td><td>{{ snapshot.platform_name }}</td></tr>
+                <tr><td class="text-muted">primary_color</td><td><span class="badge rounded" style="background-color:{{ snapshot.primary_color }}">{{ snapshot.primary_color }}</span></td></tr>
+                <tr><td class="text-muted">secondary_color</td><td><span class="badge rounded" style="background-color:{{ snapshot.secondary_color }}">{{ snapshot.secondary_color }}</span></td></tr>
+                <tr><td class="text-muted">email_enabled</td><td>{{ snapshot.email_enabled|yesno:"Evet,Hayır" }}</td></tr>
+                <tr><td class="text-muted">email_host</td><td>{{ snapshot.email_host }}</td></tr>
+                <tr><td class="text-muted">email_port</td><td>{{ snapshot.email_port }}</td></tr>
+                <tr><td class="text-muted">email_host_user</td><td>{{ snapshot.email_host_user }}</td></tr>
+                <tr><td class="text-muted">E-posta şifresi ayarlı</td><td>{{ snapshot.email_configured|yesno:"Evet,Hayır" }}</td></tr>
             </tbody>
         </table>
         {% endif %}

@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block content %}
-<h1 class="h4 mb-4 fw-bold text-white">Kontrol Paneli</h1>
+<h1 class="h4 mb-4 fw-bold">Kontrol Paneli</h1>
 
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4 col-xl-3">
@@ -10,10 +10,10 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
-                        <p class="text-white-50 small mb-1">Toplam Kullanıcı</p>
-                        <h2 class="h4 mb-0 fw-bold text-white">{{ total_users }}</h2>
+                        <p class="text-muted small mb-1">Toplam Kullanıcı</p>
+                        <h2 class="h4 mb-0 fw-bold">{{ total_users }}</h2>
                     </div>
-                    <span class="rounded-3 p-2 bg-primary bg-opacity-25 text-primary">
+                    <span class="rounded-3 p-2 bg-primary bg-opacity-10 text-primary">
                         <i class="bi bi-people fs-4"></i>
                     </span>
                 </div>
@@ -25,10 +25,10 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
-                        <p class="text-white-50 small mb-1">Akademisyen</p>
-                        <h2 class="h4 mb-0 fw-bold text-white">{{ teachers_count }}</h2>
+                        <p class="text-muted small mb-1">Akademisyen</p>
+                        <h2 class="h4 mb-0 fw-bold">{{ teachers_count }}</h2>
                     </div>
-                    <span class="rounded-3 p-2 bg-info bg-opacity-25 text-info">
+                    <span class="rounded-3 p-2 bg-info bg-opacity-10 text-info">
                         <i class="bi bi-person-badge fs-4"></i>
                     </span>
                 </div>
@@ -40,10 +40,10 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
-                        <p class="text-white-50 small mb-1">Öğrenci</p>
-                        <h2 class="h4 mb-0 fw-bold text-white">{{ students_count }}</h2>
+                        <p class="text-muted small mb-1">Öğrenci</p>
+                        <h2 class="h4 mb-0 fw-bold">{{ students_count }}</h2>
                     </div>
-                    <span class="rounded-3 p-2 bg-success bg-opacity-25 text-success">
+                    <span class="rounded-3 p-2 bg-success bg-opacity-10 text-success">
                         <i class="bi bi-person-check fs-4"></i>
                     </span>
                 </div>
@@ -55,10 +55,10 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
-                        <p class="text-white-50 small mb-1">Toplam Ders</p>
-                        <h2 class="h4 mb-0 fw-bold text-white">{{ total_courses }}</h2>
+                        <p class="text-muted small mb-1">Toplam Ders</p>
+                        <h2 class="h4 mb-0 fw-bold">{{ total_courses }}</h2>
                     </div>
-                    <span class="rounded-3 p-2 bg-secondary bg-opacity-25 text-warning">
+                    <span class="rounded-3 p-2 bg-warning bg-opacity-10 text-warning">
                         <i class="bi bi-journal-bookmark fs-4"></i>
                     </span>
                 </div>
@@ -70,10 +70,10 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
-                        <p class="text-white-50 small mb-1">Onaylı Kayıt</p>
-                        <h2 class="h4 mb-0 fw-bold text-white">{{ total_enrollments }}</h2>
+                        <p class="text-muted small mb-1">Onaylı Kayıt</p>
+                        <h2 class="h4 mb-0 fw-bold">{{ total_enrollments }}</h2>
                     </div>
-                    <span class="rounded-3 p-2 bg-success bg-opacity-25 text-success">
+                    <span class="rounded-3 p-2 bg-success bg-opacity-10 text-success">
                         <i class="bi bi-bookmark-check fs-4"></i>
                     </span>
                 </div>
@@ -85,10 +85,10 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
-                        <p class="text-white-50 small mb-1">Bekleyen Kayıt</p>
-                        <h2 class="h4 mb-0 fw-bold text-white">{{ pending_enrollments }}</h2>
+                        <p class="text-muted small mb-1">Bekleyen Kayıt</p>
+                        <h2 class="h4 mb-0 fw-bold">{{ pending_enrollments }}</h2>
                     </div>
-                    <span class="rounded-3 p-2 bg-warning bg-opacity-25 text-warning">
+                    <span class="rounded-3 p-2 bg-warning bg-opacity-10 text-warning">
                         <i class="bi bi-hourglass-split fs-4"></i>
                     </span>
                 </div>
@@ -100,10 +100,10 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
-                        <p class="text-white-50 small mb-1">Sınav</p>
-                        <h2 class="h4 mb-0 fw-bold text-white">{{ total_exams }}</h2>
+                        <p class="text-muted small mb-1">Sınav</p>
+                        <h2 class="h4 mb-0 fw-bold">{{ total_exams }}</h2>
                     </div>
-                    <span class="rounded-3 p-2 bg-primary bg-opacity-25 text-primary">
+                    <span class="rounded-3 p-2 bg-primary bg-opacity-10 text-primary">
                         <i class="bi bi-clipboard-check fs-4"></i>
                     </span>
                 </div>
@@ -115,10 +115,10 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
-                        <p class="text-white-50 small mb-1">Okunmamış Bildirim</p>
-                        <h2 class="h4 mb-0 fw-bold text-white">{{ unread_notifications }}</h2>
+                        <p class="text-muted small mb-1">Okunmamış Bildirim</p>
+                        <h2 class="h4 mb-0 fw-bold">{{ unread_notifications }}</h2>
                     </div>
-                    <span class="rounded-3 p-2 bg-danger bg-opacity-25 text-danger">
+                    <span class="rounded-3 p-2 bg-danger bg-opacity-10 text-danger">
                         <i class="bi bi-bell fs-4"></i>
                     </span>
                 </div>
@@ -145,7 +145,7 @@
                     {% endfor %}
                 </ul>
                 {% else %}
-                <p class="text-white-50 small p-3 mb-0">Henüz ders yok.</p>
+                <p class="text-muted small p-3 mb-0">Henüz ders yok.</p>
                 {% endif %}
             </div>
         </div>
@@ -167,7 +167,7 @@
                     {% endfor %}
                 </ul>
                 {% else %}
-                <p class="text-white-50 small p-3 mb-0">Henüz kayıt yok.</p>
+                <p class="text-muted small p-3 mb-0">Henüz kayıt yok.</p>
                 {% endif %}
             </div>
         </div>
