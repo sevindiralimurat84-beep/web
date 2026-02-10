@@ -3,6 +3,7 @@ from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, SetPasswordForm
 from .models import User, StudentProfile, PasswordResetCode, LoginCode, RegisterCode
+from courses.forms import CourseCreateForm
 
 
 class PanelUserForm(forms.ModelForm):
@@ -216,104 +217,15 @@ class RegisterForm(forms.Form):
         return code
     
 class StudentProfileForm(forms.ModelForm):
-    # Sınıf seçenekleri
-    GRADE_CHOICES = [
-        ('', '---'),
-        (1, '1. Sınıf'),
-        (2, '2. Sınıf'),
-        (3, '3. Sınıf'),
-        (4, '4. Sınıf'),
-    ]
-    
+    FACULTY_TO_DEPARTMENTS = CourseCreateForm.FACULTY_TO_DEPARTMENTS
+    FACULTY_MAX_GRADE = CourseCreateForm.FACULTY_MAX_GRADE
+
     grade = forms.ChoiceField(
         label='Sınıf',
-        choices=GRADE_CHOICES,
+        choices=[('', '---')] + [(i, f'{i}. Sınıf') for i in range(1, 7)],
         required=False,
         widget=forms.Select(attrs={'class': 'form-select'})
     )
-    
-    # Malatya Turgut Özal Üniversitesi fakülte -> bölüm eşlemesi (Güncel ve Tam Liste)
-    FACULTY_TO_DEPARTMENTS = {
-        'ENG': [  # Mühendislik ve Doğa Bilimleri Fakültesi
-            ('Bilgisayar Mühendisliği', 'Bilgisayar Mühendisliği'),
-            ('Yazılım Mühendisliği', 'Yazılım Mühendisliği'),
-            ('Elektrik-Elektronik Mühendisliği', 'Elektrik-Elektronik Mühendisliği'),
-            ('İnşaat Mühendisliği', 'İnşaat Mühendisliği'),
-            ('Endüstri Mühendisliği', 'Endüstri Mühendisliği'),
-            ('Makine Mühendisliği', 'Makine Mühendisliği'),
-            ('Kimya Mühendisliği', 'Kimya Mühendisliği'),
-            ('Gıda Mühendisliği', 'Gıda Mühendisliği'),
-            ('Biyomühendislik', 'Biyomühendislik'),
-            ('Matematik', 'Matematik'),
-            ('Fizik', 'Fizik'),
-            ('Kimya', 'Kimya'),
-            ('Biyoloji', 'Biyoloji'),
-        ],
-        'HLT': [  # Sağlık Bilimleri Fakültesi
-            ('Acil Yardım ve Afet Yönetimi', 'Acil Yardım ve Afet Yönetimi'),
-            ('Beslenme ve Diyetetik', 'Beslenme ve Diyetetik'),
-            ('Ebelik', 'Ebelik'),
-            ('Egzersiz ve Spor Bilimleri', 'Egzersiz ve Spor Bilimleri'),
-            ('Hemşirelik', 'Hemşirelik'),
-            ('Sosyal Hizmet', 'Sosyal Hizmet'),
-            ('Fizyoterapi ve Rehabilitasyon', 'Fizyoterapi ve Rehabilitasyon'),
-            ('Çocuk Gelişimi', 'Çocuk Gelişimi'),
-            ('Odyoloji', 'Odyoloji'),
-            ('Dil ve Konuşma Terapisi', 'Dil ve Konuşma Terapisi'),
-        ],
-        'ART': [  # Sanat, Tasarım ve Mimarlık Fakültesi
-            ('Görsel İletişim Tasarımı', 'Görsel İletişim Tasarımı'),
-            ('Radyo, Televizyon ve Sinema', 'Radyo, Televizyon ve Sinema'),
-            ('İç Mimarlık', 'İç Mimarlık'),
-            ('Mimarlık', 'Mimarlık'),
-            ('Endüstriyel Tasarım', 'Endüstriyel Tasarım'),
-            ('Grafik Tasarım', 'Grafik Tasarım'),
-            ('Moda Tasarımı', 'Moda Tasarımı'),
-        ],
-        'SOC': [  # Sosyal ve Beşeri Bilimler Fakültesi
-            ('İngilizce Mütercim ve Tercümanlık', 'İngilizce Mütercim ve Tercümanlık'),
-            ('Kültür Varlıklarını Koruma ve Onarım', 'Kültür Varlıklarını Koruma ve Onarım'),
-            ('Muhasebe ve Finans Yönetimi', 'Muhasebe ve Finans Yönetimi'),
-            ('Psikoloji', 'Psikoloji'),
-            ('Siyaset Bilimi ve Kamu Yönetimi', 'Siyaset Bilimi ve Kamu Yönetimi'),
-            ('Sosyoloji', 'Sosyoloji'),
-            ('Tarih', 'Tarih'),
-            ('Turizm İşletmeciliği', 'Turizm İşletmeciliği'),
-            ('Türk Dili ve Edebiyatı', 'Türk Dili ve Edebiyatı'),
-            ('Uluslararası İşletme Yönetimi', 'Uluslararası İşletme Yönetimi'),
-            ('Uluslararası Ticaret ve Finansman', 'Uluslararası Ticaret ve Finansman'),
-            ('Yeni Medya ve İletişim', 'Yeni Medya ve İletişim'),
-            ('Yönetim Bilişim Sistemleri', 'Yönetim Bilişim Sistemleri'),
-            ('İşletme', 'İşletme'),
-            ('İktisat', 'İktisat'),
-            ('Halkla İlişkiler ve Tanıtım', 'Halkla İlişkiler ve Tanıtım'),
-            ('Reklamcılık', 'Reklamcılık'),
-            ('Coğrafya', 'Coğrafya'),
-            ('Felsefe', 'Felsefe'),
-        ],
-        'AGR': [  # Ziraat Fakültesi
-            ('Tarım Ekonomisi', 'Tarım Ekonomisi'),
-            ('Tarla Bitkileri', 'Tarla Bitkileri'),
-            ('Su Ürünleri Mühendisliği', 'Su Ürünleri Mühendisliği'),
-            ('Zootekni', 'Zootekni'),
-            ('Bitki Koruma', 'Bitki Koruma'),
-            ('Toprak Bilimi ve Bitki Besleme', 'Toprak Bilimi ve Bitki Besleme'),
-            ('Bahçe Bitkileri', 'Bahçe Bitkileri'),
-            ('Tarımsal Biyoteknoloji', 'Tarımsal Biyoteknoloji'),
-        ],
-        'AVI': [  # Sivil Havacılık Yüksekokulu
-            ('Havacılık Yönetimi', 'Havacılık Yönetimi'),
-            ('Pilotaj', 'Pilotaj'),
-            ('Uçak Gövde Motor Bakım', 'Uçak Gövde Motor Bakım'),
-            ('Sivil Hava Ulaştırma İşletmeciliği', 'Sivil Hava Ulaştırma İşletmeciliği'),
-        ],
-        'MED': [  # Tıp Fakültesi
-            ('Tıp', 'Tıp'),
-        ],
-        'OTH': [  # Diğer
-            ('Diğer', 'Diğer'),
-        ],
-    }
 
     department = forms.ChoiceField(
         label='Bölüm', 
@@ -358,19 +270,18 @@ class StudentProfileForm(forms.ModelForm):
                     self.fields[field_name].widget.attrs['disabled'] = True
                     self.fields[field_name].required = False
         
-        # Fakülte seçimine göre bölüm listesini filtrelemek için (sunucu tarafı)
         faculty_value = (self.instance and self.instance.faculty) or (self.data.get('faculty') if self.data else None)
         if faculty_value and faculty_value in self.FACULTY_TO_DEPARTMENTS:
             dept_choices = [('','---')] + [(v, v) for v,_ in self.FACULTY_TO_DEPARTMENTS[faculty_value]]
             self.fields['department'].choices = dept_choices
         else:
-            # Fakülte seçilmemişse tüm bölümleri göster
             all_depts = [('','---')] + [(d, d) for lst in self.FACULTY_TO_DEPARTMENTS.values() for d,_ in lst]
             self.fields['department'].choices = all_depts
-        
-        # Mevcut bölüm değerini koru
         if self.instance and self.instance.department:
             self.fields['department'].initial = self.instance.department
+        # Fakülteye göre sınıf seçenekleri (MYO max 2, Tıp max 6, diğer 4)
+        max_grade = self.FACULTY_MAX_GRADE.get(faculty_value, 4)
+        self.fields['grade'].choices = [('', '---')] + [(i, f'{i}. Sınıf') for i in range(1, max_grade + 1)]
 
     def clean_grade(self):
         """Grade değerini integer'a çevir"""

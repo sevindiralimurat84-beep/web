@@ -365,8 +365,11 @@ def model_add(request, app_label, model_name):
             return redirect('yonetim:model_change', app_label=app_label, model_name=model_name, pk=obj.pk)
 
     ModelForm = _get_model_form(Model, app_label, model_name)
+    form_kwargs = {}
+    if (app_label, model_name) == ('accounts', 'StudentProfile'):
+        form_kwargs['user'] = request.user
     if request.method == 'POST':
-        form = ModelForm(request.POST, request.FILES)
+        form = ModelForm(request.POST, request.FILES, **form_kwargs)
         if form.is_valid():
             obj = form.save(commit=False)
             if hasattr(Model, 'created_by') and not getattr(obj, 'created_by_id', None):
@@ -382,7 +385,7 @@ def model_add(request, app_label, model_name):
             messages.success(request, 'Kayıt eklendi.')
             return redirect('yonetim:model_list', app_label=app_label, model_name=model_name)
     else:
-        form = ModelForm()
+        form = ModelForm(**form_kwargs)
     _apply_form_control(form)
 
     context = {
@@ -414,8 +417,11 @@ def model_change(request, app_label, model_name, pk):
 
     obj = get_object_or_404(Model, pk=pk)
     ModelForm = _get_model_form(Model, app_label, model_name)
+    form_kwargs = {'instance': obj}
+    if (app_label, model_name) == ('accounts', 'StudentProfile'):
+        form_kwargs['user'] = request.user
     if request.method == 'POST':
-        form = ModelForm(request.POST, request.FILES, instance=obj)
+        form = ModelForm(request.POST, request.FILES, **form_kwargs)
         if form.is_valid():
             form.save()
             messages.success(request, 'Kayıt güncellendi.')
@@ -426,7 +432,7 @@ def model_change(request, app_label, model_name, pk):
         else:
             messages.error(request, 'Kayıt yapılamadı. Lütfen hataları düzeltin.')
     else:
-        form = ModelForm(instance=obj)
+        form = ModelForm(**form_kwargs)
     _apply_form_control(form)
 
     # Site Ayarları: bölüm menülü özel şablon

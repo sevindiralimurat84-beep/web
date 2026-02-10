@@ -37,12 +37,15 @@
           </div>
         </div>
         <div class="col-12 col-lg-6">
+          <div class="mb-3">
+            <span class="badge bg-secondary">{{ question.get_question_type_display }}</span>
+          </div>
           <div class="row g-2 mb-3">
             <div class="col-6">
               <label for="question_points" class="form-label"><i class="bi bi-star"></i> Puan</label>
               <input type="number" name="question_points" id="question_points" class="form-control" min="1" value="{{ question.points }}">
             </div>
-            <div class="col-6">
+            <div class="col-6" id="answer_count_wrap" {% if question.question_type != 'multiple_choice' %}style="display:none"{% endif %}>
               <label class="form-label"><i class="bi bi-list-ul"></i> Cevap Sayısı</label>
               <select name="answer_count" id="answer_count" class="form-select">
                 {% with ac=answers|length %}
@@ -54,24 +57,39 @@
               </select>
             </div>
           </div>
-          <div id="answers-container" class="mb-3">
+          <div id="answers-container" class="mb-3" {% if question.question_type == 'true_false' or question.question_type == 'fill_blank' %}style="display:none"{% endif %}>
             <label class="form-label"><i class="bi bi-check-circle"></i> Cevaplar <span class="text-danger">*</span></label>
             <div id="answers-list">
               {% for answer in answers %}
               <div class="mb-2">
-                <input type="text" name="answer_text_{{ forloop.counter0 }}" class="form-control" placeholder="Cevap {{ forloop.counter }}" value="{{ answer.answer_text }}" required>
+                <input type="text" name="answer_text_{{ forloop.counter0 }}" class="form-control" placeholder="Cevap {{ forloop.counter }}" value="{{ answer.answer_text }}" {% if question.question_type == 'multiple_choice' %}required{% endif %}>
               </div>
               {% endfor %}
             </div>
-            <div class="mt-2">
+            <div class="mt-2" id="correct_answer_mc_wrap">
               <label for="correct_answer" class="form-label"><i class="bi bi-check2-circle"></i> Doğru Cevap</label>
-              <select name="correct_answer" id="correct_answer" class="form-select" required>
+              <select name="correct_answer" id="correct_answer" class="form-select">
                 {% for answer in answers %}
                 <option value="{{ forloop.counter0 }}" {% if answer.is_correct %}selected{% endif %}>Cevap {{ forloop.counter }}</option>
                 {% endfor %}
               </select>
             </div>
           </div>
+          {% if question.question_type == 'true_false' %}
+          <div class="mb-3" id="correct_answer_tf_wrap">
+            <label for="correct_answer_tf" class="form-label"><i class="bi bi-check2-circle"></i> Doğru Cevap</label>
+            <select name="correct_answer" id="correct_answer_tf" class="form-select">
+              <option value="0" {% if correct_tf_index == 0 %}selected{% endif %}>Doğru</option>
+              <option value="1" {% if correct_tf_index == 1 %}selected{% endif %}>Yanlış</option>
+            </select>
+          </div>
+          {% endif %}
+          {% if question.question_type == 'fill_blank' %}
+          <div class="mb-3" id="fill_blank_wrap">
+            <label for="fill_blank_answer" class="form-label"><i class="bi bi-pencil-square"></i> Beklenen cevap (doğru metin)</label>
+            <input type="text" name="fill_blank_answer" id="fill_blank_answer" class="form-control" value="{% for a in answers %}{% if a.is_correct %}{{ a.answer_text }}{% endif %}{% endfor %}">
+          </div>
+          {% endif %}
           <div class="mt-3">
             <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check-circle"></i> Kaydet</button>
             <a href="{% url 'exam_detail' exam.id %}" class="btn btn-secondary btn-sm">İptal</a>

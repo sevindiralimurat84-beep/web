@@ -5,23 +5,25 @@ from .file_validators import validate_file_extension, validate_file_size, valida
 
 class CourseCreateForm(forms.ModelForm):
     """Ders oluşturma formu"""
-    
-    # Malatya Turgut Özal Üniversitesi fakülte -> bölüm eşlemesi (Güncel ve Tam Liste)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk and self.instance.schedule:
+            import re
+            from datetime import time
+            m = re.search(r'(\d{1,2})[.:](\d{2})\s*-\s*(\d{1,2})[.:](\d{2})', self.instance.schedule.strip())
+            if m:
+                self.initial.setdefault('schedule_start', time(int(m.group(1)), int(m.group(2))))
+                self.initial.setdefault('schedule_end', time(int(m.group(3)), int(m.group(4))))
+
+    # Malatya Turgut Özal Üniversitesi fakülte/yüksekokul -> bölüm eşlemesi (Güncel liste)
     FACULTY_TO_DEPARTMENTS = {
         'ENG': [  # Mühendislik ve Doğa Bilimleri Fakültesi
             ('Bilgisayar Mühendisliği', 'Bilgisayar Mühendisliği'),
-            ('Yazılım Mühendisliği', 'Yazılım Mühendisliği'),
-            ('Elektrik-Elektronik Mühendisliği', 'Elektrik-Elektronik Mühendisliği'),
-            ('İnşaat Mühendisliği', 'İnşaat Mühendisliği'),
-            ('Endüstri Mühendisliği', 'Endüstri Mühendisliği'),
-            ('Makine Mühendisliği', 'Makine Mühendisliği'),
-            ('Kimya Mühendisliği', 'Kimya Mühendisliği'),
-            ('Gıda Mühendisliği', 'Gıda Mühendisliği'),
             ('Biyomühendislik', 'Biyomühendislik'),
-            ('Matematik', 'Matematik'),
-            ('Fizik', 'Fizik'),
-            ('Kimya', 'Kimya'),
-            ('Biyoloji', 'Biyoloji'),
+            ('Elektrik Elektronik Mühendisliği', 'Elektrik Elektronik Mühendisliği'),
+            ('İnşaat Mühendisliği', 'İnşaat Mühendisliği'),
+            ('Yazılım Mühendisliği', 'Yazılım Mühendisliği'),
         ],
         'HLT': [  # Sağlık Bilimleri Fakültesi
             ('Acil Yardım ve Afet Yönetimi', 'Acil Yardım ve Afet Yönetimi'),
@@ -30,19 +32,14 @@ class CourseCreateForm(forms.ModelForm):
             ('Egzersiz ve Spor Bilimleri', 'Egzersiz ve Spor Bilimleri'),
             ('Hemşirelik', 'Hemşirelik'),
             ('Sosyal Hizmet', 'Sosyal Hizmet'),
-            ('Fizyoterapi ve Rehabilitasyon', 'Fizyoterapi ve Rehabilitasyon'),
-            ('Çocuk Gelişimi', 'Çocuk Gelişimi'),
-            ('Odyoloji', 'Odyoloji'),
-            ('Dil ve Konuşma Terapisi', 'Dil ve Konuşma Terapisi'),
         ],
-        'ART': [  # Sanat, Tasarım ve Mimarlık Fakültesi
+        'ART': [  # Sanat Tasarım ve Mimarlık Fakültesi
             ('Görsel İletişim Tasarımı', 'Görsel İletişim Tasarımı'),
-            ('Radyo, Televizyon ve Sinema', 'Radyo, Televizyon ve Sinema'),
             ('İç Mimarlık', 'İç Mimarlık'),
-            ('Mimarlık', 'Mimarlık'),
-            ('Endüstriyel Tasarım', 'Endüstriyel Tasarım'),
-            ('Grafik Tasarım', 'Grafik Tasarım'),
-            ('Moda Tasarımı', 'Moda Tasarımı'),
+            ('Müzik', 'Müzik'),
+            ('Radyo, Televizyon ve Sinema', 'Radyo, Televizyon ve Sinema'),
+            ('Resim', 'Resim'),
+            ('Sahne Sanatları', 'Sahne Sanatları'),
         ],
         'SOC': [  # Sosyal ve Beşeri Bilimler Fakültesi
             ('İngilizce Mütercim ve Tercümanlık', 'İngilizce Mütercim ve Tercümanlık'),
@@ -58,36 +55,138 @@ class CourseCreateForm(forms.ModelForm):
             ('Uluslararası Ticaret ve Finansman', 'Uluslararası Ticaret ve Finansman'),
             ('Yeni Medya ve İletişim', 'Yeni Medya ve İletişim'),
             ('Yönetim Bilişim Sistemleri', 'Yönetim Bilişim Sistemleri'),
-            ('İşletme', 'İşletme'),
-            ('İktisat', 'İktisat'),
-            ('Halkla İlişkiler ve Tanıtım', 'Halkla İlişkiler ve Tanıtım'),
-            ('Reklamcılık', 'Reklamcılık'),
-            ('Coğrafya', 'Coğrafya'),
-            ('Felsefe', 'Felsefe'),
         ],
         'AGR': [  # Ziraat Fakültesi
-            ('Biyosistem Mühendisliği', 'Biyosistem Mühendisliği'),
-            ('Tarım Ekonomisi', 'Tarım Ekonomisi'),
-            ('Tarla Bitkileri', 'Tarla Bitkileri'),
-            ('Su Ürünleri Mühendisliği', 'Su Ürünleri Mühendisliği'),
-            ('Zootekni', 'Zootekni'),
-            ('Bitki Koruma', 'Bitki Koruma'),
-            ('Toprak Bilimi ve Bitki Besleme', 'Toprak Bilimi ve Bitki Besleme'),
             ('Bahçe Bitkileri', 'Bahçe Bitkileri'),
-            ('Tarımsal Biyoteknoloji', 'Tarımsal Biyoteknoloji'),
+            ('Bitki Koruma', 'Bitki Koruma'),
+            ('Biyosistem Mühendisliği', 'Biyosistem Mühendisliği'),
+            ('Su Ürünleri Mühendisliği', 'Su Ürünleri Mühendisliği'),
+            ('Tarla Bitkileri', 'Tarla Bitkileri'),
+            ('Tarım Ekonomisi', 'Tarım Ekonomisi'),
+            ('Toprak Bilimi ve Bitki Besleme', 'Toprak Bilimi ve Bitki Besleme'),
+            ('Zootekni', 'Zootekni'),
         ],
-        'AVI': [  # Sivil Havacılık Yüksekokulu
+        'AVI': [  # Sivil Havacılık Yüksekokulu (max 2. sınıf)
             ('Havacılık Yönetimi', 'Havacılık Yönetimi'),
-            ('Pilotaj', 'Pilotaj'),
-            ('Uçak Gövde Motor Bakım', 'Uçak Gövde Motor Bakım'),
-            ('Sivil Hava Ulaştırma İşletmeciliği', 'Sivil Hava Ulaştırma İşletmeciliği'),
         ],
-        'MED': [  # Tıp Fakültesi
+        'MED': [  # Tıp Fakültesi (max 6. sınıf)
             ('Tıp', 'Tıp'),
         ],
         'OTH': [  # Diğer
             ('Diğer', 'Diğer'),
         ],
+        'SHM': [  # Sağlık Hizmetleri Meslek Yüksekokulu
+            ('İstatistik', 'İstatistik'),
+            ('Tıbbi Hizmetler ve Teknikler', 'Tıbbi Hizmetler ve Teknikler'),
+            ('Çocuk Bakımı ve Gençlik Hizmetleri', 'Çocuk Bakımı ve Gençlik Hizmetleri'),
+        ],
+        'YMY': [  # Yeşilyurt Meslek Yüksekokulu
+            ('Elektrik ve Enerji', 'Elektrik ve Enerji'),
+            ('Elektronik ve Otomasyon', 'Elektronik ve Otomasyon'),
+            ('Malzeme ve Malzeme İşleme Teknolojileri', 'Malzeme ve Malzeme İşleme Teknolojileri'),
+            ('Motorlu Araçlar ve Ulaştırma Teknolojileri', 'Motorlu Araçlar ve Ulaştırma Teknolojileri'),
+            ('Tasarım', 'Tasarım'),
+            ('Tekstil, Giyim, Ayakkabı ve Deri', 'Tekstil, Giyim, Ayakkabı ve Deri'),
+        ],
+        'AMY': [  # Akçadağ Meslek Yüksekokulu
+            ('Bilgisayar Teknolojileri', 'Bilgisayar Teknolojileri'),
+            ('Bitkisel ve Hayvansal Üretim', 'Bitkisel ve Hayvansal Üretim'),
+            ('Ulaştırma Hizmetleri', 'Ulaştırma Hizmetleri'),
+            ('Veterinerlik', 'Veterinerlik'),
+            ('Yönetim ve Organizasyon', 'Yönetim ve Organizasyon'),
+        ],
+        'ARY': [  # Arapgir Meslek Yüksekokulu
+            ('Bilgisayar Teknolojileri', 'Bilgisayar Teknolojileri'),
+            ('Büro Hizmetleri ve Sekreterlik', 'Büro Hizmetleri ve Sekreterlik'),
+            ('Elektrik ve Enerji', 'Elektrik ve Enerji'),
+            ('Elektronik ve Otomasyon', 'Elektronik ve Otomasyon'),
+            ('Finans-Bankacılık ve Sigortacılık', 'Finans-Bankacılık ve Sigortacılık'),
+            ('Mimarlık ve Şehir Planlama', 'Mimarlık ve Şehir Planlama'),
+            ('Motorlu Araçlar ve Ulaştırma Teknolojileri', 'Motorlu Araçlar ve Ulaştırma Teknolojileri'),
+            ('Muhasebe ve Vergi', 'Muhasebe ve Vergi'),
+        ],
+        'BMY': [  # Battalgazi Meslek Yüksekokulu
+            ('Bitkisel ve Hayvansal Üretim', 'Bitkisel ve Hayvansal Üretim'),
+            ('Görsel İşitsel Teknikler ve Medya Yapımcılığı', 'Görsel İşitsel Teknikler ve Medya Yapımcılığı'),
+            ('Kültür Bitkileri', 'Kültür Bitkileri'),
+            ('Park ve Bahçe Bitkileri', 'Park ve Bahçe Bitkileri'),
+            ('Yönetim ve Organizasyon', 'Yönetim ve Organizasyon'),
+        ],
+        'DBI': [  # Darende Bekir Ilıcak Meslek Yüksekokulu
+            ('Gıda İşleme', 'Gıda İşleme'),
+            ('Mimarlık ve Şehir Planlama', 'Mimarlık ve Şehir Planlama'),
+            ('Tıbbi Hizmetler ve Teknikler', 'Tıbbi Hizmetler ve Teknikler'),
+        ],
+        'DVK': [  # Doğanşehir Vahap Küçük Meslek Yüksekokulu
+            ('Büro Hizmetleri ve Sekreterlik', 'Büro Hizmetleri ve Sekreterlik'),
+            ('Dış Ticaret', 'Dış Ticaret'),
+            ('Mülkiyet Koruma ve Güvenlik', 'Mülkiyet Koruma ve Güvenlik'),
+        ],
+        'HES': [  # Hekimhan Mehmet Emin Sungur Meslek Yüksekokulu
+            ('İnşaat', 'İnşaat'),
+            ('Madencilik ve Maden Çıkarma', 'Madencilik ve Maden Çıkarma'),
+            ('Mülkiyet Koruma ve Güvenlik', 'Mülkiyet Koruma ve Güvenlik'),
+            ('Tasarım', 'Tasarım'),
+        ],
+        'IYB': [  # İşletme ve Yönetim Bilimleri Fakültesi
+            ('Muhasebe ve Finans Yönetimi', 'Muhasebe ve Finans Yönetimi'),
+            ('Turizm İşletmeciliği', 'Turizm İşletmeciliği'),
+            ('Uluslararası İşletme Yönetimi', 'Uluslararası İşletme Yönetimi'),
+            ('Uluslararası Ticaret ve Finansman', 'Uluslararası Ticaret ve Finansman'),
+            ('Yönetim Bilişim Sistemleri', 'Yönetim Bilişim Sistemleri'),
+        ],
+        'KTO': [  # Kale Turizm ve Otel İşletmeciliği Meslek Yüksekokulu
+            ('Otel, Lokanta ve İkram Hizmetleri', 'Otel, Lokanta ve İkram Hizmetleri'),
+            ('Seyahat, Turizm ve Eğlence Hizmetleri', 'Seyahat, Turizm ve Eğlence Hizmetleri'),
+        ],
+        'LEE': [  # Lisansüstü Eğitim Enstitüsü
+            ('Anatomi Ana Bilim Dalı', 'Anatomi Ana Bilim Dalı'),
+            ('Bahçe Bitkileri Ana Bilim Dalı', 'Bahçe Bitkileri Ana Bilim Dalı'),
+            ('Bilgisayar Mühendisliği Ana Bilim Dalı', 'Bilgisayar Mühendisliği Ana Bilim Dalı'),
+            ('Bitki Koruma Ana Bilim Dalı', 'Bitki Koruma Ana Bilim Dalı'),
+            ('Biyoloji Ana Bilim Dalı', 'Biyoloji Ana Bilim Dalı'),
+            ('Biyomühendislik Ana Bilim Dalı', 'Biyomühendislik Ana Bilim Dalı'),
+            ('Cerrahi Hastalıklar Hemşireliği Ana Bilim Dalı', 'Cerrahi Hastalıklar Hemşireliği Ana Bilim Dalı'),
+            ('Disiplinlerarası Biyomedikal Mühendisliği Ana Bilim Dalı', 'Disiplinlerarası Biyomedikal Mühendisliği Ana Bilim Dalı'),
+            ('Disiplinlerarası Enformatik Ana Bilim Dalı', 'Disiplinlerarası Enformatik Ana Bilim Dalı'),
+            ('Disiplinlerarası İletişim Bilimleri Ana Bilim Dalı', 'Disiplinlerarası İletişim Bilimleri Ana Bilim Dalı'),
+            ('Disiplinlerarası Tarım Danışmanlığı Ana Bilim Dalı', 'Disiplinlerarası Tarım Danışmanlığı Ana Bilim Dalı'),
+            ('Egzersiz ve Spor Bilimleri Ana Bilim Dalı', 'Egzersiz ve Spor Bilimleri Ana Bilim Dalı'),
+            ('Elektrik Elektronik Mühendisliği Ana Bilim Dalı', 'Elektrik Elektronik Mühendisliği Ana Bilim Dalı'),
+            ('Finansal Ekonometri Ana Bilim Dalı', 'Finansal Ekonometri Ana Bilim Dalı'),
+            ('Fizik Ana Bilim Dalı', 'Fizik Ana Bilim Dalı'),
+            ('Fizyoloji Ana Bilim Dalı', 'Fizyoloji Ana Bilim Dalı'),
+            ('Halk Sağlığı Ana Bilim Dalı', 'Halk Sağlığı Ana Bilim Dalı'),
+            ('İç Hastalıkları Hemşireliği Ana Bilim Dalı', 'İç Hastalıkları Hemşireliği Ana Bilim Dalı'),
+            ('İşletme Ana Bilim Dalı', 'İşletme Ana Bilim Dalı'),
+            ('Kimya Ana Bilim Dalı', 'Kimya Ana Bilim Dalı'),
+            ('Makine Mühendisliği Ana Bilim Dalı', 'Makine Mühendisliği Ana Bilim Dalı'),
+            ('Muhasebe ve Finansman Ana Bilim Dalı', 'Muhasebe ve Finansman Ana Bilim Dalı'),
+            ('Müzik Ana Bilim Dalı', 'Müzik Ana Bilim Dalı'),
+            ('Siyaset Bilimi ve Kamu Yönetimi Ana Bilim Dalı', 'Siyaset Bilimi ve Kamu Yönetimi Ana Bilim Dalı'),
+            ('Su Ürünleri Ana Bilim Dalı', 'Su Ürünleri Ana Bilim Dalı'),
+            ('Tarih Ana Bilim Dalı', 'Tarih Ana Bilim Dalı'),
+            ('Tarım Ekonomisi Ana Bilim Dalı', 'Tarım Ekonomisi Ana Bilim Dalı'),
+            ('Tarımsal Biyoteknoloji Ana Bilim Dalı', 'Tarımsal Biyoteknoloji Ana Bilim Dalı'),
+            ('Turizm İşletmeciliği Ana Bilim Dalı', 'Turizm İşletmeciliği Ana Bilim Dalı'),
+            ('Tıbbi Biyokimya Ana Bilim Dalı', 'Tıbbi Biyokimya Ana Bilim Dalı'),
+            ('Tıbbi Biyoloji Ana Bilim Dalı', 'Tıbbi Biyoloji Ana Bilim Dalı'),
+            ('Tıbbi Mikrobiyoloji Ana Bilim Dalı', 'Tıbbi Mikrobiyoloji Ana Bilim Dalı'),
+            ('Uluslararası Ticaret ve Finansman Ana Bilim Dalı', 'Uluslararası Ticaret ve Finansman Ana Bilim Dalı'),
+            ('Yazılım Mühendisliği Ana Bilim Dalı', 'Yazılım Mühendisliği Ana Bilim Dalı'),
+            ('Zootekni Ana Bilim Dalı', 'Zootekni Ana Bilim Dalı'),
+            ('Bilgisayar Mühendisliği', 'Bilgisayar Mühendisliği'),
+        ],
+        'REK': [  # Rektörlük
+            ('Rektörlük', 'Rektörlük'),
+        ],
+    }
+    # Fakülte/yüksekokula göre maksimum sınıf: Meslek Yüksekokulu 2, Tıp 6, diğer 4, Rektörlük 1, Lisansüstü 2
+    FACULTY_MAX_GRADE = {
+        'ENG': 4, 'HLT': 4, 'ART': 4, 'SOC': 4, 'AGR': 4, 'IYB': 4,
+        'AVI': 2, 'MED': 6, 'OTH': 4,
+        'SHM': 2, 'YMY': 2, 'AMY': 2, 'ARY': 2, 'BMY': 2, 'DBI': 2, 'DVK': 2, 'HES': 2, 'KTO': 2,
+        'LEE': 2, 'REK': 1,
     }
     
     
@@ -122,7 +221,17 @@ class CourseCreateForm(forms.ModelForm):
         label='Ders Saati',
         max_length=128,
         required=False,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Örn: 11.00-12.00'})
+        widget=forms.HiddenInput(attrs={'id': 'id_schedule_hidden'})
+    )
+    schedule_start = forms.TimeField(
+        label='Başlangıç saati',
+        required=False,
+        widget=forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'})
+    )
+    schedule_end = forms.TimeField(
+        label='Bitiş saati',
+        required=False,
+        widget=forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'})
     )
     allowed_faculty = forms.ChoiceField(
         label='Fakülte',
@@ -137,8 +246,8 @@ class CourseCreateForm(forms.ModelForm):
     )
     allowed_grade = forms.ChoiceField(
         label='Sınıf',
-        choices=[(1, '1. Sınıf'), (2, '2. Sınıf'), (3, '3. Sınıf'), (4, '4. Sınıf')],
-        widget=forms.Select(attrs={'class': 'form-select'})
+        choices=[],  # __init__ içinde fakülteye göre doldurulur (max 1-2 MYO, 1-6 Tıp, 1-4 diğer)
+        widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_allowed_grade'})
     )
     meet_link = forms.URLField(
         label='Canlı ders linki (isteğe bağlı)',
@@ -150,21 +259,31 @@ class CourseCreateForm(forms.ModelForm):
         help_text='Girilirse ders başlatıldığında bu link kullanılır; boş bırakılırsa Google Meet ile otomatik link oluşturulur.',
     )
 
+    def _grade_choices(self, faculty_value):
+        max_grade = self.FACULTY_MAX_GRADE.get(faculty_value, 4)
+        return [(i, f'{i}. Sınıf') for i in range(1, max_grade + 1)]
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Fakülte seçimine göre bölüm listesini filtrelemek için (boş seçenek her zaman olsun)
         faculty_value = (self.instance and self.instance.allowed_faculty) or (self.data.get('allowed_faculty') if self.data else None)
         dept_choices = [('', '---------')]
         if faculty_value in self.FACULTY_TO_DEPARTMENTS:
             dept_choices += [(v, v) for v, _ in self.FACULTY_TO_DEPARTMENTS[faculty_value]]
         self.fields['allowed_department'].choices = dept_choices
+        self.fields['allowed_grade'].choices = self._grade_choices(faculty_value) if faculty_value else [(i, f'{i}. Sınıf') for i in range(1, 5)]
     
     def clean_allowed_grade(self):
-        """Grade değerini integer'a çevir"""
+        """Grade değerini integer'a çevir ve fakülte max sınıfına uygunluğunu kontrol et"""
         grade = self.cleaned_data.get('allowed_grade')
-        if grade:
-            return int(grade)
-        return None
+        if not grade:
+            return None
+        grade = int(grade)
+        faculty_value = (self.instance and self.instance.allowed_faculty) or (self.data.get('allowed_faculty') if self.data else None)
+        max_grade = self.FACULTY_MAX_GRADE.get(faculty_value, 4)
+        if grade < 1 or grade > max_grade:
+            self.add_error('allowed_grade', f'Bu fakülte/yüksekokul için sadece 1–{max_grade}. sınıf seçilebilir.')
+            return grade
+        return grade
     
     def clean(self):
         """Form validasyonu - müfredat/name uyumu ve çakışma kontrolü"""
@@ -178,8 +297,24 @@ class CourseCreateForm(forms.ModelForm):
             self.add_error('name', 'Ders adı giriniz veya müfredattan ders seçiniz.')
             return cleaned_data
         course_date = cleaned_data.get('course_date')
+        schedule_start = cleaned_data.get('schedule_start')
+        schedule_end = cleaned_data.get('schedule_end')
         schedule = cleaned_data.get('schedule')
-        
+        # Time alanlarından schedule string oluştur
+        if schedule_start and schedule_end:
+            if schedule_start >= schedule_end:
+                self.add_error('schedule_end', 'Bitiş saati başlangıç saatinden sonra olmalıdır.')
+                return cleaned_data
+            schedule = f'{schedule_start.strftime("%H:%M")}-{schedule_end.strftime("%H:%M")}'
+            cleaned_data['schedule'] = schedule
+        elif schedule_start or schedule_end:
+            if not schedule_start:
+                self.add_error('schedule_start', 'Başlangıç ve bitiş saatini birlikte seçiniz.')
+            else:
+                self.add_error('schedule_end', 'Başlangıç ve bitiş saatini birlikte seçiniz.')
+            return cleaned_data
+        if not schedule:
+            schedule = cleaned_data.get('schedule')
         # Eğer tarih veya saat yoksa çakışma kontrolü yapma
         if not course_date or not schedule:
             return cleaned_data
@@ -268,7 +403,7 @@ class CourseCreateForm(forms.ModelForm):
     class Meta:
         model = Course
         # teacher: admin'de çakışma kontrolü için; akademisyen panelinde view tarafından gizlenir
-        fields = ('semester', 'curriculum_course', 'name', 'course_date', 'schedule', 'allowed_faculty', 'allowed_department', 'allowed_grade', 'meet_link', 'teacher')
+        fields = ('semester', 'curriculum_course', 'name', 'course_date', 'schedule', 'schedule_start', 'schedule_end', 'allowed_faculty', 'allowed_department', 'allowed_grade', 'meet_link', 'teacher')
 
 
 class CourseMaterialForm(forms.ModelForm):
@@ -280,7 +415,7 @@ class CourseMaterialForm(forms.ModelForm):
         widgets = {
             'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Örn: Ders 1 - Giriş, Bölüm 2 - Temel Kavramlar'}),
             'material_type': forms.Select(attrs={'class': 'form-select'}),
-            'file': forms.FileInput(attrs={'class': 'form-control', 'accept': 'video/*,.pdf'}),
+            'file': forms.FileInput(attrs={'class': 'form-control', 'accept': 'video/*,.pdf,.ppt,.pptx,.doc,.docx,.jpg,.jpeg,.png,.gif,.webp'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 5, 'placeholder': 'Materyalin içeriği, konusu veya açıklamasını buraya yazabilirsiniz...'}),
         }
         labels = {

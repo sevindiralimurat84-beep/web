@@ -207,9 +207,13 @@
                     </div>
                     {% endif %}
                 </div>
-                {# Sağ: şıklar (resimle çakışmaz) #}
+                {# Sağ: şıklar veya metin kutusu #}
                 <div class="col-12 col-lg-6 answers-col">
                     <div class="answers d-flex flex-column gap-2">
+                        {% if question.question_type == 'fill_blank' %}
+                        <label for="question_{{ question.id }}_text" class="form-label small text-muted">Cevabınızı yazın</label>
+                        <input type="text" class="form-control form-control-lg question-fill-blank" name="question_{{ question.id }}_text" id="question_{{ question.id }}_text" placeholder="Cevap..." data-question-index="{{ forloop.counter0 }}" data-question-id="{{ question.id }}">
+                        {% else %}
                         {% for answer in question.answers.all %}
                         <div class="form-check p-0">
                             <input class="btn-check question-radio" type="radio" name="question_{{ question.id }}" id="answer_{{ answer.id }}" value="{{ answer.id }}" data-question-index="{{ forloop.parentloop.counter0 }}">
@@ -218,6 +222,7 @@
                             </label>
                         </div>
                         {% endfor %}
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -447,6 +452,8 @@ function isQuestionAnswered(index) {
   var page = document.getElementById('question-page-' + index);
   if (!page) return false;
   var qId = page.getAttribute('data-question-id');
+  var textInput = document.getElementById('question_' + qId + '_text');
+  if (textInput) return (textInput.value || '').trim().length > 0;
   var radio = document.querySelector('input[name="question_' + qId + '"]:checked');
   return !!radio;
 }
@@ -509,6 +516,9 @@ document.getElementById('questionGrid').addEventListener('click', function(e) {
 
 document.querySelectorAll('.question-radio').forEach(function(radio) {
   radio.addEventListener('change', function() { updateQuestionGrid(); });
+});
+document.querySelectorAll('.question-fill-blank').forEach(function(inp) {
+  inp.addEventListener('input', function() { updateQuestionGrid(); });
 });
 
 // Grid durumunu periyodik güncelle (cevap/işaret değişince her zaman görünsün)

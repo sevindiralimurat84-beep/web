@@ -30,6 +30,42 @@
             </div>
           </div>
           {% endif %}
+
+          <h5 class="mb-4">
+            <i class="bi bi-shield-lock"></i> Sınıf Kısıtlamaları
+          </h5>
+          <div class="row">
+            <div class="col-md-4 mb-4">
+              <label for="{{ form.allowed_faculty.id_for_label }}" class="form-label fw-bold">
+                <i class="bi bi-building"></i> {{ form.allowed_faculty.label }}
+              </label>
+              {{ form.allowed_faculty }}
+              {% if form.allowed_faculty.errors %}
+                <div class="text-danger small mt-1">{{ form.allowed_faculty.errors }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-4 mb-4">
+              <label for="{{ form.allowed_department.id_for_label }}" class="form-label fw-bold">
+                <i class="bi bi-diagram-3"></i> {{ form.allowed_department.label }} <span class="text-danger">*</span>
+              </label>
+              {{ form.allowed_department }}
+              {% if form.allowed_department.errors %}
+                <div class="text-danger small mt-1">{{ form.allowed_department.errors }}</div>
+              {% endif %}
+              <small class="text-muted d-block mt-1">Fakülte seçtikten sonra bölüm seçiniz.</small>
+            </div>
+            <div class="col-md-4 mb-4">
+              <label for="{{ form.allowed_grade.id_for_label }}" class="form-label fw-bold">
+                <i class="bi bi-people"></i> {{ form.allowed_grade.label }}
+              </label>
+              {{ form.allowed_grade }}
+              {% if form.allowed_grade.errors %}
+                <div class="text-danger small mt-1">{{ form.allowed_grade.errors }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <hr class="my-4">
           
           <div class="mb-4">
             <label for="{{ form.semester.id_for_label }}" class="form-label fw-bold">
@@ -50,7 +86,7 @@
               <div class="text-danger small mt-1">{{ form.curriculum_course.errors }}</div>
             {% endif %}
             <small class="text-muted d-block mt-1">
-              <i class="bi bi-info-circle"></i> Müfredattan ders seçerseniz, aşağıdaki alanı doldurmanıza gerek yok.
+              <i class="bi bi-info-circle"></i> Müfredattan ders seçerseniz, aşağıdaki alanı doldurmanıza gerek yok. Ders listesi OBS Bologna (obs.ozal.edu.tr) ile senkronize edilebilir.
             </small>
           </div>
           
@@ -65,7 +101,7 @@
           </div>
           
           <div class="row">
-            <div class="col-md-6 mb-4">
+            <div class="col-md-4 mb-4">
               <label for="{{ form.course_date.id_for_label }}" class="form-label fw-bold">
                 <i class="bi bi-calendar"></i> {{ form.course_date.label }}
               </label>
@@ -74,17 +110,27 @@
                 <div class="text-danger small mt-1">{{ form.course_date.errors }}</div>
               {% endif %}
             </div>
-            
-            <div class="col-md-6 mb-4">
-              <label for="{{ form.schedule.id_for_label }}" class="form-label fw-bold">
-                <i class="bi bi-clock"></i> {{ form.schedule.label }}
+            <div class="col-md-4 mb-4">
+              <label for="{{ form.schedule_start.id_for_label }}" class="form-label fw-bold">
+                <i class="bi bi-clock"></i> {{ form.schedule_start.label }}
               </label>
-              {{ form.schedule }}
-              {% if form.schedule.errors %}
-                <div class="text-danger small mt-1">{{ form.schedule.errors }}</div>
+              {{ form.schedule_start }}
+              {% if form.schedule_start.errors %}
+                <div class="text-danger small mt-1">{{ form.schedule_start.errors }}</div>
               {% endif %}
             </div>
+            <div class="col-md-4 mb-4">
+              <label for="{{ form.schedule_end.id_for_label }}" class="form-label fw-bold">
+                <i class="bi bi-clock-history"></i> {{ form.schedule_end.label }}
+              </label>
+              {{ form.schedule_end }}
+              {% if form.schedule_end.errors %}
+                <div class="text-danger small mt-1">{{ form.schedule_end.errors }}</div>
+              {% endif %}
+              <small class="text-muted d-block mt-1">Sınavdaki gibi saat seçici ile belirleyin.</small>
+            </div>
           </div>
+          {{ form.schedule }}
           
           <div class="mb-4">
             <label for="{{ form.meet_link.id_for_label }}" class="form-label fw-bold">
@@ -97,45 +143,6 @@
             {% if form.meet_link.errors %}
               <div class="text-danger small mt-1">{{ form.meet_link.errors }}</div>
             {% endif %}
-          </div>
-          
-          <hr class="my-4">
-          
-          <h5 class="mb-4">
-            <i class="bi bi-shield-lock"></i> Sınıf Kısıtlamaları
-          </h5>
-          
-          <div class="row">
-            <div class="col-md-4 mb-4">
-              <label for="{{ form.allowed_faculty.id_for_label }}" class="form-label fw-bold">
-                <i class="bi bi-building"></i> {{ form.allowed_faculty.label }}
-              </label>
-              {{ form.allowed_faculty }}
-              {% if form.allowed_faculty.errors %}
-                <div class="text-danger small mt-1">{{ form.allowed_faculty.errors }}</div>
-              {% endif %}
-            </div>
-            
-            <div class="col-md-4 mb-4">
-              <label for="{{ form.allowed_department.id_for_label }}" class="form-label fw-bold">
-                <i class="bi bi-diagram-3"></i> {{ form.allowed_department.label }} <span class="text-danger">*</span>
-              </label>
-              {{ form.allowed_department }}
-              {% if form.allowed_department.errors %}
-                <div class="text-danger small mt-1">{{ form.allowed_department.errors }}</div>
-              {% endif %}
-              <small class="text-muted d-block mt-1">Fakülte seçtikten sonra bölüm seçiniz.</small>
-            </div>
-            
-            <div class="col-md-4 mb-4">
-              <label for="{{ form.allowed_grade.id_for_label }}" class="form-label fw-bold">
-                <i class="bi bi-people"></i> {{ form.allowed_grade.label }}
-              </label>
-              {{ form.allowed_grade }}
-              {% if form.allowed_grade.errors %}
-                <div class="text-danger small mt-1">{{ form.allowed_grade.errors }}</div>
-              {% endif %}
-            </div>
           </div>
           
           <hr class="my-4">
@@ -153,7 +160,7 @@
               <!-- Materyaller buraya eklenecek -->
             </div>
             <small class="text-muted">
-              <i class="bi bi-info-circle"></i> PDF veya video dosyaları ekleyebilirsiniz. Maksimum dosya boyutu: 250MB
+              <i class="bi bi-info-circle"></i> PDF, video, slayt (PPT/PPTX), döküman (DOC/DOCX) veya görsel ekleyebilirsiniz.
             </small>
           </div>
           
@@ -262,99 +269,39 @@
 <script>
 let materialCount = 0;
 
-// Malatya Turgut Özal Üniversitesi fakülte -> bölüm eşlemesi (Güncel ve Tam Liste)
+// Malatya Turgut Özal Üniversitesi fakülte -> bölüm (forms.py ile senkron)
 const departments = {
-    'ENG': [  // Mühendislik ve Doğa Bilimleri Fakültesi
-        ['Bilgisayar Mühendisliği', 'Bilgisayar Mühendisliği'],
-        ['Yazılım Mühendisliği', 'Yazılım Mühendisliği'],
-        ['Elektrik-Elektronik Mühendisliği', 'Elektrik-Elektronik Mühendisliği'],
-        ['İnşaat Mühendisliği', 'İnşaat Mühendisliği'],
-        ['Endüstri Mühendisliği', 'Endüstri Mühendisliği'],
-        ['Makine Mühendisliği', 'Makine Mühendisliği'],
-        ['Kimya Mühendisliği', 'Kimya Mühendisliği'],
-        ['Gıda Mühendisliği', 'Gıda Mühendisliği'],
-        ['Biyomühendislik', 'Biyomühendislik'],
-        ['Matematik', 'Matematik'],
-        ['Fizik', 'Fizik'],
-        ['Kimya', 'Kimya'],
-        ['Biyoloji', 'Biyoloji'],
-    ],
-    'HLT': [  // Sağlık Bilimleri Fakültesi
-        ['Acil Yardım ve Afet Yönetimi', 'Acil Yardım ve Afet Yönetimi'],
-        ['Beslenme ve Diyetetik', 'Beslenme ve Diyetetik'],
-        ['Ebelik', 'Ebelik'],
-        ['Egzersiz ve Spor Bilimleri', 'Egzersiz ve Spor Bilimleri'],
-        ['Hemşirelik', 'Hemşirelik'],
-        ['Sosyal Hizmet', 'Sosyal Hizmet'],
-        ['Fizyoterapi ve Rehabilitasyon', 'Fizyoterapi ve Rehabilitasyon'],
-        ['Çocuk Gelişimi', 'Çocuk Gelişimi'],
-        ['Odyoloji', 'Odyoloji'],
-        ['Dil ve Konuşma Terapisi', 'Dil ve Konuşma Terapisi'],
-    ],
-    'ART': [  // Sanat, Tasarım ve Mimarlık Fakültesi
-        ['Görsel İletişim Tasarımı', 'Görsel İletişim Tasarımı'],
-        ['Radyo, Televizyon ve Sinema', 'Radyo, Televizyon ve Sinema'],
-        ['İç Mimarlık', 'İç Mimarlık'],
-        ['Mimarlık', 'Mimarlık'],
-        ['Endüstriyel Tasarım', 'Endüstriyel Tasarım'],
-        ['Grafik Tasarım', 'Grafik Tasarım'],
-        ['Moda Tasarımı', 'Moda Tasarımı'],
-    ],
-    'SOC': [  // Sosyal ve Beşeri Bilimler Fakültesi
-        ['İngilizce Mütercim ve Tercümanlık', 'İngilizce Mütercim ve Tercümanlık'],
-        ['Kültür Varlıklarını Koruma ve Onarım', 'Kültür Varlıklarını Koruma ve Onarım'],
-        ['Muhasebe ve Finans Yönetimi', 'Muhasebe ve Finans Yönetimi'],
-        ['Psikoloji', 'Psikoloji'],
-        ['Siyaset Bilimi ve Kamu Yönetimi', 'Siyaset Bilimi ve Kamu Yönetimi'],
-        ['Sosyoloji', 'Sosyoloji'],
-        ['Tarih', 'Tarih'],
-        ['Turizm İşletmeciliği', 'Turizm İşletmeciliği'],
-        ['Türk Dili ve Edebiyatı', 'Türk Dili ve Edebiyatı'],
-        ['Uluslararası İşletme Yönetimi', 'Uluslararası İşletme Yönetimi'],
-        ['Uluslararası Ticaret ve Finansman', 'Uluslararası Ticaret ve Finansman'],
-        ['Yeni Medya ve İletişim', 'Yeni Medya ve İletişim'],
-        ['Yönetim Bilişim Sistemleri', 'Yönetim Bilişim Sistemleri'],
-        ['İşletme', 'İşletme'],
-        ['İktisat', 'İktisat'],
-        ['Halkla İlişkiler ve Tanıtım', 'Halkla İlişkiler ve Tanıtım'],
-        ['Reklamcılık', 'Reklamcılık'],
-        ['Coğrafya', 'Coğrafya'],
-        ['Felsefe', 'Felsefe'],
-    ],
-    'AGR': [  // Ziraat Fakültesi
-        ['Tarım Ekonomisi', 'Tarım Ekonomisi'],
-        ['Tarla Bitkileri', 'Tarla Bitkileri'],
-        ['Su Ürünleri Mühendisliği', 'Su Ürünleri Mühendisliği'],
-        ['Zootekni', 'Zootekni'],
-        ['Bitki Koruma', 'Bitki Koruma'],
-        ['Toprak Bilimi ve Bitki Besleme', 'Toprak Bilimi ve Bitki Besleme'],
-        ['Bahçe Bitkileri', 'Bahçe Bitkileri'],
-        ['Tarımsal Biyoteknoloji', 'Tarımsal Biyoteknoloji'],
-    ],
-    'AVI': [  // Sivil Havacılık Yüksekokulu
-        ['Havacılık Yönetimi', 'Havacılık Yönetimi'],
-        ['Pilotaj', 'Pilotaj'],
-        ['Uçak Gövde Motor Bakım', 'Uçak Gövde Motor Bakım'],
-        ['Sivil Hava Ulaştırma İşletmeciliği', 'Sivil Hava Ulaştırma İşletmeciliği'],
-    ],
-    'MED': [  // Tıp Fakültesi
-        ['Tıp', 'Tıp'],
-    ],
-    'OTH': [  // Diğer
-        ['Diğer', 'Diğer'],
-    ],
+    'ENG': [['Bilgisayar Mühendisliği','Bilgisayar Mühendisliği'],['Biyomühendislik','Biyomühendislik'],['Elektrik Elektronik Mühendisliği','Elektrik Elektronik Mühendisliği'],['İnşaat Mühendisliği','İnşaat Mühendisliği'],['Yazılım Mühendisliği','Yazılım Mühendisliği']],
+    'HLT': [['Acil Yardım ve Afet Yönetimi','Acil Yardım ve Afet Yönetimi'],['Beslenme ve Diyetetik','Beslenme ve Diyetetik'],['Ebelik','Ebelik'],['Egzersiz ve Spor Bilimleri','Egzersiz ve Spor Bilimleri'],['Hemşirelik','Hemşirelik'],['Sosyal Hizmet','Sosyal Hizmet']],
+    'ART': [['Görsel İletişim Tasarımı','Görsel İletişim Tasarımı'],['İç Mimarlık','İç Mimarlık'],['Müzik','Müzik'],['Radyo, Televizyon ve Sinema','Radyo, Televizyon ve Sinema'],['Resim','Resim'],['Sahne Sanatları','Sahne Sanatları']],
+    'SOC': [['İngilizce Mütercim ve Tercümanlık','İngilizce Mütercim ve Tercümanlık'],['Kültür Varlıklarını Koruma ve Onarım','Kültür Varlıklarını Koruma ve Onarım'],['Muhasebe ve Finans Yönetimi','Muhasebe ve Finans Yönetimi'],['Psikoloji','Psikoloji'],['Siyaset Bilimi ve Kamu Yönetimi','Siyaset Bilimi ve Kamu Yönetimi'],['Sosyoloji','Sosyoloji'],['Tarih','Tarih'],['Turizm İşletmeciliği','Turizm İşletmeciliği'],['Türk Dili ve Edebiyatı','Türk Dili ve Edebiyatı'],['Uluslararası İşletme Yönetimi','Uluslararası İşletme Yönetimi'],['Uluslararası Ticaret ve Finansman','Uluslararası Ticaret ve Finansman'],['Yeni Medya ve İletişim','Yeni Medya ve İletişim'],['Yönetim Bilişim Sistemleri','Yönetim Bilişim Sistemleri']],
+    'AGR': [['Bahçe Bitkileri','Bahçe Bitkileri'],['Bitki Koruma','Bitki Koruma'],['Biyosistem Mühendisliği','Biyosistem Mühendisliği'],['Su Ürünleri Mühendisliği','Su Ürünleri Mühendisliği'],['Tarla Bitkileri','Tarla Bitkileri'],['Tarım Ekonomisi','Tarım Ekonomisi'],['Toprak Bilimi ve Bitki Besleme','Toprak Bilimi ve Bitki Besleme'],['Zootekni','Zootekni']],
+    'AVI': [['Havacılık Yönetimi','Havacılık Yönetimi']],
+    'MED': [['Tıp','Tıp']],
+    'OTH': [['Diğer','Diğer']],
+    'SHM': [['İstatistik','İstatistik'],['Tıbbi Hizmetler ve Teknikler','Tıbbi Hizmetler ve Teknikler'],['Çocuk Bakımı ve Gençlik Hizmetleri','Çocuk Bakımı ve Gençlik Hizmetleri']],
+    'YMY': [['Elektrik ve Enerji','Elektrik ve Enerji'],['Elektronik ve Otomasyon','Elektronik ve Otomasyon'],['Malzeme ve Malzeme İşleme Teknolojileri','Malzeme ve Malzeme İşleme Teknolojileri'],['Motorlu Araçlar ve Ulaştırma Teknolojileri','Motorlu Araçlar ve Ulaştırma Teknolojileri'],['Tasarım','Tasarım'],['Tekstil, Giyim, Ayakkabı ve Deri','Tekstil, Giyim, Ayakkabı ve Deri']],
+    'AMY': [['Bilgisayar Teknolojileri','Bilgisayar Teknolojileri'],['Bitkisel ve Hayvansal Üretim','Bitkisel ve Hayvansal Üretim'],['Ulaştırma Hizmetleri','Ulaştırma Hizmetleri'],['Veterinerlik','Veterinerlik'],['Yönetim ve Organizasyon','Yönetim ve Organizasyon']],
+    'ARY': [['Bilgisayar Teknolojileri','Bilgisayar Teknolojileri'],['Büro Hizmetleri ve Sekreterlik','Büro Hizmetleri ve Sekreterlik'],['Elektrik ve Enerji','Elektrik ve Enerji'],['Elektronik ve Otomasyon','Elektronik ve Otomasyon'],['Finans-Bankacılık ve Sigortacılık','Finans-Bankacılık ve Sigortacılık'],['Mimarlık ve Şehir Planlama','Mimarlık ve Şehir Planlama'],['Motorlu Araçlar ve Ulaştırma Teknolojileri','Motorlu Araçlar ve Ulaştırma Teknolojileri'],['Muhasebe ve Vergi','Muhasebe ve Vergi']],
+    'BMY': [['Bitkisel ve Hayvansal Üretim','Bitkisel ve Hayvansal Üretim'],['Görsel İşitsel Teknikler ve Medya Yapımcılığı','Görsel İşitsel Teknikler ve Medya Yapımcılığı'],['Kültür Bitkileri','Kültür Bitkileri'],['Park ve Bahçe Bitkileri','Park ve Bahçe Bitkileri'],['Yönetim ve Organizasyon','Yönetim ve Organizasyon']],
+    'DBI': [['Gıda İşleme','Gıda İşleme'],['Mimarlık ve Şehir Planlama','Mimarlık ve Şehir Planlama'],['Tıbbi Hizmetler ve Teknikler','Tıbbi Hizmetler ve Teknikler']],
+    'DVK': [['Büro Hizmetleri ve Sekreterlik','Büro Hizmetleri ve Sekreterlik'],['Dış Ticaret','Dış Ticaret'],['Mülkiyet Koruma ve Güvenlik','Mülkiyet Koruma ve Güvenlik']],
+    'HES': [['İnşaat','İnşaat'],['Madencilik ve Maden Çıkarma','Madencilik ve Maden Çıkarma'],['Mülkiyet Koruma ve Güvenlik','Mülkiyet Koruma ve Güvenlik'],['Tasarım','Tasarım']],
+    'IYB': [['Muhasebe ve Finans Yönetimi','Muhasebe ve Finans Yönetimi'],['Turizm İşletmeciliği','Turizm İşletmeciliği'],['Uluslararası İşletme Yönetimi','Uluslararası İşletme Yönetimi'],['Uluslararası Ticaret ve Finansman','Uluslararası Ticaret ve Finansman'],['Yönetim Bilişim Sistemleri','Yönetim Bilişim Sistemleri']],
+    'KTO': [['Otel, Lokanta ve İkram Hizmetleri','Otel, Lokanta ve İkram Hizmetleri'],['Seyahat, Turizm ve Eğlence Hizmetleri','Seyahat, Turizm ve Eğlence Hizmetleri']],
+    'LEE': [['Anatomi Ana Bilim Dalı','Anatomi Ana Bilim Dalı'],['Bahçe Bitkileri Ana Bilim Dalı','Bahçe Bitkileri Ana Bilim Dalı'],['Bilgisayar Mühendisliği Ana Bilim Dalı','Bilgisayar Mühendisliği Ana Bilim Dalı'],['Bitki Koruma Ana Bilim Dalı','Bitki Koruma Ana Bilim Dalı'],['Biyoloji Ana Bilim Dalı','Biyoloji Ana Bilim Dalı'],['Biyomühendislik Ana Bilim Dalı','Biyomühendislik Ana Bilim Dalı'],['Cerrahi Hastalıklar Hemşireliği Ana Bilim Dalı','Cerrahi Hastalıklar Hemşireliği Ana Bilim Dalı'],['Disiplinlerarası Biyomedikal Mühendisliği Ana Bilim Dalı','Disiplinlerarası Biyomedikal Mühendisliği Ana Bilim Dalı'],['Disiplinlerarası Enformatik Ana Bilim Dalı','Disiplinlerarası Enformatik Ana Bilim Dalı'],['Disiplinlerarası İletişim Bilimleri Ana Bilim Dalı','Disiplinlerarası İletişim Bilimleri Ana Bilim Dalı'],['Disiplinlerarası Tarım Danışmanlığı Ana Bilim Dalı','Disiplinlerarası Tarım Danışmanlığı Ana Bilim Dalı'],['Egzersiz ve Spor Bilimleri Ana Bilim Dalı','Egzersiz ve Spor Bilimleri Ana Bilim Dalı'],['Elektrik Elektronik Mühendisliği Ana Bilim Dalı','Elektrik Elektronik Mühendisliği Ana Bilim Dalı'],['Finansal Ekonometri Ana Bilim Dalı','Finansal Ekonometri Ana Bilim Dalı'],['Fizik Ana Bilim Dalı','Fizik Ana Bilim Dalı'],['Fizyoloji Ana Bilim Dalı','Fizyoloji Ana Bilim Dalı'],['Halk Sağlığı Ana Bilim Dalı','Halk Sağlığı Ana Bilim Dalı'],['İç Hastalıkları Hemşireliği Ana Bilim Dalı','İç Hastalıkları Hemşireliği Ana Bilim Dalı'],['İşletme Ana Bilim Dalı','İşletme Ana Bilim Dalı'],['Kimya Ana Bilim Dalı','Kimya Ana Bilim Dalı'],['Makine Mühendisliği Ana Bilim Dalı','Makine Mühendisliği Ana Bilim Dalı'],['Muhasebe ve Finansman Ana Bilim Dalı','Muhasebe ve Finansman Ana Bilim Dalı'],['Müzik Ana Bilim Dalı','Müzik Ana Bilim Dalı'],['Siyaset Bilimi ve Kamu Yönetimi Ana Bilim Dalı','Siyaset Bilimi ve Kamu Yönetimi Ana Bilim Dalı'],['Su Ürünleri Ana Bilim Dalı','Su Ürünleri Ana Bilim Dalı'],['Tarih Ana Bilim Dalı','Tarih Ana Bilim Dalı'],['Tarım Ekonomisi Ana Bilim Dalı','Tarım Ekonomisi Ana Bilim Dalı'],['Tarımsal Biyoteknoloji Ana Bilim Dalı','Tarımsal Biyoteknoloji Ana Bilim Dalı'],['Turizm İşletmeciliği Ana Bilim Dalı','Turizm İşletmeciliği Ana Bilim Dalı'],['Tıbbi Biyokimya Ana Bilim Dalı','Tıbbi Biyokimya Ana Bilim Dalı'],['Tıbbi Biyoloji Ana Bilim Dalı','Tıbbi Biyoloji Ana Bilim Dalı'],['Tıbbi Mikrobiyoloji Ana Bilim Dalı','Tıbbi Mikrobiyoloji Ana Bilim Dalı'],['Uluslararası Ticaret ve Finansman Ana Bilim Dalı','Uluslararası Ticaret ve Finansman Ana Bilim Dalı'],['Yazılım Mühendisliği Ana Bilim Dalı','Yazılım Mühendisliği Ana Bilim Dalı'],['Zootekni Ana Bilim Dalı','Zootekni Ana Bilim Dalı'],['Bilgisayar Mühendisliği','Bilgisayar Mühendisliği']],
+    'REK': [['Rektörlük','Rektörlük']]
 };
+// Fakülte/yüksekokula göre max sınıf: MYO 2, Tıp 6, diğer 4, Rektörlük 1, Lisansüstü 2
+const maxGrades = { 'ENG':4,'HLT':4,'ART':4,'SOC':4,'AGR':4,'IYB':4,'AVI':2,'MED':6,'OTH':4,'SHM':2,'YMY':2,'AMY':2,'ARY':2,'BMY':2,'DBI':2,'DVK':2,'HES':2,'KTO':2,'LEE':2,'REK':1 };
 
 // Fakülte seçimine göre bölüm listesini güncelle (mevcut seçimi koru)
 function updateDepartments() {
     const facultySelect = document.getElementById('{{ form.allowed_faculty.id_for_label }}');
     const departmentSelect = document.getElementById('{{ form.allowed_department.id_for_label }}');
-    
     if (!facultySelect || !departmentSelect) return;
-    
     const faculty = facultySelect.value;
     const currentDept = departmentSelect.value;
-    
     departmentSelect.innerHTML = '<option value="">---------</option>';
     if (faculty && departments[faculty]) {
         departments[faculty].forEach(function(dept) {
@@ -368,6 +315,25 @@ function updateDepartments() {
             if (hasOption) departmentSelect.value = currentDept;
         }
     }
+}
+
+// Fakülte seçimine göre sınıf listesini güncelle (MYO max 2, Tıp max 6, diğer 4)
+function updateGrades() {
+    const facultySelect = document.getElementById('{{ form.allowed_faculty.id_for_label }}');
+    const gradeSelect = document.getElementById('id_allowed_grade');
+    if (!facultySelect || !gradeSelect) return;
+    const faculty = facultySelect.value;
+    const maxG = maxGrades[faculty] || 4;
+    const currentGrade = gradeSelect.value;
+    gradeSelect.innerHTML = '';
+    for (var i = 1; i <= maxG; i++) {
+        const option = document.createElement('option');
+        option.value = i;
+        option.textContent = i + '. Sınıf';
+        gradeSelect.appendChild(option);
+    }
+    if (currentGrade && parseInt(currentGrade, 10) <= maxG) gradeSelect.value = currentGrade;
+    else if (gradeSelect.options.length) gradeSelect.value = gradeSelect.options[0].value;
 }
 
 // Müfredat derslerini filtrele
@@ -458,12 +424,11 @@ document.addEventListener('DOMContentLoaded', function() {
     const gradeSelect = document.getElementById('{{ form.allowed_grade.id_for_label }}');
     
     if (facultySelect) {
-        // İlk yüklemede bölümleri güncelle
         updateDepartments();
-        
-        // Fakülte değiştiğinde bölümleri güncelle
+        updateGrades();
         facultySelect.addEventListener('change', function() {
             updateDepartments();
+            updateGrades();
             updateCurriculumCourses();
         });
     }
@@ -507,15 +472,18 @@ document.getElementById('addMaterialBtn').addEventListener('click', function() {
         </div>
         <div class="material-form-group">
             <label>Materyal Türü *</label>
-            <select name="material_type_${materialCount}" class="form-select" required>
+            <select name="material_type_${materialCount}" class="form-select material-type-select" required>
                 <option value="">Seçiniz...</option>
                 <option value="pdf">PDF</option>
                 <option value="video">Video</option>
+                <option value="slides">Slayt (PPT/PPTX)</option>
+                <option value="document">Döküman (DOC/DOCX)</option>
+                <option value="image">Görsel (JPG, PNG, GIF, WEBP)</option>
             </select>
         </div>
         <div class="material-form-group">
             <label>Dosya *</label>
-            <input type="file" name="material_file_${materialCount}" class="form-control" accept="video/*,.pdf" required>
+            <input type="file" name="material_file_${materialCount}" class="form-control material-file-input" accept="video/*,.pdf,.ppt,.pptx,.doc,.docx,.jpg,.jpeg,.png,.gif,.webp" required>
         </div>
         <div class="material-form-group">
             <label>Açıklama</label>

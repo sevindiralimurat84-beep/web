@@ -3,21 +3,25 @@ from courses.models import Course, Enrollment, CourseMaterial, Notification
 
 
 def admin_stats(request):
-    """Yönetim paneli için istatistikler (şablonlarda kullanılabilir)"""
+    """Yönetim paneli için istatistikler (kısa süreli önbellek - onbinlerce kayıtta count() yükünü azaltır)"""
     if request.path.startswith('/yonetim/'):
         try:
-            # Toplam öğrenci: role=STUDENT olan kullanıcılar
-            total_students = User.objects.filter(role=User.Roles.STUDENT).count()
-            
-            return {
-                'total_users': User.objects.count(),
-                'total_courses': Course.objects.count(),
-                'total_enrollments': Enrollment.objects.count(),
-                'total_materials': CourseMaterial.objects.count(),
-                'total_students': total_students,
-                'total_teachers': User.objects.filter(role=User.Roles.TEACHER).count(),
-                'total_notifications': Notification.objects.count(),
-            }
+            from django.core.cache import cache
+            cache_key = 'admin_stats_counts'
+            stats = cache.get(cache_key)
+            if stats is None:
+                total_students = User.objects.filter(role=User.Roles.STUDENT).count()
+                stats = {
+                    'total_users': User.objects.count(),
+                    'total_courses': Course.objects.count(),
+                    'total_enrollments': Enrollment.objects.count(),
+                    'total_materials': CourseMaterial.objects.count(),
+                    'total_students': total_students,
+                    'total_teachers': User.objects.filter(role=User.Roles.TEACHER).count(),
+                    'total_notifications': Notification.objects.count(),
+                }
+                cache.set(cache_key, stats, timeout=120)
+            return stats
         except Exception:
             return {
                 'total_users': 0,
@@ -32,10 +36,15 @@ def admin_stats(request):
 
 
 def site_settings(request):
-    """Site ayarlarını template'lere ekle"""
+    """Site ayarlarını template'lere ekle (kısa süreli önbellek - yük altında DB yükünü azaltır)"""
     try:
+        from django.core.cache import cache
         from ozal_online.models import SiteSettings
-        settings = SiteSettings.load()
+        cache_key = 'site_settings_singleton'
+        settings = cache.get(cache_key)
+        if settings is None:
+            settings = SiteSettings.load()
+            cache.set(cache_key, settings, timeout=300)
         
         # Logo URL'sini hazırla
         site_logo = None

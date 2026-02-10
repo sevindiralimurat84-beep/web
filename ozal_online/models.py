@@ -353,6 +353,12 @@ class SiteSettings(models.Model):
         # Singleton pattern - sadece bir tane ayar objesi olabilir
         self.pk = 1
         super().save(*args, **kwargs)
+        # Önbelleği temizle (context_processors.site_settings cache)
+        try:
+            from django.core.cache import cache
+            cache.delete('site_settings_singleton')
+        except Exception:
+            pass
     
     @classmethod
     def load(cls):

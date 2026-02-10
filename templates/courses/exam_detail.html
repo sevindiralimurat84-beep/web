@@ -43,8 +43,18 @@
         <h5 class="mb-0"><i class="bi bi-plus-circle"></i> Yeni Soru Ekle ({{ remaining_questions }} soru hakkı kaldı)</h5>
       </div>
       <div class="card-body">
-        <form method="post" enctype="multipart/form-data">
+        <form method="post" enctype="multipart/form-data" id="addQuestionForm">
           {% csrf_token %}
+          <div class="mb-3">
+            <label for="question_type" class="form-label"><i class="bi bi-tags"></i> Soru Tipi</label>
+            <select name="question_type" id="question_type" class="form-select">
+              <option value="multiple_choice" selected>Çoktan seçmeli (şıklı)</option>
+              <option value="true_false">Doğru / Yanlış</option>
+              <option value="fill_blank">Boşluk doldurma</option>
+            </select>
+            <small class="text-muted d-block mt-1">Seçtiğiniz tipe göre aşağıda soru şablonu açılır.</small>
+          </div>
+
           <div class="mb-3">
             <label for="question_text" class="form-label"><i class="bi bi-question-circle"></i> Soru Metni <span class="text-danger">*</span></label>
             <textarea name="question_text" id="question_text" class="form-control" rows="4" required placeholder="Soru metnini buraya yazın..."></textarea>
@@ -54,34 +64,64 @@
             <input type="file" name="question_image" id="question_image" class="form-control" accept="image/*">
             <small class="text-muted">Soru için görsel ekleyebilirsiniz (JPG, PNG, GIF)</small>
           </div>
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <label for="question_points" class="form-label"><i class="bi bi-star"></i> Puan</label>
-              <input type="number" name="question_points" id="question_points" class="form-control" min="1" value="1">
+          <div class="mb-3">
+            <label for="question_points" class="form-label"><i class="bi bi-star"></i> Puan</label>
+            <input type="number" name="question_points" id="question_points" class="form-control" min="1" value="1" style="max-width: 120px;">
+          </div>
+
+          <div class="card border-2 mb-4" id="question-template-card" style="border-color: var(--bs-primary) !important; background: rgba(14, 166, 198, 0.06);">
+            <div class="card-header py-2" style="background: rgba(14, 166, 198, 0.12);">
+              <h6 class="mb-0"><i class="bi bi-file-earmark-ruled me-2"></i> <span id="question-template-title">Soru şablonu — Çoktan seçmeli</span></h6>
             </div>
-            <div class="col-md-6">
-              <label for="answer_count" class="form-label"><i class="bi bi-list-ul"></i> Cevap Sayısı</label>
-              <select name="answer_count" id="answer_count" class="form-select">
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4" selected>4</option>
-                <option value="5">5</option>
-              </select>
+            <div class="card-body">
+              {# Şablon: Çoktan seçmeli #}
+              <div id="template-multiple-choice">
+                <p class="text-muted small mb-2">Şıkları yazın ve doğru cevabı işaretleyin.</p>
+                <div class="row mb-2">
+                  <div class="col-md-4">
+                    <label for="answer_count" class="form-label">Cevap sayısı</label>
+                    <select name="answer_count" id="answer_count" class="form-select">
+                      <option value="2">2</option>
+                      <option value="3">3</option>
+                      <option value="4" selected>4</option>
+                      <option value="5">5</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label">Cevaplar <span class="text-danger">*</span></label>
+                  <div id="answers-list"></div>
+                </div>
+                <div class="mt-2">
+                  <label for="correct_answer" class="form-label">Doğru cevap</label>
+                  <select name="correct_answer" id="correct_answer" class="form-select">
+                    <option value="0">Cevap 1</option>
+                    <option value="1">Cevap 2</option>
+                    <option value="2">Cevap 3</option>
+                    <option value="3">Cevap 4</option>
+                  </select>
+                </div>
+              </div>
+              {# Şablon: Doğru / Yanlış #}
+              <div id="template-true-false" style="display: none;">
+                <p class="text-muted small mb-2">Soru için doğru cevabı seçin.</p>
+                <div class="mt-2">
+                  <label for="correct_answer_tf" class="form-label">Doğru cevap</label>
+                  <select name="correct_answer" id="correct_answer_tf" class="form-select" style="max-width: 200px;">
+                    <option value="0">Doğru</option>
+                    <option value="1">Yanlış</option>
+                  </select>
+                </div>
+              </div>
+              {# Şablon: Boşluk doldurma #}
+              <div id="template-fill-blank" style="display: none;">
+                <p class="text-muted small mb-2">Öğrencinin yazması gereken doğru cevabı girin (eşleşme tam metin ile yapılır).</p>
+                <label for="fill_blank_answer" class="form-label">Beklenen cevap <span class="text-danger">*</span></label>
+                <input type="text" name="fill_blank_answer" id="fill_blank_answer" class="form-control" placeholder="Örn: Ankara">
+              </div>
             </div>
           </div>
-          <div id="answers-container">
-            <label class="form-label"><i class="bi bi-check-circle"></i> Cevaplar <span class="text-danger">*</span></label>
-            <div id="answers-list"></div>
-            <div class="mb-3">
-              <label for="correct_answer" class="form-label"><i class="bi bi-check2-circle"></i> Doğru Cevap</label>
-              <select name="correct_answer" id="correct_answer" class="form-select" required>
-                <option value="0">Cevap 1</option>
-                <option value="1">Cevap 2</option>
-                <option value="2">Cevap 3</option>
-                <option value="3">Cevap 4</option>
-              </select>
-            </div>
-          </div>
+
           <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle"></i> Soruyu Ekle</button>
         </form>
       </div>
@@ -103,6 +143,7 @@
               <div class="col-12 col-md-6 question-content-col">
                 <div class="d-flex align-items-center gap-2 mb-2">
                   <span class="badge bg-primary rounded-pill">Soru {{ question.order }}</span>
+                  <span class="badge bg-secondary">{{ question.get_question_type_display }}</span>
                   <span class="text-muted small">({{ question.points }} puan)</span>
                   {% if can_edit_exam_info %}
                   <div class="d-flex gap-1 ms-auto">
@@ -199,32 +240,64 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-  const answerCountSelect = document.getElementById('answer_count');
+  const questionTypeSelect = document.getElementById('question_type');
+  const templateTitle = document.getElementById('question-template-title');
+  const templateMc = document.getElementById('template-multiple-choice');
+  const templateTf = document.getElementById('template-true-false');
+  const templateFb = document.getElementById('template-fill-blank');
   const answersList = document.getElementById('answers-list');
   const correctAnswerSelect = document.getElementById('correct_answer');
-  
+  const correctAnswerTf = document.getElementById('correct_answer_tf');
+  const fillBlankInput = document.getElementById('fill_blank_answer');
+
+  var titles = {
+    multiple_choice: 'Soru şablonu — Çoktan seçmeli',
+    true_false: 'Soru şablonu — Doğru / Yanlış',
+    fill_blank: 'Soru şablonu — Boşluk doldurma'
+  };
+
+  function getQuestionType() {
+    return questionTypeSelect ? questionTypeSelect.value : 'multiple_choice';
+  }
+
+  function toggleByType() {
+    var t = getQuestionType();
+    if (templateTitle) templateTitle.textContent = titles[t] || titles.multiple_choice;
+
+    templateMc.style.display = (t === 'multiple_choice') ? 'block' : 'none';
+    templateTf.style.display = (t === 'true_false') ? 'block' : 'none';
+    templateFb.style.display = (t === 'fill_blank') ? 'block' : 'none';
+
+    if (correctAnswerSelect) correctAnswerSelect.name = (t === 'multiple_choice') ? 'correct_answer' : '';
+    if (correctAnswerTf) correctAnswerTf.name = (t === 'true_false') ? 'correct_answer' : '';
+
+    if (fillBlankInput) fillBlankInput.required = (t === 'fill_blank');
+    if (answersList) answersList.querySelectorAll('input').forEach(function(inp) { inp.required = (t === 'multiple_choice'); });
+
+    if (t === 'multiple_choice') updateAnswers();
+  }
+
   function updateAnswers() {
-    const count = parseInt(answerCountSelect.value);
+    var count = parseInt(document.getElementById('answer_count').value) || 4;
     answersList.innerHTML = '';
     correctAnswerSelect.innerHTML = '';
-    
-    for (let i = 0; i < count; i++) {
-      const answerDiv = document.createElement('div');
+    for (var i = 0; i < count; i++) {
+      var answerDiv = document.createElement('div');
       answerDiv.className = 'mb-2';
-      answerDiv.innerHTML = `
-        <input type="text" name="answer_text_${i}" class="form-control" placeholder="Cevap ${i + 1}" required>
-      `;
+      answerDiv.innerHTML = '<input type="text" name="answer_text_' + i + '" class="form-control" placeholder="Cevap ' + (i + 1) + '" required>';
       answersList.appendChild(answerDiv);
-      
-      const option = document.createElement('option');
+      var option = document.createElement('option');
       option.value = i;
-      option.textContent = `Cevap ${i + 1}`;
+      option.textContent = 'Cevap ' + (i + 1);
       correctAnswerSelect.appendChild(option);
     }
   }
-  
-  answerCountSelect.addEventListener('change', updateAnswers);
-  updateAnswers();
+
+  questionTypeSelect.addEventListener('change', toggleByType);
+  document.getElementById('answer_count').addEventListener('change', function() {
+    if (getQuestionType() === 'multiple_choice') updateAnswers();
+  });
+  toggleByType();
 });
 </script>
 {% endblock %}

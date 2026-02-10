@@ -16,7 +16,7 @@
           <div class="card-body">
             <h6 class="card-title">{{ material.title }}</h6>
             <p class="card-text mb-0">
-              <span class="badge bg-{% if material.material_type == 'video' %}primary{% else %}danger{% endif %}">
+              <span class="badge bg-{% if material.material_type == 'video' %}primary{% elif material.material_type == 'pdf' %}danger{% elif material.material_type == 'slides' %}info{% elif material.material_type == 'document' %}secondary{% elif material.material_type == 'image' %}success{% else %}dark{% endif %}">
                 {{ material.get_material_type_display }}
               </span>
             </p>

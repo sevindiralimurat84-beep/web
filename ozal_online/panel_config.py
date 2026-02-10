@@ -102,10 +102,12 @@ PANEL_FORM_EXCLUDE = {
     ('ozal_online', 'LogEntry'): [],
 }
 
-# Kritik modellerde özel ModelForm (alan bazlı validasyon için). Yoksa modelform_factory kullanılır.
-# Örnek: ('accounts', 'User'): 'accounts.forms.PanelUserForm'
+# Kritik modellerde özel ModelForm (fakülte/bölüm/sınıf dropdown ve validasyon için).
 PANEL_CUSTOM_FORMS = {
     ('accounts', 'User'): 'accounts.forms.PanelUserForm',
+    ('accounts', 'StudentProfile'): 'accounts.forms.StudentProfileForm',
+    ('courses', 'Course'): 'courses.admin.CourseAdminForm',
+    ('courses', 'CurriculumCourse'): 'courses.admin.CurriculumCourseAdminForm',
     ('ozal_online', 'SiteSettings'): 'ozal_online.forms.SiteSettingsForm',
 }
 

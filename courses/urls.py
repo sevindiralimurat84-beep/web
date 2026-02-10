@@ -1,6 +1,6 @@
 from django.urls import path
 from .views import (
-    my_courses, teacher_panel, join_by_code, approve_enrollment, create_course,
+    my_courses, teacher_panel, join_by_code, approve_enrollment, bulk_approve_enrollments, create_course,
     course_detail, course_detail_by_code, course_attendance,
     upload_material, course_materials, view_material, delete_material,
     mark_notification_read, delete_notification, get_notifications, request_enrollment,
@@ -21,6 +21,7 @@ urlpatterns = [
     path('katil/', join_by_code, name='join_by_code'),
     path('katilim-talebi/<int:course_id>/', request_enrollment, name='request_enrollment'),
     path('onay/<int:enrollment_id>/<str:decision>/', approve_enrollment, name='approve_enrollment'),
+    path('onay/toplu/', bulk_approve_enrollments, name='bulk_approve_enrollments'),
     path('yoklama/<int:course_id>/', course_attendance, name='course_attendance'),
     path('materyal-yukle/<int:course_id>/', upload_material, name='upload_material'),
     path('materyaller/<int:course_id>/', course_materials, name='course_materials'),

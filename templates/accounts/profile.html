@@ -542,88 +542,30 @@
       department: !!departmentSelect,
       grade: !!gradeSelect
     });
-    // Malatya Turgut Özal Üniversitesi fakülte -> bölüm eşlemesi (Güncel ve Tam Liste)
+    // Fakülte -> bölüm (courses/forms ile senkron, create_course ile aynı)
     const departments = {
-      'ENG': [  // Mühendislik ve Doğa Bilimleri Fakültesi
-        ['Bilgisayar Mühendisliği', 'Bilgisayar Mühendisliği'],
-        ['Yazılım Mühendisliği', 'Yazılım Mühendisliği'],
-        ['Elektrik-Elektronik Mühendisliği', 'Elektrik-Elektronik Mühendisliği'],
-        ['İnşaat Mühendisliği', 'İnşaat Mühendisliği'],
-        ['Endüstri Mühendisliği', 'Endüstri Mühendisliği'],
-        ['Makine Mühendisliği', 'Makine Mühendisliği'],
-        ['Kimya Mühendisliği', 'Kimya Mühendisliği'],
-        ['Gıda Mühendisliği', 'Gıda Mühendisliği'],
-        ['Biyomühendislik', 'Biyomühendislik'],
-        ['Matematik', 'Matematik'],
-        ['Fizik', 'Fizik'],
-        ['Kimya', 'Kimya'],
-        ['Biyoloji', 'Biyoloji'],
-      ],
-      'HLT': [  // Sağlık Bilimleri Fakültesi
-        ['Acil Yardım ve Afet Yönetimi', 'Acil Yardım ve Afet Yönetimi'],
-        ['Beslenme ve Diyetetik', 'Beslenme ve Diyetetik'],
-        ['Ebelik', 'Ebelik'],
-        ['Egzersiz ve Spor Bilimleri', 'Egzersiz ve Spor Bilimleri'],
-        ['Hemşirelik', 'Hemşirelik'],
-        ['Sosyal Hizmet', 'Sosyal Hizmet'],
-        ['Fizyoterapi ve Rehabilitasyon', 'Fizyoterapi ve Rehabilitasyon'],
-        ['Çocuk Gelişimi', 'Çocuk Gelişimi'],
-        ['Odyoloji', 'Odyoloji'],
-        ['Dil ve Konuşma Terapisi', 'Dil ve Konuşma Terapisi'],
-      ],
-      'ART': [  // Sanat, Tasarım ve Mimarlık Fakültesi
-        ['Görsel İletişim Tasarımı', 'Görsel İletişim Tasarımı'],
-        ['Radyo, Televizyon ve Sinema', 'Radyo, Televizyon ve Sinema'],
-        ['İç Mimarlık', 'İç Mimarlık'],
-        ['Mimarlık', 'Mimarlık'],
-        ['Endüstriyel Tasarım', 'Endüstriyel Tasarım'],
-        ['Grafik Tasarım', 'Grafik Tasarım'],
-        ['Moda Tasarımı', 'Moda Tasarımı'],
-      ],
-      'SOC': [  // Sosyal ve Beşeri Bilimler Fakültesi
-        ['İngilizce Mütercim ve Tercümanlık', 'İngilizce Mütercim ve Tercümanlık'],
-        ['Kültür Varlıklarını Koruma ve Onarım', 'Kültür Varlıklarını Koruma ve Onarım'],
-        ['Muhasebe ve Finans Yönetimi', 'Muhasebe ve Finans Yönetimi'],
-        ['Psikoloji', 'Psikoloji'],
-        ['Siyaset Bilimi ve Kamu Yönetimi', 'Siyaset Bilimi ve Kamu Yönetimi'],
-        ['Sosyoloji', 'Sosyoloji'],
-        ['Tarih', 'Tarih'],
-        ['Turizm İşletmeciliği', 'Turizm İşletmeciliği'],
-        ['Türk Dili ve Edebiyatı', 'Türk Dili ve Edebiyatı'],
-        ['Uluslararası İşletme Yönetimi', 'Uluslararası İşletme Yönetimi'],
-        ['Uluslararası Ticaret ve Finansman', 'Uluslararası Ticaret ve Finansman'],
-        ['Yeni Medya ve İletişim', 'Yeni Medya ve İletişim'],
-        ['Yönetim Bilişim Sistemleri', 'Yönetim Bilişim Sistemleri'],
-        ['İşletme', 'İşletme'],
-        ['İktisat', 'İktisat'],
-        ['Halkla İlişkiler ve Tanıtım', 'Halkla İlişkiler ve Tanıtım'],
-        ['Reklamcılık', 'Reklamcılık'],
-        ['Coğrafya', 'Coğrafya'],
-        ['Felsefe', 'Felsefe'],
-      ],
-      'AGR': [  // Ziraat Fakültesi
-        ['Tarım Ekonomisi', 'Tarım Ekonomisi'],
-        ['Tarla Bitkileri', 'Tarla Bitkileri'],
-        ['Su Ürünleri Mühendisliği', 'Su Ürünleri Mühendisliği'],
-        ['Zootekni', 'Zootekni'],
-        ['Bitki Koruma', 'Bitki Koruma'],
-        ['Toprak Bilimi ve Bitki Besleme', 'Toprak Bilimi ve Bitki Besleme'],
-        ['Bahçe Bitkileri', 'Bahçe Bitkileri'],
-        ['Tarımsal Biyoteknoloji', 'Tarımsal Biyoteknoloji'],
-      ],
-      'AVI': [  // Sivil Havacılık Yüksekokulu
-        ['Havacılık Yönetimi', 'Havacılık Yönetimi'],
-        ['Pilotaj', 'Pilotaj'],
-        ['Uçak Gövde Motor Bakım', 'Uçak Gövde Motor Bakım'],
-        ['Sivil Hava Ulaştırma İşletmeciliği', 'Sivil Hava Ulaştırma İşletmeciliği'],
-      ],
-      'MED': [  // Tıp Fakültesi
-        ['Tıp', 'Tıp'],
-      ],
-      'OTH': [  // Diğer
-        ['Diğer', 'Diğer'],
-      ],
+      'ENG': [['Bilgisayar Mühendisliği','Bilgisayar Mühendisliği'],['Biyomühendislik','Biyomühendislik'],['Elektrik Elektronik Mühendisliği','Elektrik Elektronik Mühendisliği'],['İnşaat Mühendisliği','İnşaat Mühendisliği'],['Yazılım Mühendisliği','Yazılım Mühendisliği']],
+      'HLT': [['Acil Yardım ve Afet Yönetimi','Acil Yardım ve Afet Yönetimi'],['Beslenme ve Diyetetik','Beslenme ve Diyetetik'],['Ebelik','Ebelik'],['Egzersiz ve Spor Bilimleri','Egzersiz ve Spor Bilimleri'],['Hemşirelik','Hemşirelik'],['Sosyal Hizmet','Sosyal Hizmet']],
+      'ART': [['Görsel İletişim Tasarımı','Görsel İletişim Tasarımı'],['İç Mimarlık','İç Mimarlık'],['Müzik','Müzik'],['Radyo, Televizyon ve Sinema','Radyo, Televizyon ve Sinema'],['Resim','Resim'],['Sahne Sanatları','Sahne Sanatları']],
+      'SOC': [['İngilizce Mütercim ve Tercümanlık','İngilizce Mütercim ve Tercümanlık'],['Kültür Varlıklarını Koruma ve Onarım','Kültür Varlıklarını Koruma ve Onarım'],['Muhasebe ve Finans Yönetimi','Muhasebe ve Finans Yönetimi'],['Psikoloji','Psikoloji'],['Siyaset Bilimi ve Kamu Yönetimi','Siyaset Bilimi ve Kamu Yönetimi'],['Sosyoloji','Sosyoloji'],['Tarih','Tarih'],['Turizm İşletmeciliği','Turizm İşletmeciliği'],['Türk Dili ve Edebiyatı','Türk Dili ve Edebiyatı'],['Uluslararası İşletme Yönetimi','Uluslararası İşletme Yönetimi'],['Uluslararası Ticaret ve Finansman','Uluslararası Ticaret ve Finansman'],['Yeni Medya ve İletişim','Yeni Medya ve İletişim'],['Yönetim Bilişim Sistemleri','Yönetim Bilişim Sistemleri']],
+      'AGR': [['Bahçe Bitkileri','Bahçe Bitkileri'],['Bitki Koruma','Bitki Koruma'],['Biyosistem Mühendisliği','Biyosistem Mühendisliği'],['Su Ürünleri Mühendisliği','Su Ürünleri Mühendisliği'],['Tarla Bitkileri','Tarla Bitkileri'],['Tarım Ekonomisi','Tarım Ekonomisi'],['Toprak Bilimi ve Bitki Besleme','Toprak Bilimi ve Bitki Besleme'],['Zootekni','Zootekni']],
+      'AVI': [['Havacılık Yönetimi','Havacılık Yönetimi']],
+      'MED': [['Tıp','Tıp']],
+      'OTH': [['Diğer','Diğer']],
+      'SHM': [['İstatistik','İstatistik'],['Tıbbi Hizmetler ve Teknikler','Tıbbi Hizmetler ve Teknikler'],['Çocuk Bakımı ve Gençlik Hizmetleri','Çocuk Bakımı ve Gençlik Hizmetleri']],
+      'YMY': [['Elektrik ve Enerji','Elektrik ve Enerji'],['Elektronik ve Otomasyon','Elektronik ve Otomasyon'],['Malzeme ve Malzeme İşleme Teknolojileri','Malzeme ve Malzeme İşleme Teknolojileri'],['Motorlu Araçlar ve Ulaştırma Teknolojileri','Motorlu Araçlar ve Ulaştırma Teknolojileri'],['Tasarım','Tasarım'],['Tekstil, Giyim, Ayakkabı ve Deri','Tekstil, Giyim, Ayakkabı ve Deri']],
+      'AMY': [['Bilgisayar Teknolojileri','Bilgisayar Teknolojileri'],['Bitkisel ve Hayvansal Üretim','Bitkisel ve Hayvansal Üretim'],['Ulaştırma Hizmetleri','Ulaştırma Hizmetleri'],['Veterinerlik','Veterinerlik'],['Yönetim ve Organizasyon','Yönetim ve Organizasyon']],
+      'ARY': [['Bilgisayar Teknolojileri','Bilgisayar Teknolojileri'],['Büro Hizmetleri ve Sekreterlik','Büro Hizmetleri ve Sekreterlik'],['Elektrik ve Enerji','Elektrik ve Enerji'],['Elektronik ve Otomasyon','Elektronik ve Otomasyon'],['Finans-Bankacılık ve Sigortacılık','Finans-Bankacılık ve Sigortacılık'],['Mimarlık ve Şehir Planlama','Mimarlık ve Şehir Planlama'],['Motorlu Araçlar ve Ulaştırma Teknolojileri','Motorlu Araçlar ve Ulaştırma Teknolojileri'],['Muhasebe ve Vergi','Muhasebe ve Vergi']],
+      'BMY': [['Bitkisel ve Hayvansal Üretim','Bitkisel ve Hayvansal Üretim'],['Görsel İşitsel Teknikler ve Medya Yapımcılığı','Görsel İşitsel Teknikler ve Medya Yapımcılığı'],['Kültür Bitkileri','Kültür Bitkileri'],['Park ve Bahçe Bitkileri','Park ve Bahçe Bitkileri'],['Yönetim ve Organizasyon','Yönetim ve Organizasyon']],
+      'DBI': [['Gıda İşleme','Gıda İşleme'],['Mimarlık ve Şehir Planlama','Mimarlık ve Şehir Planlama'],['Tıbbi Hizmetler ve Teknikler','Tıbbi Hizmetler ve Teknikler']],
+      'DVK': [['Büro Hizmetleri ve Sekreterlik','Büro Hizmetleri ve Sekreterlik'],['Dış Ticaret','Dış Ticaret'],['Mülkiyet Koruma ve Güvenlik','Mülkiyet Koruma ve Güvenlik']],
+      'HES': [['İnşaat','İnşaat'],['Madencilik ve Maden Çıkarma','Madencilik ve Maden Çıkarma'],['Mülkiyet Koruma ve Güvenlik','Mülkiyet Koruma ve Güvenlik'],['Tasarım','Tasarım']],
+      'IYB': [['Muhasebe ve Finans Yönetimi','Muhasebe ve Finans Yönetimi'],['Turizm İşletmeciliği','Turizm İşletmeciliği'],['Uluslararası İşletme Yönetimi','Uluslararası İşletme Yönetimi'],['Uluslararası Ticaret ve Finansman','Uluslararası Ticaret ve Finansman'],['Yönetim Bilişim Sistemleri','Yönetim Bilişim Sistemleri']],
+      'KTO': [['Otel, Lokanta ve İkram Hizmetleri','Otel, Lokanta ve İkram Hizmetleri'],['Seyahat, Turizm ve Eğlence Hizmetleri','Seyahat, Turizm ve Eğlence Hizmetleri']],
+      'LEE': [['Anatomi Ana Bilim Dalı','Anatomi Ana Bilim Dalı'],['Bahçe Bitkileri Ana Bilim Dalı','Bahçe Bitkileri Ana Bilim Dalı'],['Bilgisayar Mühendisliği Ana Bilim Dalı','Bilgisayar Mühendisliği Ana Bilim Dalı'],['Bitki Koruma Ana Bilim Dalı','Bitki Koruma Ana Bilim Dalı'],['Biyoloji Ana Bilim Dalı','Biyoloji Ana Bilim Dalı'],['Biyomühendislik Ana Bilim Dalı','Biyomühendislik Ana Bilim Dalı'],['Cerrahi Hastalıklar Hemşireliği Ana Bilim Dalı','Cerrahi Hastalıklar Hemşireliği Ana Bilim Dalı'],['Disiplinlerarası Biyomedikal Mühendisliği Ana Bilim Dalı','Disiplinlerarası Biyomedikal Mühendisliği Ana Bilim Dalı'],['Disiplinlerarası Enformatik Ana Bilim Dalı','Disiplinlerarası Enformatik Ana Bilim Dalı'],['Disiplinlerarası İletişim Bilimleri Ana Bilim Dalı','Disiplinlerarası İletişim Bilimleri Ana Bilim Dalı'],['Disiplinlerarası Tarım Danışmanlığı Ana Bilim Dalı','Disiplinlerarası Tarım Danışmanlığı Ana Bilim Dalı'],['Egzersiz ve Spor Bilimleri Ana Bilim Dalı','Egzersiz ve Spor Bilimleri Ana Bilim Dalı'],['Elektrik Elektronik Mühendisliği Ana Bilim Dalı','Elektrik Elektronik Mühendisliği Ana Bilim Dalı'],['Finansal Ekonometri Ana Bilim Dalı','Finansal Ekonometri Ana Bilim Dalı'],['Fizik Ana Bilim Dalı','Fizik Ana Bilim Dalı'],['Fizyoloji Ana Bilim Dalı','Fizyoloji Ana Bilim Dalı'],['Halk Sağlığı Ana Bilim Dalı','Halk Sağlığı Ana Bilim Dalı'],['İç Hastalıkları Hemşireliği Ana Bilim Dalı','İç Hastalıkları Hemşireliği Ana Bilim Dalı'],['İşletme Ana Bilim Dalı','İşletme Ana Bilim Dalı'],['Kimya Ana Bilim Dalı','Kimya Ana Bilim Dalı'],['Makine Mühendisliği Ana Bilim Dalı','Makine Mühendisliği Ana Bilim Dalı'],['Muhasebe ve Finansman Ana Bilim Dalı','Muhasebe ve Finansman Ana Bilim Dalı'],['Müzik Ana Bilim Dalı','Müzik Ana Bilim Dalı'],['Siyaset Bilimi ve Kamu Yönetimi Ana Bilim Dalı','Siyaset Bilimi ve Kamu Yönetimi Ana Bilim Dalı'],['Su Ürünleri Ana Bilim Dalı','Su Ürünleri Ana Bilim Dalı'],['Tarih Ana Bilim Dalı','Tarih Ana Bilim Dalı'],['Tarım Ekonomisi Ana Bilim Dalı','Tarım Ekonomisi Ana Bilim Dalı'],['Tarımsal Biyoteknoloji Ana Bilim Dalı','Tarımsal Biyoteknoloji Ana Bilim Dalı'],['Turizm İşletmeciliği Ana Bilim Dalı','Turizm İşletmeciliği Ana Bilim Dalı'],['Tıbbi Biyokimya Ana Bilim Dalı','Tıbbi Biyokimya Ana Bilim Dalı'],['Tıbbi Biyoloji Ana Bilim Dalı','Tıbbi Biyoloji Ana Bilim Dalı'],['Tıbbi Mikrobiyoloji Ana Bilim Dalı','Tıbbi Mikrobiyoloji Ana Bilim Dalı'],['Uluslararası Ticaret ve Finansman Ana Bilim Dalı','Uluslararası Ticaret ve Finansman Ana Bilim Dalı'],['Yazılım Mühendisliği Ana Bilim Dalı','Yazılım Mühendisliği Ana Bilim Dalı'],['Zootekni Ana Bilim Dalı','Zootekni Ana Bilim Dalı'],['Bilgisayar Mühendisliği','Bilgisayar Mühendisliği']],
+      'REK': [['Rektörlük','Rektörlük']]
     };
+    const maxGrades = { 'ENG':4,'HLT':4,'ART':4,'SOC':4,'AGR':4,'IYB':4,'AVI':2,'MED':6,'OTH':4,'SHM':2,'YMY':2,'AMY':2,'ARY':2,'BMY':2,'DBI':2,'DVK':2,'HES':2,'KTO':2,'LEE':2,'REK':1 };
     
     // Seçili değerin görünür olması için renk ayarı
     function ensureSelectVisibility(select) {
@@ -670,13 +612,32 @@
       }
     });
     
-    // Fakülte değiştiğinde bölümleri güncelle
+    // Fakülteye göre sınıf seçeneklerini güncelle (MYO max 2, Tıp max 6, diğer 4)
+    function updateGrades() {
+      if (!gradeSelect) return;
+      const faculty = facultySelect ? facultySelect.value : '';
+      const maxG = maxGrades[faculty] || 4;
+      const currentGrade = gradeSelect.value;
+      gradeSelect.innerHTML = '';
+      const opt0 = document.createElement('option');
+      opt0.value = '';
+      opt0.textContent = '---';
+      gradeSelect.appendChild(opt0);
+      for (var i = 1; i <= maxG; i++) {
+        const option = document.createElement('option');
+        option.value = i;
+        option.textContent = i + '. Sınıf';
+        gradeSelect.appendChild(option);
+      }
+      if (currentGrade && parseInt(currentGrade, 10) <= maxG) gradeSelect.value = currentGrade;
+      ensureSelectVisibility(gradeSelect);
+    }
+    // Fakülte değiştiğinde bölümleri ve sınıfı güncelle
     if (!facultySelect.dataset.facultyListener) {
       facultySelect.addEventListener('change', function() {
         const faculty = this.value;
         ensureSelectVisibility(this);
         departmentSelect.innerHTML = '<option value="">---</option>';
-        
         if (faculty && departments[faculty]) {
           departments[faculty].forEach(function(dept) {
             const option = document.createElement('option');
@@ -685,7 +646,7 @@
             departmentSelect.appendChild(option);
           });
         }
-        
+        updateGrades();
         ensureSelectVisibility(departmentSelect);
       });
       facultySelect.dataset.facultyListener = 'true';
@@ -707,9 +668,9 @@
       gradeSelect.dataset.gradeListener = 'true';
     }
     
-    // Sayfa yüklendiğinde mevcut fakülteye göre bölümleri yükle
+    // Sayfa yüklendiğinde mevcut fakülteye göre bölümleri ve sınıfı yükle
+    updateGrades();
     if (facultySelect.value) {
-      // Mevcut fakülteye göre bölümleri yükle
       const currentFaculty = facultySelect.value;
       if (currentFaculty && departments[currentFaculty]) {
         departmentSelect.innerHTML = '<option value="">---</option>';
@@ -717,15 +678,11 @@
           const option = document.createElement('option');
           option.value = dept[0];
           option.textContent = dept[1];
-          // Mevcut seçili değeri kontrol et
           const currentDeptValue = departmentSelect.getAttribute('data-current-value') || departmentSelect.value;
-          if (currentDeptValue === dept[0] || currentDeptValue === dept[1]) {
-            option.selected = true;
-          }
+          if (currentDeptValue === dept[0] || currentDeptValue === dept[1]) option.selected = true;
           departmentSelect.appendChild(option);
         });
       }
-      
       ensureSelectVisibility(facultySelect);
       ensureSelectVisibility(departmentSelect);
     }

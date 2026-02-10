@@ -26,7 +26,7 @@
           <div class="card-body">
             <div class="d-flex justify-content-between align-items-start mb-3">
               <h5 class="card-title mb-0">{{ material.title }}</h5>
-              <span class="badge bg-{% if material.material_type == 'video' %}primary{% else %}danger{% endif %}">
+              <span class="badge bg-{% if material.material_type == 'video' %}primary{% elif material.material_type == 'pdf' %}danger{% elif material.material_type == 'slides' %}info{% elif material.material_type == 'document' %}secondary{% elif material.material_type == 'image' %}success{% else %}dark{% endif %}">
                 {{ material.get_material_type_display }}
               </span>
             </div>
@@ -61,6 +61,22 @@
       </div>
     {% endfor %}
   </div>
+  {% if materials_page.has_other_pages %}
+  <div class="d-flex justify-content-between align-items-center flex-wrap mt-3">
+    <span class="text-muted small">Sayfa {{ materials_page.number }} / {{ materials_page.paginator.num_pages }} (Toplam {{ materials_page.paginator.count }} materyal)</span>
+    <nav>
+      <ul class="pagination pagination-sm mb-0">
+        {% if materials_page.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ materials_page.previous_page_number }}">Önceki</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">{{ materials_page.number }} / {{ materials_page.paginator.num_pages }}</span></li>
+        {% if materials_page.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ materials_page.next_page_number }}">Sonraki</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
 {% else %}
   <div class="card">
     <div class="card-body">

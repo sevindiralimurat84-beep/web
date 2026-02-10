@@ -1,6 +1,7 @@
 from django import forms as django_forms
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.contrib import messages
 from django.db.models import Count, Q
 from django.http import Http404
@@ -157,27 +158,45 @@ def my_courses(request):
         ).values_list('allowed_grade', flat=True).distinct().order_by('allowed_grade')
     
     notifications = request.user.notifications.order_by('-created_at')[:10]
-    
-    notifications_with_course = []
+    course_ids = []
+    course_codes = []
     for notification in notifications:
-        course = None
         if '/ders-detay/' in notification.url:
             try:
-                course_id = int(notification.url.split('/ders-detay/')[1].rstrip('/'))
-                course = Course.objects.filter(id=course_id).first()
+                course_ids.append(int(notification.url.split('/ders-detay/')[1].rstrip('/')))
             except (ValueError, IndexError):
                 pass
         elif 'Kod: ' in notification.message:
             try:
                 code = notification.message.split('Kod: ')[1].strip()
-                course = Course.objects.filter(code=code).first()
+                if code:
+                    course_codes.append(code)
             except (IndexError, AttributeError):
                 pass
-        
-        notifications_with_course.append({
-            'notification': notification,
-            'course': course
-        })
+    courses_by_id = {}
+    courses_by_code = {}
+    if course_ids:
+        for c in Course.objects.filter(id__in=course_ids).only('id', 'name', 'code'):
+            courses_by_id[c.id] = c
+    if course_codes:
+        for c in Course.objects.filter(code__in=course_codes).only('id', 'name', 'code'):
+            courses_by_code[c.code] = c
+    notifications_with_course = []
+    for notification in notifications:
+        course = None
+        if '/ders-detay/' in notification.url:
+            try:
+                cid = int(notification.url.split('/ders-detay/')[1].rstrip('/'))
+                course = courses_by_id.get(cid)
+            except (ValueError, IndexError):
+                pass
+        elif 'Kod: ' in notification.message:
+            try:
+                code = notification.message.split('Kod: ')[1].strip()
+                course = courses_by_code.get(code) if code else None
+            except (IndexError, AttributeError):
+                pass
+        notifications_with_course.append({'notification': notification, 'course': course})
     
     return render(request, 'courses/my_courses.html', {
         'courses_page': courses_page,
@@ -536,6 +555,57 @@ def approve_enrollment(request, enrollment_id, decision):
 
 
 @login_required
+def bulk_approve_enrollments(request):
+    """Seçilen katılım taleplerini toplu kabul veya toplu reddet."""
+    if request.user.role != User.Roles.TEACHER:
+        return redirect('my_courses')
+    if request.method != 'POST':
+        return redirect('teacher_panel')
+    action = request.POST.get('action')  # 'approve' | 'reject'
+    ids = request.POST.getlist('enrollment_ids')
+    if not action or action not in ('approve', 'reject') or not ids:
+        messages.warning(request, 'Lütfen en az bir talep seçin ve işlem türünü belirleyin.')
+        return redirect('teacher_panel')
+    try:
+        id_list = [int(x) for x in ids if str(x).isdigit()]
+    except (ValueError, TypeError):
+        id_list = []
+    if not id_list:
+        messages.warning(request, 'Geçerli talep seçilmedi.')
+        return redirect('teacher_panel')
+    # Sadece bu akademisyenin derslerine ait ve bekleyen talepleri al
+    qs = Enrollment.objects.filter(
+        id__in=id_list,
+        course__teacher=request.user,
+        status=Enrollment.Status.PENDING
+    ).select_related('course', 'user')
+    updated = 0
+    for enroll in qs:
+        if action == 'approve':
+            enroll.status = Enrollment.Status.APPROVED
+            enroll.save()
+            Notification.objects.create(
+                user=enroll.user,
+                message=f"{enroll.course.name} dersine kabul edildiniz. Ders kodunu kullanarak derse katılabilirsiniz.",
+                url=f'/kurs/ders-detay/{enroll.course.id}/'
+            )
+        else:
+            enroll.status = Enrollment.Status.REJECTED
+            enroll.save()
+            Notification.objects.create(
+                user=enroll.user,
+                message=f"{enroll.course.name} dersi isteğiniz reddedildi",
+                url=''
+            )
+        updated += 1
+    if action == 'approve':
+        messages.success(request, f'{updated} katılım talebi kabul edildi.')
+    else:
+        messages.success(request, f'{updated} katılım talebi reddedildi.')
+    return redirect(reverse('teacher_panel') + '#enrollment-requests')
+
+
+@login_required
 def course_attendance(request, course_id):
     from courses.templatetags.date_filters import is_course_time_passed
     
@@ -561,20 +631,29 @@ def course_attendance(request, course_id):
         messages.error(request, 'Bu sayfaya erişim yetkiniz yok.')
         return redirect('my_courses')
     
-    enrollments = Enrollment.objects.filter(
+    enrollments_qs = Enrollment.objects.filter(
         course=course,
         status=Enrollment.Status.APPROVED
     ).select_related('user').order_by('user__first_name', 'user__last_name')
+
+    # Yoklama sayfasında öğrenci listesini sayfala (binlerce öğrencide performans)
+    from django.core.paginator import Paginator
+    per_page = getattr(settings, 'PAGINATION_ATTENDANCE_PER_PAGE', 50)
+    paginator = Paginator(enrollments_qs, per_page)
+    page_num = _safe_int(request.GET.get('page'), 1)
+    enrollments_page = paginator.get_page(page_num)
+    enrollments = enrollments_page.object_list
 
     attendance_dates = Attendance.objects.filter(
         course=course
     ).values_list('date', flat=True).distinct().order_by('-date')
     attendance_dates_list = list(attendance_dates)
 
-    # Tek sorguda tüm yoklamaları al (N+1 önlemi)
-    all_attendances = Attendance.objects.filter(course=course).values_list(
-        'student_id', 'date', 'status'
-    )
+    # Sadece bu sayfadaki öğrencilerin yoklamalarını al (binlerce öğrencide bellek tasarrufu)
+    student_ids_page = [e.user_id for e in enrollments]
+    all_attendances = Attendance.objects.filter(
+        course=course, student_id__in=student_ids_page
+    ).values_list('student_id', 'date', 'status')
     attendance_by_student_date = {(s, d): st for s, d, st in all_attendances}
     student_stats_cache = {}
     for sid, _, status in all_attendances:
@@ -635,6 +714,7 @@ def course_attendance(request, course_id):
         'is_student': is_student,
         'student_attendance': student_attendance,
         'student_stats': student_stats,
+        'enrollments_page': enrollments_page,
     }
     
     return render(request, 'courses/course_attendance.html', context)
@@ -670,12 +750,18 @@ def course_materials(request, course_id):
     if request.user.role != User.Roles.TEACHER:
         return redirect('my_courses')
     
+    from django.core.paginator import Paginator
     course = get_object_or_404(Course, id=course_id, teacher=request.user)
-    materials = CourseMaterial.objects.filter(course=course).order_by('-uploaded_at')
+    materials_qs = CourseMaterial.objects.filter(course=course).select_related('uploaded_by').order_by('-uploaded_at')
+    per_page = getattr(settings, 'PAGINATION_MATERIALS_PER_PAGE', 20)
+    paginator = Paginator(materials_qs, per_page)
+    page_num = _safe_int(request.GET.get('page'), 1)
+    materials_page = paginator.get_page(page_num)
     
     return render(request, 'courses/course_materials.html', {
         'course': course,
-        'materials': materials
+        'materials': materials_page.object_list,
+        'materials_page': materials_page,
     })
 
 
@@ -735,10 +821,23 @@ def serve_file(file_field):
             raise Http404("Dosya bulunamadı.")
 
     file_name = os.path.basename(name)
-    if file_name.lower().endswith('.pdf'):
+    lower = file_name.lower()
+    if lower.endswith('.pdf'):
         content_type = 'application/pdf'
-    elif file_name.lower().endswith(('.mp4', '.avi', '.mov', '.mkv', '.webm')):
+    elif lower.endswith(('.mp4', '.avi', '.mov', '.mkv', '.webm')):
         content_type = 'video/mp4'
+    elif lower.endswith(('.ppt', '.pptx')):
+        content_type = 'application/vnd.openxmlformats-officedocument.presentationml.presentation' if lower.endswith('.pptx') else 'application/vnd.ms-powerpoint'
+    elif lower.endswith(('.doc', '.docx')):
+        content_type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' if lower.endswith('.docx') else 'application/msword'
+    elif lower.endswith(('.jpg', '.jpeg')):
+        content_type = 'image/jpeg'
+    elif lower.endswith('.png'):
+        content_type = 'image/png'
+    elif lower.endswith('.gif'):
+        content_type = 'image/gif'
+    elif lower.endswith('.webp'):
+        content_type = 'image/webp'
     else:
         content_type = 'application/octet-stream'
 
@@ -1254,6 +1353,9 @@ def exam_detail(request, exam_id):
         question_text = request.POST.get('question_text')
         question_image = request.FILES.get('question_image')
         question_points = _safe_int(request.POST.get('question_points'), 1)
+        question_type = request.POST.get('question_type') or Question.QuestionType.MULTIPLE_CHOICE
+        if question_type not in [Question.QuestionType.MULTIPLE_CHOICE, Question.QuestionType.TRUE_FALSE, Question.QuestionType.FILL_BLANK]:
+            question_type = Question.QuestionType.MULTIPLE_CHOICE
         answer_count = _safe_int(request.POST.get('answer_count'), 4)
         correct_answer_index = _safe_int(request.POST.get('correct_answer'), 0)
 
@@ -1263,21 +1365,31 @@ def exam_detail(request, exam_id):
 
             question = Question.objects.create(
                 exam=exam,
+                question_type=question_type,
                 question_text=question_text,
                 question_image=question_image,
                 points=question_points,
                 order=next_order
             )
-            
-            for i in range(answer_count):
-                answer_text = request.POST.get(f'answer_text_{i}')
-                if answer_text:
-                    Answer.objects.create(
-                        question=question,
-                        answer_text=answer_text,
-                        is_correct=(i == correct_answer_index)
-                    )
-            
+
+            if question_type == Question.QuestionType.TRUE_FALSE:
+                Answer.objects.create(question=question, answer_text='Doğru', is_correct=(correct_answer_index == 0), order=1)
+                Answer.objects.create(question=question, answer_text='Yanlış', is_correct=(correct_answer_index == 1), order=2)
+            elif question_type == Question.QuestionType.FILL_BLANK:
+                fill_text = (request.POST.get('fill_blank_answer') or '').strip() or (request.POST.get('answer_text_0') or '').strip()
+                if fill_text:
+                    Answer.objects.create(question=question, answer_text=fill_text, is_correct=True, order=1)
+            else:
+                for i in range(answer_count):
+                    answer_text = request.POST.get(f'answer_text_{i}')
+                    if answer_text:
+                        Answer.objects.create(
+                            question=question,
+                            answer_text=answer_text,
+                            is_correct=(i == correct_answer_index),
+                            order=i + 1
+                        )
+
             messages.success(request, 'Soru başarıyla eklendi.')
             return redirect('exam_detail', exam_id=exam.id)
 
@@ -1319,41 +1431,63 @@ def exam_question_edit(request, exam_id, question_id):
             question.question_image = request.FILES.get('question_image')
         question.save()
 
-        answer_count = _safe_int(request.POST.get('answer_count'), len(answers))
-        correct_index = _safe_int(request.POST.get('correct_answer'), 0)
         question.answers.all().delete()
-        for i in range(answer_count):
-            at = (request.POST.get(f'answer_text_{i}') or '').strip()
-            if at:
-                Answer.objects.create(
-                    question=question,
-                    answer_text=at,
-                    is_correct=(i == correct_index),
-                    order=i + 1
-                )
+        qtype = question.question_type
+
+        if qtype == Question.QuestionType.TRUE_FALSE:
+            correct_index = _safe_int(request.POST.get('correct_answer'), 0)
+            Answer.objects.create(question=question, answer_text='Doğru', is_correct=(correct_index == 0), order=1)
+            Answer.objects.create(question=question, answer_text='Yanlış', is_correct=(correct_index == 1), order=2)
+        elif qtype == Question.QuestionType.FILL_BLANK:
+            fill_text = (request.POST.get('fill_blank_answer') or '').strip() or (request.POST.get('answer_text_0') or '').strip()
+            if fill_text:
+                Answer.objects.create(question=question, answer_text=fill_text, is_correct=True, order=1)
+        else:
+            answer_count = _safe_int(request.POST.get('answer_count'), len(answers))
+            correct_index = _safe_int(request.POST.get('correct_answer'), 0)
+            for i in range(answer_count):
+                at = (request.POST.get(f'answer_text_{i}') or '').strip()
+                if at:
+                    Answer.objects.create(
+                        question=question,
+                        answer_text=at,
+                        is_correct=(i == correct_index),
+                        order=i + 1
+                    )
         messages.success(request, 'Soru güncellendi.')
         return redirect('exam_detail', exam_id=exam.id)
+
+    correct_tf_index = 0
+    if question.question_type == Question.QuestionType.TRUE_FALSE and len(answers) >= 2 and answers[1].is_correct:
+        correct_tf_index = 1
 
     return render(request, 'courses/exam_question_edit.html', {
         'exam': exam,
         'question': question,
         'answers': answers,
+        'correct_tf_index': correct_tf_index,
     })
 
 
 @login_required
 def exam_results(request, exam_id):
     from courses.models import Exam, ExamResult
+    from django.core.paginator import Paginator
     exam = get_object_or_404(Exam, id=exam_id, created_by=request.user)
     
     if request.user.role != User.Roles.TEACHER:
         return redirect('my_courses')
     
-    results = ExamResult.objects.filter(exam=exam).select_related('student').order_by('-score')
+    results_qs = ExamResult.objects.filter(exam=exam).select_related('student').order_by('-score')
+    per_page = getattr(settings, 'PAGINATION_RESULTS_PER_PAGE', 50)
+    paginator = Paginator(results_qs, per_page)
+    page_number = _safe_int(request.GET.get('page'), 1)
+    results_page = paginator.get_page(page_number)
     
     return render(request, 'courses/exam_results.html', {
         'exam': exam,
-        'results': results
+        'results': results_page,
+        'page_obj': results_page,
     })
 
 
@@ -1373,24 +1507,28 @@ def student_exam_list(request):
         status=Enrollment.Status.APPROVED
     ).values_list('course_id', flat=True)
     
-    # Bu derslerdeki TÜM sınavlar (gelecek, aktif, geçmiş)
+    # Sınavları DB'de sayfala (binlerce sınavda bellek tasarrufu)
     now = timezone.now()
-    exams = Exam.objects.filter(
+    exams_qs = Exam.objects.filter(
         course_id__in=enrollments
     ).select_related('course').order_by('-start_date')
     
     q = (request.GET.get('q') or '').strip()
     if q:
-        exams = exams.filter(Q(title__icontains=q) | Q(course__name__icontains=q))
+        exams_qs = exams_qs.filter(Q(title__icontains=q) | Q(course__name__icontains=q))
 
-    # is_active güncellemesi update_exam_active_status management command ile (cron) yapılır
+    per_page = 10
+    paginator_exams = Paginator(exams_qs, per_page)
+    page_number = _safe_int(request.GET.get('page'), 1)
+    exams_page = paginator_exams.get_page(page_number)
 
-    # Öğrencinin sınav sonuçlarını al (Sözlük yapısı: {exam_id: ExamResult objesi})
-    exam_results_qs = ExamResult.objects.filter(student=request.user)
+    # Sadece bu sayfadaki sınavlar için sonuçları çek
+    exam_ids = [e.id for e in exams_page]
+    exam_results_qs = ExamResult.objects.filter(student=request.user, exam_id__in=exam_ids)
     exam_results = {r.exam_id: r for r in exam_results_qs}
     
     exams_with_status = []
-    for exam in exams:
+    for exam in exams_page:
         result = exam_results.get(exam.id)
         is_future = now < exam.start_date
         is_passed = now > exam.end_date
@@ -1415,13 +1553,9 @@ def student_exam_list(request):
             'status_message': status_message
         })
     
-    paginator = Paginator(exams_with_status, 10)
-    page_number = _safe_int(request.GET.get('page'), 1)
-    page_obj = paginator.get_page(page_number)
-    
     return render(request, 'courses/student_exam_list.html', {
-        'exams_with_status': page_obj,
-        'page_obj': page_obj,
+        'exams_with_status': exams_with_status,
+        'page_obj': exams_page,
         'search_query': q,
     })
 
@@ -1462,31 +1596,54 @@ def take_exam(request, exam_id):
     if existing_result:
         return redirect('exam_result_view', exam_id=exam.id)
     
-    questions = Question.objects.filter(exam=exam).order_by('order')
+    questions = Question.objects.filter(exam=exam).order_by('order').prefetch_related('answers')
     
     if request.method == 'POST':
-        # Süre bitince veya "Sınavı Bitir" ile gönderilen cevaplar: sadece işaretlenen sorular değerlendirilir, puan toplam soru sayısına göre hesaplanır
+        # Süre bitince veya "Sınavı Bitir" ile gönderilen cevaplar
         correct = 0
         wrong = 0
         total = questions.count()
         answers_to_create = []
 
         for question in questions:
-            answer_id = request.POST.get(f'question_{question.id}')
-            if answer_id:
-                selected_answer = question.answers.filter(id=answer_id).first()
-                is_correct = selected_answer.is_correct if selected_answer else False
-                
-                if is_correct:
-                    correct += 1
-                else:
-                    wrong += 1
-                
-                answers_to_create.append({
-                    'question': question,
-                    'selected_answer': selected_answer,
-                    'is_correct': is_correct
-                })
+            selected_answer = None
+            text_answer = ''
+            is_correct = False
+
+            if question.question_type == Question.QuestionType.FILL_BLANK:
+                text_answer = (request.POST.get(f'question_{question.id}_text') or '').strip()
+                if text_answer:
+                    correct_ans = question.answers.filter(is_correct=True).first()
+                    if correct_ans:
+                        # Karşılaştırma: boşlukları normallaştır, isteğe bağlı büyük/küçük harf duyarsız
+                        expected = (correct_ans.answer_text or '').strip().lower()
+                        given = text_answer.lower().strip()
+                        is_correct = expected == given
+                    if is_correct:
+                        correct += 1
+                    else:
+                        wrong += 1
+                    answers_to_create.append({
+                        'question': question,
+                        'selected_answer': None,
+                        'text_answer': text_answer,
+                        'is_correct': is_correct
+                    })
+            else:
+                answer_id = request.POST.get(f'question_{question.id}')
+                if answer_id:
+                    selected_answer = question.answers.filter(id=answer_id).first()
+                    is_correct = selected_answer.is_correct if selected_answer else False
+                    if is_correct:
+                        correct += 1
+                    else:
+                        wrong += 1
+                    answers_to_create.append({
+                        'question': question,
+                        'selected_answer': selected_answer,
+                        'text_answer': '',
+                        'is_correct': is_correct
+                    })
 
         score = int((correct / total * 100) if total > 0 else 0)
         
@@ -1506,6 +1663,7 @@ def take_exam(request, exam_id):
                 exam_result=result,
                 question=ans_data['question'],
                 selected_answer=ans_data['selected_answer'],
+                text_answer=ans_data.get('text_answer', ''),
                 is_correct=ans_data['is_correct']
             )
         
@@ -1569,21 +1727,27 @@ def exam_result_view(request, exam_id):
 def filter_curriculum_courses(request):
     from django.http import JsonResponse
     from courses.models import CurriculumCourse
-    
-    semester_id = request.GET.get('semester_id')
+
+    semester_id = request.GET.get('semester_id') or request.GET.get('semester')
     faculty = request.GET.get('faculty')
+    department = request.GET.get('department')
     grade = request.GET.get('grade')
-    
+
     courses = CurriculumCourse.objects.all()
-    
     if semester_id:
         courses = courses.filter(semester_id=semester_id)
     if faculty:
         courses = courses.filter(faculty=faculty)
+    if department:
+        courses = courses.filter(department=department)
     if grade:
-        courses = courses.filter(grade=grade)
-    
-    data = [{'id': c.id, 'name': c.name, 'code': c.code} for c in courses]
+        try:
+            grade_int = int(grade)
+            courses = courses.filter(grade=grade_int)
+        except (ValueError, TypeError):
+            pass
+
+    data = [{'id': c.id, 'name': c.name, 'code': c.code or ''} for c in courses]
     return JsonResponse({'courses': data})
 
 
@@ -1773,10 +1937,12 @@ def bulk_create_courses(request):
                             continue
                         try:
                             g = int(grade_val) if grade_val else 0
-                            if g not in (1, 2, 3, 4):
-                                raise ValueError('1-4 olmalı')
-                        except (ValueError, TypeError):
-                            errors.append(f'Satır {row_idx}: Sınıf 1, 2, 3 veya 4 olmalı.')
+                            max_grade = CCF.FACULTY_MAX_GRADE.get(faculty_code, 4)
+                            if g < 1 or g > max_grade:
+                                raise ValueError(f'1-{max_grade} olmalı')
+                        except (ValueError, TypeError) as e:
+                            max_grade = CCF.FACULTY_MAX_GRADE.get(faculty_code, 4)
+                            errors.append(f'Satır {row_idx}: Bu fakülte için sınıf 1-{max_grade} olmalı.')
                             continue
                         teacher = default_teacher
                         if is_admin and teacher_email_col is not None and row[teacher_email_col]:

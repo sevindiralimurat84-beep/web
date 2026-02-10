@@ -53,7 +53,7 @@
                 <div class="text-danger small mt-1">{{ form.file.errors }}</div>
               {% endif %}
               <div class="form-text">
-                <i class="bi bi-info-circle"></i> Maksimum: 250MB
+                <i class="bi bi-info-circle"></i> Video 500MB, PDF/Döküman 50MB, Slayt 100MB, Görsel 20MB
               </div>
             </div>
           </div>
@@ -132,12 +132,21 @@
         const materialType = this.value;
         if (materialType === 'video') {
           fileInput.setAttribute('accept', 'video/*');
-          fileInput.setAttribute('title', 'Video dosyası seçin (MP4, AVI, MOV, MKV, WEBM)');
+          fileInput.setAttribute('title', 'Video (MP4, AVI, MOV, MKV, WEBM)');
         } else if (materialType === 'pdf') {
           fileInput.setAttribute('accept', '.pdf');
-          fileInput.setAttribute('title', 'PDF dosyası seçin');
+          fileInput.setAttribute('title', 'PDF dosyası');
+        } else if (materialType === 'slides') {
+          fileInput.setAttribute('accept', '.ppt,.pptx');
+          fileInput.setAttribute('title', 'Slayt (PPT, PPTX)');
+        } else if (materialType === 'document') {
+          fileInput.setAttribute('accept', '.doc,.docx');
+          fileInput.setAttribute('title', 'Döküman (DOC, DOCX)');
+        } else if (materialType === 'image') {
+          fileInput.setAttribute('accept', 'image/*,.jpg,.jpeg,.png,.gif,.webp');
+          fileInput.setAttribute('title', 'Görsel (JPG, PNG, GIF, WEBP)');
         } else {
-          fileInput.removeAttribute('accept');
+          fileInput.setAttribute('accept', 'video/*,.pdf,.ppt,.pptx,.doc,.docx,.jpg,.jpeg,.png,.gif,.webp');
         }
       });
       

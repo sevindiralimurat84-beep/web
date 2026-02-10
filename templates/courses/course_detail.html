@@ -95,7 +95,7 @@
                   <div class="card-body">
                     <h6 class="card-title d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
                       <span class="flex-grow-1" style="min-width: 0; word-wrap: break-word;">{{ material.title }}</span>
-                      <span class="badge bg-{% if material.material_type == 'video' %}primary{% else %}danger{% endif %} flex-shrink-0">
+                      <span class="badge bg-{% if material.material_type == 'video' %}primary{% elif material.material_type == 'pdf' %}danger{% elif material.material_type == 'slides' %}info{% elif material.material_type == 'document' %}secondary{% elif material.material_type == 'image' %}success{% else %}dark{% endif %} flex-shrink-0">
                         {{ material.get_material_type_display }}
                       </span>
                     </h6>
@@ -103,7 +103,7 @@
                       <p class="card-text text-muted small mb-2" style="word-wrap: break-word;">{{ material.description }}</p>
                     {% endif %}
                     <a href="{% url 'view_material' material.id %}" class="btn btn-sm btn-primary w-100 mt-2" target="_blank">
-                      <i class="bi bi-{% if material.material_type == 'pdf' %}file-earmark-pdf{% else %}play-circle{% endif %}"></i> Görüntüle
+                      <i class="bi bi-{% if material.material_type == 'pdf' %}file-earmark-pdf{% elif material.material_type == 'video' %}play-circle{% elif material.material_type == 'slides' %}file-earmark-ppt{% elif material.material_type == 'document' %}file-earmark-word{% elif material.material_type == 'image' %}image{% else %}file-earmark{% endif %}"></i> Görüntüle
                     </a>
                   </div>
                 </div>

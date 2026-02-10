@@ -38,12 +38,24 @@ class CurriculumCourse(models.Model):
     class Faculty(models.TextChoices):
         ENGINEERING = 'ENG', _('Mühendislik ve Doğa Bilimleri Fakültesi')
         HEALTH = 'HLT', _('Sağlık Bilimleri Fakültesi')
-        ART = 'ART', _('Sanat, Tasarım ve Mimarlık Fakültesi')
+        ART = 'ART', _('Sanat Tasarım ve Mimarlık Fakültesi')
         SOCIAL = 'SOC', _('Sosyal ve Beşeri Bilimler Fakültesi')
         AGRICULTURE = 'AGR', _('Ziraat Fakültesi')
         AVIATION = 'AVI', _('Sivil Havacılık Yüksekokulu')
         MEDICINE = 'MED', _('Tıp Fakültesi')
         OTHER = 'OTH', _('Diğer')
+        SHM = 'SHM', _('Sağlık Hizmetleri Meslek Yüksekokulu')
+        YMY = 'YMY', _('Yeşilyurt Meslek Yüksekokulu')
+        AMY = 'AMY', _('Akçadağ Meslek Yüksekokulu')
+        ARY = 'ARY', _('Arapgir Meslek Yüksekokulu')
+        BMY = 'BMY', _('Battalgazi Meslek Yüksekokulu')
+        DBI = 'DBI', _('Darende Bekir Ilıcak Meslek Yüksekokulu')
+        DVK = 'DVK', _('Doğanşehir Vahap Küçük Meslek Yüksekokulu')
+        HES = 'HES', _('Hekimhan Mehmet Emin Sungur Meslek Yüksekokulu')
+        IYB = 'IYB', _('İşletme ve Yönetim Bilimleri Fakültesi')
+        KTO = 'KTO', _('Kale Turizm ve Otel İşletmeciliği Meslek Yüksekokulu')
+        LEE = 'LEE', _('Lisansüstü Eğitim Enstitüsü')
+        REK = 'REK', _('Rektörlük')
     
     faculty = models.CharField(_('Fakülte'), max_length=8, choices=Faculty.choices)
     department = models.CharField(_('Bölüm'), max_length=128)
@@ -128,12 +140,24 @@ class Course(models.Model):
     class Faculty(models.TextChoices):
         ENGINEERING = 'ENG', _('Mühendislik ve Doğa Bilimleri Fakültesi')
         HEALTH = 'HLT', _('Sağlık Bilimleri Fakültesi')
-        ART = 'ART', _('Sanat, Tasarım ve Mimarlık Fakültesi')
+        ART = 'ART', _('Sanat Tasarım ve Mimarlık Fakültesi')
         SOCIAL = 'SOC', _('Sosyal ve Beşeri Bilimler Fakültesi')
         AGRICULTURE = 'AGR', _('Ziraat Fakültesi')
         AVIATION = 'AVI', _('Sivil Havacılık Yüksekokulu')
         MEDICINE = 'MED', _('Tıp Fakültesi')
         OTHER = 'OTH', _('Diğer')
+        SHM = 'SHM', _('Sağlık Hizmetleri Meslek Yüksekokulu')
+        YMY = 'YMY', _('Yeşilyurt Meslek Yüksekokulu')
+        AMY = 'AMY', _('Akçadağ Meslek Yüksekokulu')
+        ARY = 'ARY', _('Arapgir Meslek Yüksekokulu')
+        BMY = 'BMY', _('Battalgazi Meslek Yüksekokulu')
+        DBI = 'DBI', _('Darende Bekir Ilıcak Meslek Yüksekokulu')
+        DVK = 'DVK', _('Doğanşehir Vahap Küçük Meslek Yüksekokulu')
+        HES = 'HES', _('Hekimhan Mehmet Emin Sungur Meslek Yüksekokulu')
+        IYB = 'IYB', _('İşletme ve Yönetim Bilimleri Fakültesi')
+        KTO = 'KTO', _('Kale Turizm ve Otel İşletmeciliği Meslek Yüksekokulu')
+        LEE = 'LEE', _('Lisansüstü Eğitim Enstitüsü')
+        REK = 'REK', _('Rektörlük')
     
     allowed_faculty = models.CharField(
         _('Fakülte'),
@@ -189,12 +213,15 @@ class Notification(models.Model):
     url = models.CharField(_('Bağlantı'), max_length=255, blank=True)
     is_read = models.BooleanField(_('Okundu'), default=False)
     created_at = models.DateTimeField(_('Oluşturma'), auto_now_add=True)
+
     class Meta:
         verbose_name = _('Bildirim')
         verbose_name_plural = _('Bildirimler')
+        ordering = ['-created_at']
         indexes = [
             models.Index(fields=['user', 'is_read']),
             models.Index(fields=['created_at']),
+            models.Index(fields=['user', 'is_read', '-created_at']),
         ]
 
 
@@ -224,11 +251,14 @@ class Attendance(models.Model):
 
 
 class CourseMaterial(models.Model):
-    """Ders materyalleri (video ve PDF)"""
+    """Ders materyalleri (video, PDF, slayt, döküman, görsel)"""
     class MaterialType(models.TextChoices):
         VIDEO = 'video', _('Video')
         PDF = 'pdf', _('PDF')
-    
+        SLIDES = 'slides', _('Slayt')
+        DOCUMENT = 'document', _('Döküman')
+        IMAGE = 'image', _('Görsel')
+
     course = models.ForeignKey(Course, verbose_name=_('Ders'), on_delete=models.CASCADE, related_name='materials')
     title = models.CharField(_('Başlık'), max_length=200)
     material_type = models.CharField(_('Materyal Türü'), max_length=10, choices=MaterialType.choices)
@@ -285,18 +315,28 @@ class Exam(models.Model):
     def get_total_participants(self):
         """Sınava katılan toplam öğrenci sayısı"""
         return self.results.count()
-    
+
     def get_average_score(self):
-        """Ortalama puan"""
-        results = self.results.all()
-        if results.exists():
-            return round(sum(r.score for r in results) / results.count(), 2)
-        return 0
+        """Ortalama puan (DB agregasyonu - büyük sonuç setlerinde performanslı)"""
+        from django.db.models import Avg
+        avg = self.results.aggregate(avg_score=Avg('score'))['avg_score']
+        return round(float(avg or 0), 2)
 
 
 class Question(models.Model):
     """Sınav sorusu"""
+    class QuestionType(models.TextChoices):
+        MULTIPLE_CHOICE = 'multiple_choice', _('Çoktan seçmeli (şıklı)')
+        TRUE_FALSE = 'true_false', _('Doğru / Yanlış')
+        FILL_BLANK = 'fill_blank', _('Boşluk doldurma')
+
     exam = models.ForeignKey(Exam, verbose_name=_('Sınav'), on_delete=models.CASCADE, related_name='questions')
+    question_type = models.CharField(
+        _('Soru tipi'),
+        max_length=20,
+        choices=QuestionType.choices,
+        default=QuestionType.MULTIPLE_CHOICE,
+    )
     question_text = models.TextField(_('Soru Metni'))
     question_image = models.ImageField(_('Soru Fotoğrafı'), upload_to='exam_questions/%Y/%m/%d/', blank=True, null=True)
     order = models.PositiveIntegerField(_('Sıra'), default=1)
@@ -373,6 +413,7 @@ class StudentAnswer(models.Model):
     exam_result = models.ForeignKey(ExamResult, verbose_name=_('Sınav Sonucu'), on_delete=models.CASCADE, related_name='student_answers')
     question = models.ForeignKey(Question, verbose_name=_('Soru'), on_delete=models.CASCADE)
     selected_answer = models.ForeignKey(Answer, verbose_name=_('Seçilen Cevap'), on_delete=models.CASCADE, null=True, blank=True)
+    text_answer = models.CharField(_('Yazılı cevap (boşluk doldurma)'), max_length=500, blank=True)
     is_correct = models.BooleanField(_('Doğru mu?'), default=False)
     answered_at = models.DateTimeField(_('Cevaplama Zamanı'), auto_now_add=True)
     
