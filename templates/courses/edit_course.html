@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+{% block title %}Ders Düzenle{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2 class="mb-0"><i class="bi bi-pencil-square"></i> Ders Düzenle</h2>
+  <p class="text-muted mb-0">{{ course.name }}</p>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <input type="hidden" name="teacher" value="{{ request.user.pk }}">
+          {% if form.errors %}
+          <div class="alert alert-danger d-flex align-items-start gap-2 mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+            <div>
+              <strong>Lütfen aşağıdaki hataları düzeltin:</strong>
+              <ul class="mb-0 mt-2 ps-3">
+                {% for field in form %}
+                  {% for error in field.errors %}
+                    <li>{{ field.label }}: {{ error }}</li>
+                  {% endfor %}
+                {% endfor %}
+                {% for error in form.non_field_errors %}
+                  <li>{{ error }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          </div>
+          {% endif %}
+
+          <h5 class="mb-4">
+            <i class="bi bi-shield-lock"></i> Hedef kitle (bölüm ve sınıf)
+          </h5>
+          <p class="text-muted small mb-3">Birden fazla bölüm ve sınıf seçerek özel ders tanımlayabilirsiniz. Materyal ve yoklama aynı şekilde kullanılır.</p>
+          <div class="row">
+            <div class="col-md-6 mb-4">
+              <label for="target_departments" class="form-label fw-bold">
+                <i class="bi bi-diagram-3"></i> Bölümler (çoklu seçim) <span class="text-danger">*</span>
+              </label>
+              <select name="target_departments" id="target_departments" class="form-select" multiple size="10">
+                {% for value, label in all_departments %}
+                  <option value="{{ value }}" {% if value in course.target_departments %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <small class="text-muted d-block mt-1">Ctrl/Cmd ile birden fazla bölüm seçebilirsiniz.</small>
+            </div>
+            <div class="col-md-6 mb-4">
+              <label for="target_grades" class="form-label fw-bold">
+                <i class="bi bi-people"></i> Sınıflar (çoklu seçim) <span class="text-danger">*</span>
+              </label>
+              <select name="target_grades" id="target_grades" class="form-select" multiple size="6">
+                {% for value, label in all_grades %}
+                  <option value="{{ value }}" {% if value in course.target_grades %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <small class="text-muted d-block mt-1">Ctrl/Cmd ile birden fazla sınıf seçebilirsiniz.</small>
+            </div>
+          </div>
+          <p class="text-muted small mb-2">Alternatif: tek bölüm/sınıf için aşağıdaki alanları kullanabilirsiniz.</p>
+          <div class="row">
+            <div class="col-md-4 mb-4">
+              <label for="{{ form.allowed_faculty.id_for_label }}" class="form-label fw-bold">
+                <i class="bi bi-building"></i> {{ form.allowed_faculty.label }}
+              </label>
+              {{ form.allowed_faculty }}
+              {% if form.allowed_faculty.errors %}
+                <div class="text-danger small mt-1">{{ form.allowed_faculty.errors }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-4 mb-4">
+              <label for="{{ form.allowed_department.id_for_label }}" class="form-label fw-bold">
+                <i class="bi bi-diagram-3"></i> {{ form.allowed_department.label }}
+              </label>
+              {{ form.allowed_department }}
+              {% if form.allowed_department.errors %}
+                <div class="text-danger small mt-1">{{ form.allowed_department.errors }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-4 mb-4">
+              <label for="{{ form.allowed_grade.id_for_label }}" class="form-label fw-bold">
+                <i class="bi bi-people"></i> {{ form.allowed_grade.label }}
+              </label>
+              {{ form.allowed_grade }}
+              {% if form.allowed_grade.errors %}
+                <div class="text-danger small mt-1">{{ form.allowed_grade.errors }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <hr class="my-4">
+
+          <div class="mb-4">
+            <label for="{{ form.semester.id_for_label }}" class="form-label fw-bold">
+              <i class="bi bi-calendar-event"></i> {{ form.semester.label }} <span class="text-danger">*</span>
+            </label>
+            {{ form.semester }}
+            {% if form.semester.errors %}
+              <div class="text-danger small mt-1">{{ form.semester.errors }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label for="{{ form.curriculum_course.id_for_label }}" class="form-label fw-bold">
+              <i class="bi bi-book"></i> {{ form.curriculum_course.label }}
+            </label>
+            {{ form.curriculum_course }}
+            {% if form.curriculum_course.errors %}
+              <div class="text-danger small mt-1">{{ form.curriculum_course.errors }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label for="{{ form.name.id_for_label }}" class="form-label fw-bold">
+              <i class="bi bi-bookmark"></i> {{ form.name.label }}
+            </label>
+            {{ form.name }}
+            {% if form.name.errors %}
+              <div class="text-danger small mt-1">{{ form.name.errors }}</div>
+            {% endif %}
+          </div>
+
+          <div class="row">
+            <div class="col-md-4 mb-4">
+              <label for="{{ form.course_date.id_for_label }}" class="form-label fw-bold">
+                <i class="bi bi-calendar"></i> {{ form.course_date.label }}
+              </label>
+              {{ form.course_date }}
+              {% if form.course_date.errors %}
+                <div class="text-danger small mt-1">{{ form.course_date.errors }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-4 mb-4">
+              <label for="{{ form.schedule_start.id_for_label }}" class="form-label fw-bold">
+                <i class="bi bi-clock"></i> {{ form.schedule_start.label }}
+              </label>
+              {{ form.schedule_start }}
+              {% if form.schedule_start.errors %}
+                <div class="text-danger small mt-1">{{ form.schedule_start.errors }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-4 mb-4">
+              <label for="{{ form.schedule_end.id_for_label }}" class="form-label fw-bold">
+                <i class="bi bi-clock-history"></i> {{ form.schedule_end.label }}
+              </label>
+              {{ form.schedule_end }}
+              {% if form.schedule_end.errors %}
+                <div class="text-danger small mt-1">{{ form.schedule_end.errors }}</div>
+              {% endif %}
+            </div>
+          </div>
+          {{ form.schedule }}
+
+          <div class="mb-4">
+            <label for="{{ form.meet_link.id_for_label }}" class="form-label fw-bold">
+              <i class="bi bi-camera-video"></i> {{ form.meet_link.label }}
+            </label>
+            {{ form.meet_link }}
+            {% if form.meet_link.help_text %}
+              <small class="text-muted d-block mt-1">{{ form.meet_link.help_text }}</small>
+            {% endif %}
+            {% if form.meet_link.errors %}
+              <div class="text-danger small mt-1">{{ form.meet_link.errors }}</div>
+            {% endif %}
+          </div>
+
+          <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4 pt-4 border-top">
+            <a href="{% url 'teacher_panel' %}" class="btn btn-secondary">
+              <i class="bi bi-x-circle"></i> İptal
+            </a>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-check-circle"></i> Güncelle
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Fakülte -> bölüm (create_course ile aynı)
+const departments = {
+    'ENG': [['Bilgisayar Mühendisliği','Bilgisayar Mühendisliği'],['Biyomühendislik','Biyomühendislik'],['Elektrik Elektronik Mühendisliği','Elektrik Elektronik Mühendisliği'],['İnşaat Mühendisliği','İnşaat Mühendisliği'],['Yazılım Mühendisliği','Yazılım Mühendisliği']],
+    'HLT': [['Acil Yardım ve Afet Yönetimi','Acil Yardım ve Afet Yönetimi'],['Beslenme ve Diyetetik','Beslenme ve Diyetetik'],['Ebelik','Ebelik'],['Egzersiz ve Spor Bilimleri','Egzersiz ve Spor Bilimleri'],['Hemşirelik','Hemşirelik'],['Sosyal Hizmet','Sosyal Hizmet']],
+    'ART': [['Görsel İletişim Tasarımı','Görsel İletişim Tasarımı'],['İç Mimarlık','İç Mimarlık'],['Müzik','Müzik'],['Radyo, Televizyon ve Sinema','Radyo, Televizyon ve Sinema'],['Resim','Resim'],['Sahne Sanatları','Sahne Sanatları']],
+    'SOC': [['İngilizce Mütercim ve Tercümanlık','İngilizce Mütercim ve Tercümanlık'],['Kültür Varlıklarını Koruma ve Onarım','Kültür Varlıklarını Koruma ve Onarım'],['Muhasebe ve Finans Yönetimi','Muhasebe ve Finans Yönetimi'],['Psikoloji','Psikoloji'],['Siyaset Bilimi ve Kamu Yönetimi','Siyaset Bilimi ve Kamu Yönetimi'],['Sosyoloji','Sosyoloji'],['Tarih','Tarih'],['Turizm İşletmeciliği','Turizm İşletmeciliği'],['Türk Dili ve Edebiyatı','Türk Dili ve Edebiyatı'],['Uluslararası İşletme Yönetimi','Uluslararası İşletme Yönetimi'],['Uluslararası Ticaret ve Finansman','Uluslararası Ticaret ve Finansman'],['Yeni Medya ve İletişim','Yeni Medya ve İletişim'],['Yönetim Bilişim Sistemleri','Yönetim Bilişim Sistemleri']],
+    'AGR': [['Bahçe Bitkileri','Bahçe Bitkileri'],['Bitki Koruma','Bitki Koruma'],['Biyosistem Mühendisliği','Biyosistem Mühendisliği'],['Su Ürünleri Mühendisliği','Su Ürünleri Mühendisliği'],['Tarla Bitkileri','Tarla Bitkileri'],['Tarım Ekonomisi','Tarım Ekonomisi'],['Toprak Bilimi ve Bitki Besleme','Toprak Bilimi ve Bitki Besleme'],['Zootekni','Zootekni']],
+    'AVI': [['Havacılık Yönetimi','Havacılık Yönetimi']],
+    'MED': [['Tıp','Tıp']],
+    'OTH': [['Diğer','Diğer']],
+    'SHM': [['İstatistik','İstatistik'],['Tıbbi Hizmetler ve Teknikler','Tıbbi Hizmetler ve Teknikler'],['Çocuk Bakımı ve Gençlik Hizmetleri','Çocuk Bakımı ve Gençlik Hizmetleri']],
+    'YMY': [['Elektrik ve Enerji','Elektrik ve Enerji'],['Elektronik ve Otomasyon','Elektronik ve Otomasyon'],['Malzeme ve Malzeme İşleme Teknolojileri','Malzeme ve Malzeme İşleme Teknolojileri'],['Motorlu Araçlar ve Ulaştırma Teknolojileri','Motorlu Araçlar ve Ulaştırma Teknolojileri'],['Tasarım','Tasarım'],['Tekstil, Giyim, Ayakkabı ve Deri','Tekstil, Giyim, Ayakkabı ve Deri']],
+    'AMY': [['Bilgisayar Teknolojileri','Bilgisayar Teknolojileri'],['Bitkisel ve Hayvansal Üretim','Bitkisel ve Hayvansal Üretim'],['Ulaştırma Hizmetleri','Ulaştırma Hizmetleri'],['Veterinerlik','Veterinerlik'],['Yönetim ve Organizasyon','Yönetim ve Organizasyon']],
+    'ARY': [['Bilgisayar Teknolojileri','Bilgisayar Teknolojileri'],['Büro Hizmetleri ve Sekreterlik','Büro Hizmetleri ve Sekreterlik'],['Elektrik ve Enerji','Elektrik ve Enerji'],['Elektronik ve Otomasyon','Elektronik ve Otomasyon'],['Finans-Bankacılık ve Sigortacılık','Finans-Bankacılık ve Sigortacılık'],['Mimarlık ve Şehir Planlama','Mimarlık ve Şehir Planlama'],['Motorlu Araçlar ve Ulaştırma Teknolojileri','Motorlu Araçlar ve Ulaştırma Teknolojileri'],['Muhasebe ve Vergi','Muhasebe ve Vergi']],
+    'BMY': [['Bitkisel ve Hayvansal Üretim','Bitkisel ve Hayvansal Üretim'],['Görsel İşitsel Teknikler ve Medya Yapımcılığı','Görsel İşitsel Teknikler ve Medya Yapımcılığı'],['Kültür Bitkileri','Kültür Bitkileri'],['Park ve Bahçe Bitkileri','Park ve Bahçe Bitkileri'],['Yönetim ve Organizasyon','Yönetim ve Organizasyon']],
+    'DBI': [['Gıda İşleme','Gıda İşleme'],['Mimarlık ve Şehir Planlama','Mimarlık ve Şehir Planlama'],['Tıbbi Hizmetler ve Teknikler','Tıbbi Hizmetler ve Teknikler']],
+    'DVK': [['Büro Hizmetleri ve Sekreterlik','Büro Hizmetleri ve Sekreterlik'],['Dış Ticaret','Dış Ticaret'],['Mülkiyet Koruma ve Güvenlik','Mülkiyet Koruma ve Güvenlik']],
+    'HES': [['İnşaat','İnşaat'],['Madencilik ve Maden Çıkarma','Madencilik ve Maden Çıkarma'],['Mülkiyet Koruma ve Güvenlik','Mülkiyet Koruma ve Güvenlik'],['Tasarım','Tasarım']],
+    'IYB': [['Muhasebe ve Finans Yönetimi','Muhasebe ve Finans Yönetimi'],['Turizm İşletmeciliği','Turizm İşletmeciliği'],['Uluslararası İşletme Yönetimi','Uluslararası İşletme Yönetimi'],['Uluslararası Ticaret ve Finansman','Uluslararası Ticaret ve Finansman'],['Yönetim Bilişim Sistemleri','Yönetim Bilişim Sistemleri']],
+    'KTO': [['Otel, Lokanta ve İkram Hizmetleri','Otel, Lokanta ve İkram Hizmetleri'],['Seyahat, Turizm ve Eğlence Hizmetleri','Seyahat, Turizm ve Eğlence Hizmetleri']],
+    'LEE': [['Anatomi Ana Bilim Dalı','Anatomi Ana Bilim Dalı'],['Bahçe Bitkileri Ana Bilim Dalı','Bahçe Bitkileri Ana Bilim Dalı'],['Bilgisayar Mühendisliği Ana Bilim Dalı','Bilgisayar Mühendisliği Ana Bilim Dalı'],['Bitki Koruma Ana Bilim Dalı','Bitki Koruma Ana Bilim Dalı'],['Biyoloji Ana Bilim Dalı','Biyoloji Ana Bilim Dalı'],['Biyomühendislik Ana Bilim Dalı','Biyomühendislik Ana Bilim Dalı'],['Cerrahi Hastalıklar Hemşireliği Ana Bilim Dalı','Cerrahi Hastalıklar Hemşireliği Ana Bilim Dalı'],['Disiplinlerarası Biyomedikal Mühendisliği Ana Bilim Dalı','Disiplinlerarası Biyomedikal Mühendisliği Ana Bilim Dalı'],['Disiplinlerarası Enformatik Ana Bilim Dalı','Disiplinlerarası Enformatik Ana Bilim Dalı'],['Disiplinlerarası İletişim Bilimleri Ana Bilim Dalı','Disiplinlerarası İletişim Bilimleri Ana Bilim Dalı'],['Disiplinlerarası Tarım Danışmanlığı Ana Bilim Dalı','Disiplinlerarası Tarım Danışmanlığı Ana Bilim Dalı'],['Egzersiz ve Spor Bilimleri Ana Bilim Dalı','Egzersiz ve Spor Bilimleri Ana Bilim Dalı'],['Elektrik Elektronik Mühendisliği Ana Bilim Dalı','Elektrik Elektronik Mühendisliği Ana Bilim Dalı'],['Finansal Ekonometri Ana Bilim Dalı','Finansal Ekonometri Ana Bilim Dalı'],['Fizik Ana Bilim Dalı','Fizik Ana Bilim Dalı'],['Fizyoloji Ana Bilim Dalı','Fizyoloji Ana Bilim Dalı'],['Halk Sağlığı Ana Bilim Dalı','Halk Sağlığı Ana Bilim Dalı'],['İç Hastalıkları Hemşireliği Ana Bilim Dalı','İç Hastalıkları Hemşireliği Ana Bilim Dalı'],['İşletme Ana Bilim Dalı','İşletme Ana Bilim Dalı'],['Kimya Ana Bilim Dalı','Kimya Ana Bilim Dalı'],['Makine Mühendisliği Ana Bilim Dalı','Makine Mühendisliği Ana Bilim Dalı'],['Muhasebe ve Finansman Ana Bilim Dalı','Muhasebe ve Finansman Ana Bilim Dalı'],['Müzik Ana Bilim Dalı','Müzik Ana Bilim Dalı'],['Siyaset Bilimi ve Kamu Yönetimi Ana Bilim Dalı','Siyaset Bilimi ve Kamu Yönetimi Ana Bilim Dalı'],['Su Ürünleri Ana Bilim Dalı','Su Ürünleri Ana Bilim Dalı'],['Tarih Ana Bilim Dalı','Tarih Ana Bilim Dalı'],['Tarım Ekonomisi Ana Bilim Dalı','Tarım Ekonomisi Ana Bilim Dalı'],['Tarımsal Biyoteknoloji Ana Bilim Dalı','Tarımsal Biyoteknoloji Ana Bilim Dalı'],['Turizm İşletmeciliği Ana Bilim Dalı','Turizm İşletmeciliği Ana Bilim Dalı'],['Tıbbi Biyokimya Ana Bilim Dalı','Tıbbi Biyokimya Ana Bilim Dalı'],['Tıbbi Biyoloji Ana Bilim Dalı','Tıbbi Biyoloji Ana Bilim Dalı'],['Tıbbi Mikrobiyoloji Ana Bilim Dalı','Tıbbi Mikrobiyoloji Ana Bilim Dalı'],['Uluslararası Ticaret ve Finansman Ana Bilim Dalı','Uluslararası Ticaret ve Finansman Ana Bilim Dalı'],['Yazılım Mühendisliği Ana Bilim Dalı','Yazılım Mühendisliği Ana Bilim Dalı'],['Zootekni Ana Bilim Dalı','Zootekni Ana Bilim Dalı'],['Bilgisayar Mühendisliği','Bilgisayar Mühendisliği']],
+    'REK': [['Rektörlük','Rektörlük']]
+};
+const maxGrades = { 'ENG':4,'HLT':4,'ART':4,'SOC':4,'AGR':4,'IYB':4,'AVI':2,'MED':6,'OTH':4,'SHM':2,'YMY':2,'AMY':2,'ARY':2,'BMY':2,'DBI':2,'DVK':2,'HES':2,'KTO':2,'LEE':2,'REK':1 };
+
+function updateDepartments() {
+    const facultySelect = document.getElementById('{{ form.allowed_faculty.id_for_label }}');
+    const departmentSelect = document.getElementById('{{ form.allowed_department.id_for_label }}');
+    if (!facultySelect || !departmentSelect) return;
+    const faculty = facultySelect.value;
+    const currentDept = departmentSelect.value;
+    departmentSelect.innerHTML = '<option value="">---------</option>';
+    if (faculty && departments[faculty]) {
+        departments[faculty].forEach(function(dept) {
+            const option = document.createElement('option');
+            option.value = dept[0];
+            option.textContent = dept[1];
+            departmentSelect.appendChild(option);
+        });
+        if (currentDept) {
+            const hasOption = Array.from(departmentSelect.options).some(function(opt) { return opt.value === currentDept; });
+            if (hasOption) departmentSelect.value = currentDept;
+        }
+    }
+}
+
+function updateGrades() {
+    const facultySelect = document.getElementById('{{ form.allowed_faculty.id_for_label }}');
+    const gradeSelect = document.getElementById('id_allowed_grade');
+    if (!facultySelect || !gradeSelect) return;
+    const faculty = facultySelect.value;
+    const maxG = maxGrades[faculty] || 4;
+    const currentGrade = gradeSelect.value;
+    gradeSelect.innerHTML = '';
+    for (var i = 1; i <= maxG; i++) {
+        const option = document.createElement('option');
+        option.value = i;
+        option.textContent = i + '. Sınıf';
+        gradeSelect.appendChild(option);
+    }
+    if (currentGrade && parseInt(currentGrade, 10) <= maxG) gradeSelect.value = currentGrade;
+    else if (gradeSelect.options.length) gradeSelect.value = gradeSelect.options[0].value;
+}
+
+function updateCurriculumCourses() {
+    const semesterSelect = document.getElementById('{{ form.semester.id_for_label }}');
+    const facultySelect = document.getElementById('{{ form.allowed_faculty.id_for_label }}');
+    const departmentSelect = document.getElementById('{{ form.allowed_department.id_for_label }}');
+    const gradeSelect = document.getElementById('{{ form.allowed_grade.id_for_label }}');
+    const curriculumSelect = document.getElementById('{{ form.curriculum_course.id_for_label }}');
+    if (!curriculumSelect) return;
+    const semester = semesterSelect ? semesterSelect.value : '';
+    const faculty = facultySelect ? facultySelect.value : '';
+    const department = departmentSelect ? departmentSelect.value : '';
+    const grade = gradeSelect ? gradeSelect.value : '';
+    if (!semester || !faculty || !department || !grade) {
+        curriculumSelect.innerHTML = '<option value="">Önce dönem, fakülte, bölüm ve sınıf seçin</option>';
+        return;
+    }
+    const url = '{% url "filter_curriculum_courses" %}?' + new URLSearchParams({ semester: semester, faculty: faculty, department: department, grade: grade });
+    fetch(url).then(function(r) { return r.json(); }).then(function(data) {
+        curriculumSelect.innerHTML = '<option value="">Müfredattan ders seçiniz</option>';
+        if (data.courses && data.courses.length > 0) {
+            data.courses.forEach(function(c) {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = c.code ? (c.code + ' - ' + c.name) : c.name;
+                curriculumSelect.appendChild(opt);
+            });
+        }
+    }).catch(function() { curriculumSelect.innerHTML = '<option value="">Hata oluştu</option>'; });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const facultySelect = document.getElementById('{{ form.allowed_faculty.id_for_label }}');
+    if (facultySelect) {
+        updateDepartments();
+        updateGrades();
+        facultySelect.addEventListener('change', function() { updateDepartments(); updateGrades(); updateCurriculumCourses(); });
+    }
+    const semesterSelect = document.getElementById('{{ form.semester.id_for_label }}');
+    const departmentSelect = document.getElementById('{{ form.allowed_department.id_for_label }}');
+    const gradeSelect = document.getElementById('{{ form.allowed_grade.id_for_label }}');
+    if (semesterSelect) semesterSelect.addEventListener('change', updateCurriculumCourses);
+    if (departmentSelect) departmentSelect.addEventListener('change', updateCurriculumCourses);
+    if (gradeSelect) gradeSelect.addEventListener('change', updateCurriculumCourses);
+});
+</script>
+{% endblock %}

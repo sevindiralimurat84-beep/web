@@ -102,7 +102,7 @@
                     {% if material.description %}
                       <p class="card-text text-muted small mb-2" style="word-wrap: break-word;">{{ material.description }}</p>
                     {% endif %}
-                    <a href="{% url 'view_material' material.id %}" class="btn btn-sm btn-primary w-100 mt-2" target="_blank">
+                    <a href="{% url 'view_material' material.id %}" class="btn btn-sm btn-primary w-100 mt-2" target="_blank" rel="noopener noreferrer">
                       <i class="bi bi-{% if material.material_type == 'pdf' %}file-earmark-pdf{% elif material.material_type == 'video' %}play-circle{% elif material.material_type == 'slides' %}file-earmark-ppt{% elif material.material_type == 'document' %}file-earmark-word{% elif material.material_type == 'image' %}image{% else %}file-earmark{% endif %}"></i> Görüntüle
                     </a>
                   </div>
@@ -114,6 +114,61 @@
           <hr class="my-4">
           <div class="alert alert-info">
             <i class="bi bi-info-circle"></i> Henüz materyal yüklenmemiş.
+          </div>
+        {% endif %}
+
+        {% if can_view_materials %}
+          <hr class="my-4" id="duyurular">
+          <h5 class="mb-3"><i class="bi bi-megaphone"></i> Duyurular</h5>
+          {% if announcements %}
+            <div class="list-group list-group-flush mb-3">
+              {% for ann in announcements %}
+                <div class="list-group-item px-0">
+                  <h6 class="mb-1">{{ ann.title }}</h6>
+                  <p class="text-muted small mb-1">{{ ann.message|linebreaks }}</p>
+                  <small class="text-muted">{{ ann.created_by.get_full_name }} · {{ ann.created_at|date:"d.m.Y H:i" }}</small>
+                </div>
+              {% endfor %}
+            </div>
+            <a href="{% url 'course_announcements' course.id %}" class="btn btn-sm btn-outline-primary">Tüm duyurular</a>
+            {% if course.teacher == request.user %}
+              <a href="{% url 'course_announcement_create' course.id %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-circle"></i> Yeni duyuru</a>
+            {% endif %}
+          {% else %}
+            <p class="text-muted mb-2">Henüz duyuru yok.</p>
+            <a href="{% url 'course_announcements' course.id %}" class="btn btn-sm btn-outline-primary">Duyurular sayfası</a>
+            {% if course.teacher == request.user %}
+              <a href="{% url 'course_announcement_create' course.id %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-circle"></i> Yeni duyuru</a>
+            {% endif %}
+          {% endif %}
+        {% endif %}
+
+        {% if can_view_materials and recordings %}
+          <hr class="my-4">
+          <h5 class="mb-3"><i class="bi bi-camera-video"></i> Ders Kayıtları</h5>
+          <div class="row g-3 mb-4">
+            {% for rec in recordings %}
+              <div class="col-12 col-sm-6 col-md-6 col-lg-4">
+                <div class="card h-100">
+                  <div class="card-body">
+                    <h6 class="card-title">{{ rec.title }}</h6>
+                    {% if rec.description %}
+                      <p class="card-text text-muted small mb-2">{{ rec.description }}</p>
+                    {% endif %}
+                    <a href="{% url 'view_recording' rec.id %}" class="btn btn-sm btn-primary w-100">
+                      <i class="bi bi-play-circle"></i> İzle
+                    </a>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+        {% if can_view_materials and request.user.role == 'teacher' and course.teacher == request.user %}
+          <div class="mb-4">
+            <a href="{% url 'recording_list' course.id %}" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-camera-video"></i> Ders kayıtlarını yönet / kayıt yükle
+            </a>
           </div>
         {% endif %}
         

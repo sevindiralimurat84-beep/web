@@ -7,7 +7,10 @@
       <h2 class="mb-2"><i class="bi bi-file-earmark"></i> {{ course.name }} - Materyaller</h2>
       <p class="mb-0 opacity-75">Ders materyallerinizi yönetin</p>
     </div>
-    <div class="mt-3 mt-md-0">
+    <div class="mt-3 mt-md-0 d-flex flex-wrap gap-2">
+      <a href="{% url 'recording_list' course.id %}" class="btn btn-light border">
+        <i class="bi bi-camera-video"></i> Ders Kayıtları
+      </a>
       <a href="{% url 'upload_material' course.id %}" class="btn btn-light">
         <i class="bi bi-upload"></i> Materyal Yükle
       </a>
@@ -24,38 +27,34 @@
       <div class="col-md-6 col-lg-4">
         <div class="card h-100">
           <div class="card-body">
-            <div class="d-flex justify-content-between align-items-start mb-3">
-              <h5 class="card-title mb-0">{{ material.title }}</h5>
-              <span class="badge bg-{% if material.material_type == 'video' %}primary{% elif material.material_type == 'pdf' %}danger{% elif material.material_type == 'slides' %}info{% elif material.material_type == 'document' %}secondary{% elif material.material_type == 'image' %}success{% else %}dark{% endif %}">
-                {{ material.get_material_type_display }}
-              </span>
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+              <h5 class="card-title mb-0 flex-grow-1" style="min-width: 0;">{{ material.title }}</h5>
+              <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                <span class="badge bg-{% if material.material_type == 'video' %}primary{% elif material.material_type == 'pdf' %}danger{% elif material.material_type == 'slides' %}info{% elif material.material_type == 'document' %}secondary{% elif material.material_type == 'image' %}success{% else %}dark{% endif %}">
+                  {{ material.get_material_type_display }}
+                </span>
+                <a href="{% url 'edit_material' material.id %}" class="btn btn-sm btn-outline-secondary" title="Düzenle">
+                  <i class="bi bi-pencil"></i> Düzenle
+                </a>
+              </div>
             </div>
             {% if material.description %}
               <p class="card-text text-muted mb-3">{{ material.description }}</p>
             {% endif %}
-            <p class="card-text">
+            <p class="card-text d-flex flex-wrap align-items-center gap-2 mb-3">
               <small class="text-muted">
                 <i class="bi bi-clock"></i> {{ material.uploaded_at|date:"d.m.Y H:i" }}
               </small>
+              {% if material.download_count is not None %}
+                <a href="{% url 'material_download_logs' material.id %}" class="small text-primary">
+                  <i class="bi bi-download"></i> İndirenler ({{ material.download_count }})
+                </a>
+              {% endif %}
             </p>
-            <div class="dropdown-wrapper w-100">
-              <button class="dropdown-btn btn-sm w-100" type="button">
-                <i class="bi bi-gear"></i>
-                <span>İşlemler</span>
-                <i class="bi bi-chevron-down"></i>
-              </button>
-              <div class="dropdown-content left">
-                <a href="{% url 'view_material' material.id %}" class="dropdown-item" target="_blank">
-                  <i class="bi bi-eye"></i>
-                  <span>Görüntüle</span>
-                </a>
-                <div class="dropdown-divider"></div>
-                <a href="{% url 'delete_material' material.id %}" class="dropdown-item danger">
-                  <i class="bi bi-trash"></i>
-                  <span>Sil</span>
-                </a>
-              </div>
-            </div>
+            <a href="{% url 'view_material' material.id %}" class="btn btn-sm w-100 btn-primary" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
+              <i class="bi bi-eye"></i>
+              Materyali görüntüle
+            </a>
           </div>
         </div>
       </div>

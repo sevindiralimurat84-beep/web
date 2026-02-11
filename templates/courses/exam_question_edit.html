@@ -57,7 +57,7 @@
               </select>
             </div>
           </div>
-          <div id="answers-container" class="mb-3" {% if question.question_type == 'true_false' or question.question_type == 'fill_blank' %}style="display:none"{% endif %}>
+          <div id="answers-container" class="mb-3" {% if question.question_type == 'true_false' or question.question_type == 'fill_blank' or question.question_type == 'open_ended' %}style="display:none"{% endif %}>
             <label class="form-label"><i class="bi bi-check-circle"></i> Cevaplar <span class="text-danger">*</span></label>
             <div id="answers-list">
               {% for answer in answers %}
@@ -88,6 +88,11 @@
           <div class="mb-3" id="fill_blank_wrap">
             <label for="fill_blank_answer" class="form-label"><i class="bi bi-pencil-square"></i> Beklenen cevap (doğru metin)</label>
             <input type="text" name="fill_blank_answer" id="fill_blank_answer" class="form-control" value="{% for a in answers %}{% if a.is_correct %}{{ a.answer_text }}{% endif %}{% endfor %}">
+          </div>
+          {% endif %}
+          {% if question.question_type == 'open_ended' %}
+          <div class="mb-3 alert alert-info py-2 small" id="open_ended_wrap">
+            <i class="bi bi-info-circle"></i> Açık uçlu soru — öğrenci metin yazar, puanlamayı siz sınav sonrası yapacaksınız. Şık eklenmez.
           </div>
           {% endif %}
           <div class="mt-3">

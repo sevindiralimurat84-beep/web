@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Ödev Düzenle - {{ assignment.title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2 class="mb-2"><i class="bi bi-pencil-square"></i> Ödev Düzenle</h2>
+      <p class="mb-0 opacity-75">{{ assignment.title }}{% if course %} — {{ course.name }}{% else %} — Kişi bazlı ödev{% endif %}</p>
+    </div>
+    <a href="{% url 'assignment_detail_teacher' assignment.id %}" class="btn btn-light mt-2 mt-md-0">
+      <i class="bi bi-arrow-left"></i> Detaya Dön
+    </a>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-header card-header-minimal">Temel Bilgiler</div>
+      <div class="card-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="save">
+          <div class="mb-3">
+            <label for="id_title" class="form-label">Ödev Başlığı</label>
+            {{ form.title }}
+            {{ form.title.errors }}
+          </div>
+          <div class="mb-3">
+            <label for="id_description" class="form-label">Açıklama</label>
+            {{ form.description }}
+            {{ form.description.errors }}
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">{{ form.start_date.label_tag }}{{ form.start_date }}{{ form.start_date.errors }}</div>
+            <div class="col-md-6">{{ form.end_date.label_tag }}{{ form.end_date }}{{ form.end_date.errors }}</div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">{{ form.max_file_count.label_tag }}{{ form.max_file_count }}{{ form.max_file_count.errors }}</div>
+            <div class="col-md-4">{{ form.allowed_extensions.label_tag }}{{ form.allowed_extensions }}{{ form.allowed_extensions.errors }}</div>
+            <div class="col-md-4">{{ form.max_file_size_mb.label_tag }}{{ form.max_file_size_mb }}{{ form.max_file_size_mb.errors }}</div>
+          </div>
+          <button type="submit" class="btn btn-primary">Kaydet</button>
+        </form>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header card-header-minimal d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-file-earmark"></i> Ödev Materyalleri</span>
+      </div>
+      <div class="card-body">
+        {% for mat in materials %}
+        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+          <div>
+            <a href="{% url 'assignment_download_material' mat.id %}" class="text-decoration-none">{{ mat.title|default:mat.file.name }}</a>
+            <small class="text-muted d-block">{{ mat.uploaded_at|date:"d.m.Y H:i" }}</small>
+          </div>
+          <form method="post" class="d-inline" onsubmit="return confirm('Bu materyali silmek istediğinize emin misiniz?');">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="delete_material">
+            <input type="hidden" name="material_id" value="{{ mat.id }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+          </form>
+        </div>
+        {% empty %}
+        <p class="text-muted mb-0">Henüz materyal yok.</p>
+        {% endfor %}
+        <hr>
+        <form method="post" enctype="multipart/form-data" class="mt-2">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add_material">
+          <div class="input-group">
+            <input type="text" name="material_title" class="form-control" placeholder="Başlık (isteğe bağlı)">
+            <input type="file" name="material_file" class="form-control" required accept=".pdf,.doc,.docx,.ppt,.pptx,.txt">
+            <button type="submit" class="btn btn-light border">Ekle</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

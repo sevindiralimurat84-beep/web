@@ -51,6 +51,7 @@
               <option value="multiple_choice" selected>Çoktan seçmeli (şıklı)</option>
               <option value="true_false">Doğru / Yanlış</option>
               <option value="fill_blank">Boşluk doldurma</option>
+              <option value="open_ended">Açık uçlu (hoca puanlar)</option>
             </select>
             <small class="text-muted d-block mt-1">Seçtiğiniz tipe göre aşağıda soru şablonu açılır.</small>
           </div>
@@ -119,6 +120,11 @@
                 <label for="fill_blank_answer" class="form-label">Beklenen cevap <span class="text-danger">*</span></label>
                 <input type="text" name="fill_blank_answer" id="fill_blank_answer" class="form-control" placeholder="Örn: Ankara">
               </div>
+              {# Şablon: Açık uçlu #}
+              <div id="template-open-ended" style="display: none;">
+                <p class="text-muted small mb-2">Öğrenci serbest metin yanıt yazar. Puanlamayı sınav bittikten sonra siz yapacaksınız; sonuçlar siz yayınlayana kadar öğrenciler göremez.</p>
+                <p class="text-warning small mb-0"><i class="bi bi-info-circle"></i> Şık eklemenize gerek yok; sadece soru metni ve puan yeterli.</p>
+              </div>
             </div>
           </div>
 
@@ -168,18 +174,23 @@
                   </div>
                 {% endif %}
               </div>
-              {# Sağ: şıklar #}
+              {# Sağ: şıklar veya açık uçlu bilgisi #}
               <div class="col-12 col-md-6 answers-col">
-                <small class="text-muted d-block mb-1">Cevaplar:</small>
-                <div class="d-flex flex-wrap gap-2 align-items-center">
-                  {% for answer in question.answers.all %}
-                    {% if answer.is_correct %}
-                      <span class="badge bg-success px-3 py-2">{{ answer.answer_text }}</span>
-                    {% else %}
-                      <span class="badge bg-secondary px-3 py-2">{{ answer.answer_text }}</span>
-                    {% endif %}
-                  {% endfor %}
-                </div>
+                {% if question.question_type == 'open_ended' %}
+                  <small class="text-muted d-block mb-1">Açık uçlu</small>
+                  <span class="badge bg-info px-3 py-2">Hoca puanlayacak</span>
+                {% else %}
+                  <small class="text-muted d-block mb-1">Cevaplar:</small>
+                  <div class="d-flex flex-wrap gap-2 align-items-center">
+                    {% for answer in question.answers.all %}
+                      {% if answer.is_correct %}
+                        <span class="badge bg-success px-3 py-2">{{ answer.answer_text }}</span>
+                      {% else %}
+                        <span class="badge bg-secondary px-3 py-2">{{ answer.answer_text }}</span>
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                {% endif %}
               </div>
             </div>
           </div>
@@ -245,6 +256,7 @@ document.addEventListener('DOMContentLoaded', function() {
   const templateMc = document.getElementById('template-multiple-choice');
   const templateTf = document.getElementById('template-true-false');
   const templateFb = document.getElementById('template-fill-blank');
+  const templateOe = document.getElementById('template-open-ended');
   const answersList = document.getElementById('answers-list');
   const correctAnswerSelect = document.getElementById('correct_answer');
   const correctAnswerTf = document.getElementById('correct_answer_tf');
@@ -253,7 +265,8 @@ document.addEventListener('DOMContentLoaded', function() {
   var titles = {
     multiple_choice: 'Soru şablonu — Çoktan seçmeli',
     true_false: 'Soru şablonu — Doğru / Yanlış',
-    fill_blank: 'Soru şablonu — Boşluk doldurma'
+    fill_blank: 'Soru şablonu — Boşluk doldurma',
+    open_ended: 'Soru şablonu — Açık uçlu'
   };
 
   function getQuestionType() {
@@ -267,6 +280,7 @@ document.addEventListener('DOMContentLoaded', function() {
     templateMc.style.display = (t === 'multiple_choice') ? 'block' : 'none';
     templateTf.style.display = (t === 'true_false') ? 'block' : 'none';
     templateFb.style.display = (t === 'fill_blank') ? 'block' : 'none';
+    if (templateOe) templateOe.style.display = (t === 'open_ended') ? 'block' : 'none';
 
     if (correctAnswerSelect) correctAnswerSelect.name = (t === 'multiple_choice') ? 'correct_answer' : '';
     if (correctAnswerTf) correctAnswerTf.name = (t === 'true_false') ? 'correct_answer' : '';

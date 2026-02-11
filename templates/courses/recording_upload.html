@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Ders Kaydı Yükle - {{ course.name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2 class="mb-2"><i class="bi bi-upload"></i> Ders Kaydı Yükle</h2>
+      <p class="mb-0 opacity-75">{{ course.name }}</p>
+    </div>
+    <a href="{% url 'recording_list' course.id %}" class="btn btn-light mt-3 mt-md-0">
+      <i class="bi bi-arrow-left"></i> Kayıt Listesine Dön
+    </a>
+  </div>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body p-3 p-md-4">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="title" class="form-label fw-bold"><i class="bi bi-tag"></i> Başlık <span class="text-danger">*</span></label>
+            <input type="text" name="title" id="title" class="form-control" placeholder="Örn: 1. Hafta - Giriş" required maxlength="200">
+          </div>
+          <div class="mb-3">
+            <label for="description" class="form-label fw-bold"><i class="bi bi-text-paragraph"></i> Açıklama</label>
+            <textarea name="description" id="description" class="form-control" rows="3" placeholder="İsteğe bağlı kısa açıklama"></textarea>
+          </div>
+          <div class="mb-3">
+            <label for="file" class="form-label fw-bold"><i class="bi bi-file-earmark-play"></i> Video Dosyası <span class="text-danger">*</span></label>
+            <input type="file" name="file" id="file" class="form-control" accept="video/*,.mp4,.webm,.mkv,.avi,.mov" required>
+            <div class="form-text">MP4, WebM, MKV vb. video formatları. Büyük dosyalar yükleme süresini artırabilir.</div>
+          </div>
+          {% if messages %}
+            {% for message in messages %}
+              <div class="alert alert-{{ message.tags }} py-2">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+          <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-3 pt-3 border-top">
+            <a href="{% url 'recording_list' course.id %}" class="btn btn-secondary">İptal</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-upload"></i> Yükle</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

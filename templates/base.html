@@ -225,9 +225,21 @@
       .alert {
         border-radius: 12px;
         border: none;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        animation: slideIn 0.5s ease;
+        border-left: 4px solid currentColor;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+        animation: slideIn 0.4s ease;
+        padding: 1rem 1.25rem;
+        font-size: 1rem;
+        line-height: 1.5;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
       }
+      .alert .btn-close { margin-left: auto; flex-shrink: 0; }
+      .alert-success { border-left-color: #198754; }
+      .alert-danger, .alert-error { border-left-color: #dc3545; }
+      .alert-info { border-left-color: #0dcaf0; }
+      .alert-warning { border-left-color: #ffc107; }
       /* Giriş / şifre sıfırlama sayfalarında hata kutusu: sayfanın solundan, header altında */
       .auth-page-alert {
         top: 8rem !important;
@@ -540,7 +552,17 @@
                 </button>
                 <div class="dropdown-menu dropdown-menu-end p-0" aria-labelledby="notificationDropdownBtn" style="min-width: 350px; max-width: 400px; max-height: 500px; overflow-y: auto;">
                   <div class="p-3 border-bottom bg-light">
-                    <h6 class="mb-0"><i class="bi bi-bell"></i> Bildirimler</h6>
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+                      <h6 class="mb-0"><i class="bi bi-bell"></i> Bildirimler</h6>
+                      <div class="d-flex gap-1">
+                        <button type="button" class="btn btn-sm btn-outline-success" id="markAllNotificationsReadBtn" title="Hepsini okundu işaretle">
+                          <i class="bi bi-check-all"></i> Okundu
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" id="deleteAllNotificationsBtn" title="Hepsini sil">
+                          <i class="bi bi-trash"></i> Hepsini sil
+                        </button>
+                      </div>
+                    </div>
                     <small class="text-muted" id="notificationCountText">
                       {% if unread_notification_count > 0 %}
                         {{ unread_notification_count }} okunmamış bildirim
@@ -639,8 +661,9 @@
                     <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person"></i> Profilim</a></li>
                     <li><a class="dropdown-item" href="{% url 'teacher_panel' %}"><i class="bi bi-book"></i> Derslerim</a></li>
                     <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item" href="{% url 'exam_list' %}"><i class="bi bi-file-earmark-text"></i> Önceki Sınavlarım</a></li>
+                    <li><a class="dropdown-item" href="{% url 'exam_list' %}"><i class="bi bi-file-earmark-text"></i> Sınavlarım</a></li>
                     <li><a class="dropdown-item" href="{% url 'create_exam' %}"><i class="bi bi-plus-circle"></i> Sınav Oluştur</a></li>
+                    <li><a class="dropdown-item" href="{% url 'assignment_list' %}"><i class="bi bi-journal-text"></i> Ödevler</a></li>
                   
                   {# Öğrenci Menüsü #}
                   {% elif request.user.role == 'student' %}
@@ -648,11 +671,13 @@
                     <li><a class="dropdown-item" href="{% url 'my_courses' %}"><i class="bi bi-book"></i> Derslerim</a></li>
                     <li><hr class="dropdown-divider"></li>
                     <li><a class="dropdown-item" href="{% url 'student_exam_list' %}"><i class="bi bi-file-earmark-text"></i> Sınavlarım</a></li>
+                    <li><a class="dropdown-item" href="{% url 'assignment_list_student' %}"><i class="bi bi-journal-text"></i> Ödevlerim</a></li>
                   
                   {# Misafir Öğrenci Menüsü #}
                   {% elif request.user.role == 'guest' %}
                     <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person"></i> Profilim</a></li>
                     <li><a class="dropdown-item" href="{% url 'my_courses' %}"><i class="bi bi-book"></i> Derslerim</a></li>
+                    <li><a class="dropdown-item" href="{% url 'assignment_list_student' %}"><i class="bi bi-journal-text"></i> Ödevlerim</a></li>
                   
                   {# Diğer Roller #}
                   {% else %}
@@ -717,13 +742,52 @@
         </div>
       </div>
     </div>
+
+    {# Tüm bildirimleri sil onay modalı #}
+    <div class="modal fade" id="deleteAllNotificationsModal" tabindex="-1" aria-labelledby="deleteAllNotificationsModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 16px; border: none; box-shadow: 0 10px 40px rgba(0,0,0,0.2);">
+          <div class="modal-header" style="border-bottom: none; padding: 2rem 2rem 1rem 2rem; background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); border-radius: 16px 16px 0 0;">
+            <div class="d-flex align-items-center gap-3">
+              <div class="rounded-circle bg-white d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+                <i class="bi bi-trash-fill text-danger" style="font-size: 1.5rem;"></i>
+              </div>
+              <div>
+                <h5 class="modal-title text-white mb-0" id="deleteAllNotificationsModalLabel" style="font-weight: 700; font-size: 1.25rem;">Tüm Bildirimleri Sil</h5>
+                <p class="text-white-50 mb-0" style="font-size: 0.9rem; margin-top: 0.25rem;">Bu işlem geri alınamaz</p>
+              </div>
+            </div>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+          </div>
+          <div class="modal-body" style="padding: 2rem;">
+            <p class="mb-0" style="font-size: 1.1rem; color: #495057; line-height: 1.6;">
+              Tüm bildirimleri silmek istediğinize <strong>emin misiniz?</strong>
+            </p>
+            <div class="mt-3 p-3 rounded" style="background: #f8f9fa; border-left: 4px solid #dc3545;">
+              <small class="text-muted d-flex align-items-center gap-2">
+                <i class="bi bi-info-circle"></i>
+                Silinen bildirimler geri getirilemez.
+              </small>
+            </div>
+          </div>
+          <div class="modal-footer" style="border-top: none; padding: 1.5rem 2rem 2rem 2rem; gap: 0.75rem;">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal" style="border-radius: 10px; padding: 0.75rem 1.5rem; font-weight: 600; border: 2px solid #dee2e6;">
+              <i class="bi bi-x-circle me-2"></i>İptal
+            </button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteAllNotifications" style="border-radius: 10px; padding: 0.75rem 1.5rem; font-weight: 600; box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);">
+              <i class="bi bi-trash me-2"></i>Evet, Tümünü Sil
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
     
     {% if request.resolver_match.url_name != 'login' and request.resolver_match.url_name != 'register' and request.resolver_match.url_name != 'password_reset_request' and request.resolver_match.url_name != 'password_reset_code' and request.resolver_match.url_name != 'password_reset_confirm' %}
     <div class="container mt-4 mb-5">
       {% for message in messages %}
       <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-        <i class="bi bi-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' or message.tags == 'danger' %}exclamation-triangle{% else %}info-circle{% endif %}"></i>
-        {{ message }}
+        <span class="alert-icon-wrap flex-shrink-0"><i class="bi bi-{% if message.tags == 'success' %}check-circle-fill{% elif message.tags == 'error' or message.tags == 'danger' %}exclamation-triangle-fill{% else %}info-circle-fill{% endif %}"></i></span>
+        <span class="alert-message-wrap flex-grow-1">{{ message }}</span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
       </div>
       {% endfor %}
@@ -1075,6 +1139,74 @@
           })
           .catch(function(error) {
             console.error('Bildirim yenileme hatası:', error);
+          });
+        }
+        
+        // Hepsini okundu işaretle
+        const markAllReadBtn = document.getElementById('markAllNotificationsReadBtn');
+        if (markAllReadBtn) {
+          markAllReadBtn.addEventListener('click', function() {
+            fetch('{% url "mark_all_notifications_read" %}', {
+              method: 'GET',
+              headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+              if (data.success) {
+                lastUnreadCount = data.unread_count;
+                var badgeEl = document.querySelector('#notificationDropdownBtn .badge');
+                if (badgeEl) badgeEl.remove();
+                var headerCountText = document.getElementById('notificationCountText');
+                if (headerCountText) {
+                  headerCountText.textContent = '';
+                  headerCountText.style.display = 'none';
+                }
+                var list = document.getElementById('notificationsList');
+                if (list && data.notifications_html) {
+                  list.innerHTML = data.notifications_html;
+                  attachNotificationListeners();
+                }
+                showToast('Tüm bildirimler okundu işaretlendi.', 'success');
+              }
+            })
+            .catch(function() { showToast('İşlem yapılamadı.', 'danger'); });
+          });
+        }
+        
+        // Hepsini sil - modern onay modalı ile
+        const deleteAllBtn = document.getElementById('deleteAllNotificationsBtn');
+        const deleteAllModal = document.getElementById('deleteAllNotificationsModal');
+        if (deleteAllBtn && deleteAllModal) {
+          var deleteAllModalBs = new bootstrap.Modal(deleteAllModal);
+          deleteAllBtn.addEventListener('click', function() {
+            deleteAllModalBs.show();
+          });
+          document.getElementById('confirmDeleteAllNotifications').addEventListener('click', function() {
+            deleteAllModalBs.hide();
+            fetch('{% url "delete_all_notifications" %}', {
+              method: 'GET',
+              headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+              if (data.success) {
+                lastUnreadCount = 0;
+                var badgeEl = document.querySelector('#notificationDropdownBtn .badge');
+                if (badgeEl) badgeEl.remove();
+                var headerCountText = document.getElementById('notificationCountText');
+                if (headerCountText) {
+                  headerCountText.textContent = '';
+                  headerCountText.style.display = 'none';
+                }
+                var list = document.getElementById('notificationsList');
+                if (list && data.notifications_html) {
+                  list.innerHTML = data.notifications_html;
+                  attachNotificationListeners();
+                }
+                showToast('Tüm bildirimler silindi.', 'success');
+              }
+            })
+            .catch(function() { showToast('İşlem yapılamadı.', 'danger'); });
           });
         }
         

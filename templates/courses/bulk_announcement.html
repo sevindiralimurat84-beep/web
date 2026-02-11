@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Toplu Duyuru{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <h2 class="mb-0"><i class="bi bi-megaphone"></i> Toplu Duyuru</h2>
+    <a href="{% url 'teacher_panel' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Panele Dön</a>
+  </div>
+  <p class="text-muted mt-2 mb-0">Birden fazla bölüm ve sınıf seçerek seçilen öğrencilerin bildirimlerine duyuru düşer.</p>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post">
+          {% csrf_token %}
+          {% if messages %}
+            {% for message in messages %}
+              <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+          <div class="mb-4">
+            <label for="departments" class="form-label fw-bold"><i class="bi bi-diagram-3"></i> Bölümler (çoklu seçim)</label>
+            <select name="departments" id="departments" class="form-select" multiple size="8">
+              {% for value, label in all_departments %}
+                <option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+            <small class="text-muted">Ctrl/Cmd ile birden fazla bölüm seçebilirsiniz.</small>
+          </div>
+          <div class="mb-4">
+            <label for="grades" class="form-label fw-bold"><i class="bi bi-people"></i> Sınıflar (çoklu seçim)</label>
+            <select name="grades" id="grades" class="form-select" multiple size="6">
+              {% for value, label in all_grades %}
+                <option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+            <small class="text-muted">Ctrl/Cmd ile birden fazla sınıf seçebilirsiniz. En az bölüm veya sınıf seçin.</small>
+          </div>
+          <div class="mb-4">
+            <label for="message" class="form-label fw-bold"><i class="bi bi-chat-text"></i> Duyuru metni</label>
+            <textarea name="message" id="message" class="form-control" rows="5" required placeholder="Duyuru içeriği (öğrenci bildirimlerine düşer)"></textarea>
+          </div>
+          <div class="d-flex gap-2 justify-content-end">
+            <a href="{% url 'teacher_panel' %}" class="btn btn-secondary">İptal</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Gönder</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

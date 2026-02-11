@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %}{{ assignment.title }} - Ödev Detayı{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2 class="mb-2"><i class="bi bi-journal-text"></i> {{ assignment.title }}</h2>
+      <p class="mb-0 opacity-75">{% if course %}{{ course.name }}{% else %}Kişi bazlı ödev{% endif %}</p>
+    </div>
+    <div class="mt-3 mt-md-0 d-flex gap-2">
+      <a href="{% url 'assignment_edit' assignment.id %}" class="btn btn-light border">Düzenle</a>
+      {% if course %}<a href="{% url 'assignment_list_course' course.id %}" class="btn btn-light">Ödevlere Dön</a>{% else %}<a href="{% url 'assignment_list' %}" class="btn btn-light">Ödevlere Dön</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="card text-center">
+      <div class="card-body py-3">
+        <h6 class="text-muted small mb-1">Başlangıç</h6>
+        <p class="mb-0">{{ assignment.start_date|date:"d.m.Y H:i" }}</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card text-center">
+      <div class="card-body py-3">
+        <h6 class="text-muted small mb-1">Bitiş (Teslim son)</h6>
+        <p class="mb-0">{{ assignment.end_date|date:"d.m.Y H:i" }}</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card text-center">
+      <div class="card-body py-3">
+        <h6 class="text-muted small mb-1">Teslim sayısı</h6>
+        <p class="mb-0">{{ submissions|length }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if assignment.description %}
+<div class="card mb-3">
+  <div class="card-body">
+    <h6 class="fw-bold">Açıklama</h6>
+    <p class="mb-0 text-secondary">{{ assignment.description|linebreaks }}</p>
+  </div>
+</div>
+{% endif %}
+
+{% if materials %}
+<div class="card mb-3">
+  <div class="card-header card-header-minimal">Ödev Materyalleri</div>
+  <div class="card-body">
+    <ul class="list-unstyled mb-0">
+      {% for mat in materials %}
+      <li class="mb-2">
+        <a href="{% url 'assignment_download_material' mat.id %}"><i class="bi bi-download"></i> {{ mat.title|default:mat.file.name }}</a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header card-header-minimal">
+    <h5 class="mb-0"><i class="bi bi-people"></i> Teslimler</h5>
+  </div>
+  <div class="card-body p-0">
+    {% if submissions %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Öğrenci</th>
+            <th>E-posta</th>
+            <th>Durum</th>
+            <th>Teslim tarihi</th>
+            <th>Dosyalar</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sub in submissions %}
+          <tr>
+            <td>{{ sub.student.get_full_name }}</td>
+            <td>{{ sub.student.email }}</td>
+            <td>
+              {% if sub.status == 'submitted' %}
+              <span class="badge bg-success">Teslim edildi</span>
+              {% else %}
+              <span class="badge bg-secondary">Taslak</span>
+              {% endif %}
+            </td>
+            <td>{% if sub.submitted_at %}{{ sub.submitted_at|date:"d.m.Y H:i" }}{% else %}—{% endif %}</td>
+            <td>
+              {% for f in sub.files.all %}
+              <a href="{% url 'assignment_download_submission_file' f.id %}" class="btn btn-sm btn-outline-secondary me-1">{{ f.file.name|slice:":20" }}...</a>
+              {% empty %}
+              <span class="text-muted">—</span>
+              {% endfor %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="card-body text-center py-5 text-muted">
+      Henüz teslim yok.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

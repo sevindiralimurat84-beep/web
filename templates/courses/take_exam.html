@@ -213,6 +213,9 @@
                         {% if question.question_type == 'fill_blank' %}
                         <label for="question_{{ question.id }}_text" class="form-label small text-muted">Cevabınızı yazın</label>
                         <input type="text" class="form-control form-control-lg question-fill-blank" name="question_{{ question.id }}_text" id="question_{{ question.id }}_text" placeholder="Cevap..." data-question-index="{{ forloop.counter0 }}" data-question-id="{{ question.id }}">
+                        {% elif question.question_type == 'open_ended' %}
+                        <label for="question_{{ question.id }}_text" class="form-label small text-muted">Açık uçlu cevabınızı yazın (hoca tarafından puanlanacaktır)</label>
+                        <textarea class="form-control question-open-ended" name="question_{{ question.id }}_text" id="question_{{ question.id }}_text" rows="5" placeholder="Cevabınızı buraya yazın..." data-question-index="{{ forloop.counter0 }}" data-question-id="{{ question.id }}"></textarea>
                         {% else %}
                         {% for answer in question.answers.all %}
                         <div class="form-check p-0">

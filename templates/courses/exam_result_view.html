@@ -26,6 +26,15 @@
   </div>
 </div>
 
+{% if not results_published %}
+<div class="card border-warning">
+  <div class="card-body text-center py-5">
+    <i class="bi bi-hourglass-split text-warning" style="font-size: 4rem;"></i>
+    <h4 class="mt-3 text-warning">Sonuçlar Henüz Yayınlanmadı</h4>
+    <p class="text-muted mb-0">Sınavınız kaydedildi. Hocanız sonuçları yayınladığında burada görebilir ve bildirim alacaksınız.</p>
+  </div>
+</div>
+{% else %}
 {# Sonuç Özeti #}
 <div class="row g-2 mb-3">
   <div class="col-6 col-md-3">
@@ -78,15 +87,24 @@
         <div class="exam-result-questions-scroll p-3">
     {% for item in questions_with_answers %}
       {% with question=item.question student_answer=item.student_answer correct_answer=item.correct_answer %}
-      <div class="card mb-3 {% if student_answer and student_answer.is_correct %}border-success{% elif student_answer %}border-danger{% else %}border-warning{% endif %}">
-        <div class="card-header {% if student_answer and student_answer.is_correct %}bg-success text-white{% elif student_answer %}bg-danger text-white{% else %}bg-warning text-dark{% endif %}">
+      <div class="card mb-3 {% if question.question_type == 'open_ended' %}border-info{% elif student_answer and student_answer.is_correct %}border-success{% elif student_answer %}border-danger{% else %}border-warning{% endif %}">
+        <div class="card-header {% if question.question_type == 'open_ended' %}bg-info text-white{% elif student_answer and student_answer.is_correct %}bg-success text-white{% elif student_answer %}bg-danger text-white{% else %}bg-warning text-dark{% endif %}">
           <div class="d-flex justify-content-between align-items-center">
             <div>
               <strong>Soru {{ question.order }}</strong>
               <span class="badge bg-light text-dark ms-2">{{ question.points }} puan</span>
+              {% if question.question_type == 'open_ended' %}
+                <span class="badge bg-light text-dark ms-1">Açık uçlu</span>
+              {% endif %}
             </div>
             <div>
-              {% if student_answer and student_answer.is_correct %}
+              {% if question.question_type == 'open_ended' %}
+                {% if student_answer and student_answer.points_given is not None %}
+                  <span class="badge bg-light text-dark"><i class="bi bi-star"></i> {{ student_answer.points_given }}/{{ question.points }}</span>
+                {% else %}
+                  <span class="badge bg-light text-dark">Puanlanmadı</span>
+                {% endif %}
+              {% elif student_answer and student_answer.is_correct %}
                 <span class="badge bg-light text-success"><i class="bi bi-check-circle"></i> Doğru</span>
               {% elif student_answer %}
                 <span class="badge bg-light text-danger"><i class="bi bi-x-circle"></i> Yanlış</span>
@@ -108,13 +126,18 @@
             {# Sağ: doğru cevap + sizin cevabınız #}
             <div class="col-12 col-md-6">
               <div class="mb-3">
-                <h6 class="text-muted small mb-1"><i class="bi bi-check-circle-fill text-success"></i> Doğru Cevap</h6>
-                {% if correct_answer %}
-                  <div class="alert alert-success py-2 mb-0">
-                    <strong>{{ correct_answer.answer_text }}</strong>
-                  </div>
+                {% if question.question_type == 'open_ended' %}
+                  <h6 class="text-muted small mb-1"><i class="bi bi-star text-info"></i> Açık uçlu soru</h6>
+                  <div class="alert alert-secondary py-2 mb-0 small">Bu soru hoca tarafından puanlandı.</div>
                 {% else %}
-                  <div class="alert alert-warning py-2 mb-0 small">Doğru cevap belirtilmemiş</div>
+                  <h6 class="text-muted small mb-1"><i class="bi bi-check-circle-fill text-success"></i> Doğru Cevap</h6>
+                  {% if correct_answer %}
+                    <div class="alert alert-success py-2 mb-0">
+                      <strong>{{ correct_answer.answer_text }}</strong>
+                    </div>
+                  {% else %}
+                    <div class="alert alert-warning py-2 mb-0 small">Doğru cevap belirtilmemiş</div>
+                  {% endif %}
                 {% endif %}
               </div>
               <div>
@@ -127,6 +150,19 @@
                         <span class="badge bg-danger ms-2">Yanlış</span>
                       {% endif %}
                     </div>
+                  {% else %}
+                    <div class="alert alert-warning py-2 mb-0 small">
+                      <i class="bi bi-exclamation-triangle"></i> Bu soruya cevap vermediniz
+                    </div>
+                  {% endif %}
+                {% elif question.question_type == 'open_ended' %}
+                  {% if student_answer and student_answer.text_answer %}
+                    <div class="alert alert-info py-2 mb-1">
+                      <strong>{{ student_answer.text_answer }}</strong>
+                    </div>
+                    {% if student_answer.points_given is not None %}
+                      <p class="small text-muted mb-0">Verilen puan: <strong>{{ student_answer.points_given }}</strong> / {{ question.points }}</p>
+                    {% endif %}
                   {% else %}
                     <div class="alert alert-warning py-2 mb-0 small">
                       <i class="bi bi-exclamation-triangle"></i> Bu soruya cevap vermediniz
@@ -173,6 +209,7 @@
     </div>
   </div>
 </div>
+{% endif %}
 
 <div class="text-center mt-4 mb-4">
   <a href="{% url 'student_exam_list' %}" class="btn btn-primary">

@@ -6,12 +6,12 @@ from django.contrib import messages
 from django.db.models import Count, Q
 from django.http import Http404
 from django.utils import timezone
-from courses.models import Course, Enrollment, Notification, Attendance, CourseMaterial, Semester, CurriculumCourse
-from courses.forms import CourseCreateForm, CourseMaterialForm, BulkCourseCreateForm
+from courses.models import Course, Enrollment, Notification, Attendance, CourseMaterial, CourseAnnouncement, Semester, CurriculumCourse
+from courses.forms import CourseCreateForm, CourseMaterialForm, CourseMaterialEditForm, BulkCourseCreateForm
 from courses.file_validators import validate_file_extension, validate_file_size, validate_file_content
 from django.core.exceptions import ValidationError
 from accounts.models import User, StudentProfile
-from django.http import FileResponse, Http404, HttpResponseForbidden
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden
 from django.core.files.base import ContentFile
 from django.conf import settings
 from django.utils._os import safe_join
@@ -54,9 +54,13 @@ def my_courses(request):
     if faculty_filter:
         approved_courses = approved_courses.filter(allowed_faculty=faculty_filter)
     if department_filter:
-        approved_courses = approved_courses.filter(allowed_department=department_filter)
+        approved_courses = approved_courses.filter(
+            Q(allowed_department=department_filter) | Q(target_departments__contains=[department_filter])
+        )
     if grade_int is not None:
-        approved_courses = approved_courses.filter(allowed_grade=grade_int)
+        approved_courses = approved_courses.filter(
+            Q(allowed_grade=grade_int) | Q(target_grades__contains=grade_int)
+        )
     if date_filter:
         approved_courses = approved_courses.filter(course_date=date_filter)
     if time_filter:
@@ -66,19 +70,23 @@ def my_courses(request):
     all_available_courses = None
     all_available_courses_page = None
     if is_guest_student:
-        # DB'de filtrele: course_date >= bugün (geçmiş dersler DB'de elenir), zamanı geçmemiş (bugün bitiş saati) Python'da
+        # Tüm oluşturulan dersler: course_date >= bugün veya tarih atanmamış (null); bitmiş dersler hariç
         all_available_courses = (
             Course.objects.all()
             .exclude(is_finished=True)
-            .filter(course_date__gte=today)
+            .filter(Q(course_date__gte=today) | Q(course_date__isnull=True))
             .select_related('teacher')
         )
         if faculty_filter:
             all_available_courses = all_available_courses.filter(allowed_faculty=faculty_filter)
         if department_filter:
-            all_available_courses = all_available_courses.filter(allowed_department=department_filter)
+            all_available_courses = all_available_courses.filter(
+                Q(allowed_department=department_filter) | Q(target_departments__contains=[department_filter])
+            )
         if grade_int is not None:
-            all_available_courses = all_available_courses.filter(allowed_grade=grade_int)
+            all_available_courses = all_available_courses.filter(
+                Q(allowed_grade=grade_int) | Q(target_grades__contains=grade_int)
+            )
         if date_filter:
             all_available_courses = all_available_courses.filter(course_date=date_filter)
         if time_filter:
@@ -240,9 +248,13 @@ def teacher_panel(request):
     if faculty_filter:
         courses = courses.filter(allowed_faculty=faculty_filter)
     if department_filter:
-        courses = courses.filter(allowed_department=department_filter)
+        courses = courses.filter(
+            Q(allowed_department=department_filter) | Q(target_departments__contains=[department_filter])
+        )
     if grade_int is not None:
-        courses = courses.filter(allowed_grade=grade_int)
+        courses = courses.filter(
+            Q(allowed_grade=grade_int) | Q(target_grades__contains=grade_int)
+        )
     if date_filter:
         courses = courses.filter(course_date=date_filter)
     if time_filter:
@@ -356,10 +368,42 @@ def create_course(request):
             if validation_errors:
                 for err in validation_errors:
                     messages.error(request, err)
-                return render(request, 'courses/create_course.html', {'form': form})
+                all_departments = _all_departments_flat()
+                all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]
+                return render(request, 'courses/create_course.html', {
+                    'form': form,
+                    'all_departments': all_departments,
+                    'all_grades': all_grades,
+                })
 
+            target_departments = request.POST.getlist('target_departments')
+            target_grades = [int(x) for x in request.POST.getlist('target_grades') if x.isdigit()]
+            if not target_departments and form.cleaned_data.get('allowed_department'):
+                target_departments = [form.cleaned_data['allowed_department']]
+            if not target_grades and form.cleaned_data.get('allowed_grade') is not None:
+                target_grades = [form.cleaned_data['allowed_grade']]
+            if not target_departments or not target_grades:
+                form.add_error(None, 'En az bir bölüm ve bir sınıf seçiniz (tekli veya çoklu seçim alanlarından).')
+                all_departments = _all_departments_flat()
+                all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]
+                return render(request, 'courses/create_course.html', {
+                    'form': form,
+                    'all_departments': all_departments,
+                    'all_grades': all_grades,
+                })
             course = form.save(commit=False)
             course.teacher = request.user
+            course.target_departments = target_departments
+            course.target_grades = target_grades
+            if target_departments:
+                course.allowed_department = target_departments[0]
+                from courses.forms import CourseCreateForm as CCF
+                for fac_code, dept_list in CCF.FACULTY_TO_DEPARTMENTS.items():
+                    if any(d[0] == target_departments[0] for d in dept_list):
+                        course.allowed_faculty = fac_code
+                        break
+            if target_grades:
+                course.allowed_grade = target_grades[0]
             course.save()
 
             for m in materials_to_add:
@@ -385,8 +429,176 @@ def create_course(request):
         form.fields['teacher'].widget = django_forms.HiddenInput()
         form.initial['teacher'] = request.user.pk
     form.teacher = request.user
+    all_departments = _all_departments_flat()
+    all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]
 
-    return render(request, 'courses/create_course.html', {'form': form})
+    return render(request, 'courses/create_course.html', {
+        'form': form,
+        'all_departments': all_departments,
+        'all_grades': all_grades,
+    })
+
+
+@login_required
+def edit_course(request, course_id):
+    """Ders düzenleme; sadece ders başlamadan önce. Ders başlangıç saati gelince düzenleme geçersiz olur."""
+    from courses.templatetags.date_filters import is_course_time_passed, is_course_start_time_reached
+    course = get_object_or_404(Course, id=course_id, teacher=request.user)
+    if request.user.role != User.Roles.TEACHER:
+        return redirect('my_courses')
+    if course.is_live or is_course_start_time_reached(course) or is_course_time_passed(course):
+        messages.error(request, 'Ders başladıktan veya başlangıç saati geçtikten sonra düzenleme yapılamaz.')
+        return redirect('teacher_panel')
+    if request.method == 'POST':
+        form = CourseCreateForm(request.POST, request.FILES, instance=course)
+        if 'teacher' in form.fields:
+            form.fields['teacher'].widget = django_forms.HiddenInput()
+            form.initial['teacher'] = request.user.pk
+        if form.is_valid():
+            target_departments = request.POST.getlist('target_departments')
+            target_grades = [int(x) for x in request.POST.getlist('target_grades') if x.isdigit()]
+            if not target_departments and form.cleaned_data.get('allowed_department'):
+                target_departments = [form.cleaned_data['allowed_department']]
+            if not target_grades and form.cleaned_data.get('allowed_grade') is not None:
+                target_grades = [form.cleaned_data['allowed_grade']]
+            if not target_departments or not target_grades:
+                form.add_error(None, 'En az bir bölüm ve bir sınıf seçiniz.')
+                all_departments = _all_departments_flat()
+                all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]
+                return render(request, 'courses/edit_course.html', {
+                    'form': form,
+                    'course': course,
+                    'all_departments': all_departments,
+                    'all_grades': all_grades,
+                })
+            course = form.save(commit=False)
+            course.teacher = request.user
+            course.target_departments = target_departments
+            course.target_grades = target_grades
+            if target_departments:
+                course.allowed_department = target_departments[0]
+                from courses.forms import CourseCreateForm as CCF
+                for fac_code, dept_list in CCF.FACULTY_TO_DEPARTMENTS.items():
+                    if any(d[0] == target_departments[0] for d in dept_list):
+                        course.allowed_faculty = fac_code
+                        break
+            if target_grades:
+                course.allowed_grade = target_grades[0]
+            course.save()
+            for enr in Enrollment.objects.filter(course=course, status=Enrollment.Status.APPROVED).select_related('user'):
+                Notification.objects.create(
+                    user=enr.user,
+                    message=f'"{course.name}" dersi güncellendi.',
+                    url=f'/kurs/ders-detay/{course.id}/',
+                )
+            messages.success(request, 'Ders güncellendi; kayıtlı öğrencilere bildirim gönderildi.')
+            return redirect('teacher_panel')
+    else:
+        form = CourseCreateForm(instance=course)
+    if 'teacher' in form.fields:
+        form.fields['teacher'].widget = django_forms.HiddenInput()
+        form.initial['teacher'] = request.user.pk
+    all_departments = _all_departments_flat()
+    all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]
+    return render(request, 'courses/edit_course.html', {
+        'form': form,
+        'course': course,
+        'all_departments': all_departments,
+        'all_grades': all_grades,
+    })
+
+
+@login_required
+def course_announcements(request, course_id):
+    """Ders duyuruları listesi (akademisyen: yönetim, öğrenci: görüntüleme)."""
+    course = get_object_or_404(Course, id=course_id)
+    is_teacher = request.user.role == User.Roles.TEACHER and course.teacher == request.user
+    can_view = is_teacher or (
+        request.user.role in [User.Roles.STUDENT, User.Roles.GUEST_STUDENT]
+        and Enrollment.objects.filter(user=request.user, course=course, status=Enrollment.Status.APPROVED).exists()
+    )
+    if not can_view:
+        messages.error(request, 'Bu sayfaya erişim yetkiniz yok.')
+        return redirect('my_courses')
+    announcements = CourseAnnouncement.objects.filter(course=course).select_related('created_by').order_by('-created_at')
+    return render(request, 'courses/course_announcements.html', {
+        'course': course,
+        'announcements': announcements,
+        'is_teacher': is_teacher,
+    })
+
+
+@login_required
+def course_announcement_create(request, course_id):
+    """Ders duyurusu oluştur; kayıtlı öğrencilere bildirim düşer."""
+    course = get_object_or_404(Course, id=course_id, teacher=request.user)
+    if request.user.role != User.Roles.TEACHER:
+        return redirect('my_courses')
+    if request.method == 'POST':
+        title = (request.POST.get('title') or '').strip()
+        message = (request.POST.get('message') or '').strip()
+        if title and message:
+            ann = CourseAnnouncement.objects.create(course=course, title=title, message=message, created_by=request.user)
+            for enr in Enrollment.objects.filter(course=course, status=Enrollment.Status.APPROVED).select_related('user'):
+                Notification.objects.create(
+                    user=enr.user,
+                    message=f'[{course.name}] {title}',
+                    url=f'/kurs/ders-detay/{course.id}/#duyurular',
+                )
+            messages.success(request, 'Duyuru yayımlandı; öğrencilere bildirim gönderildi.')
+            return redirect('course_announcements', course_id=course_id)
+        messages.error(request, 'Başlık ve içerik gerekli.')
+    return render(request, 'courses/course_announcement_create.html', {'course': course})
+
+
+def _all_departments_flat():
+    from courses.forms import CourseCreateForm
+    result = []
+    for dept_list in CourseCreateForm.FACULTY_TO_DEPARTMENTS.values():
+        for value, label in dept_list:
+            result.append((value, label))
+    return result
+
+
+@login_required
+def bulk_announcement(request):
+    """Toplu duyuru: birden fazla bölüm ve sınıf seçilir, seçilen öğrencilere bildirim gider."""
+    if request.user.role != User.Roles.TEACHER:
+        return redirect('my_courses')
+    from courses.forms import CourseCreateForm
+    all_departments = _all_departments_flat()
+    all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]  # 1-6
+    if request.method == 'POST':
+        departments = request.POST.getlist('departments')
+        grades = [int(x) for x in request.POST.getlist('grades') if x.isdigit()]
+        message = (request.POST.get('message') or '').strip()
+        if not message:
+            messages.error(request, 'Duyuru metni gerekli.')
+            return render(request, 'courses/bulk_announcement.html', {
+                'course': None, 'all_departments': all_departments, 'all_grades': all_grades,
+            })
+        if not departments and not grades:
+            messages.error(request, 'En az bir bölüm veya sınıf seçin.')
+            return render(request, 'courses/bulk_announcement.html', {
+                'course': None, 'all_departments': all_departments, 'all_grades': all_grades,
+            })
+        qs = User.objects.filter(role__in=[User.Roles.STUDENT, User.Roles.GUEST_STUDENT])
+        try:
+            qs = qs.filter(profile__isnull=False)
+            if departments:
+                qs = qs.filter(profile__department__in=departments)
+            if grades:
+                qs = qs.filter(profile__grade__in=grades)
+            users = list(qs.distinct())
+        except Exception:
+            users = []
+        for u in users:
+            Notification.objects.create(user=u, message=message[:250], url='/kurs/derslerim/')
+        messages.success(request, f'Toplu duyuru {len(users)} öğrenciye gönderildi.')
+        return redirect('teacher_panel')
+    return render(request, 'courses/bulk_announcement.html', {
+        'course': None, 'all_departments': all_departments, 'all_grades': all_grades,
+    })
 
 
 @login_required
@@ -414,9 +626,7 @@ def join_by_code(request):
             elif request.user.role == User.Roles.STUDENT:
                 try:
                     profile = request.user.profile
-                    if (profile.faculty == course.allowed_faculty and
-                        profile.department == course.allowed_department and
-                        profile.grade == course.allowed_grade):
+                    if course.student_eligible(request.user):
                         enroll.status = Enrollment.Status.APPROVED
                         enroll.save()
                         messages.success(request, 'Derse eklendiniz.')
@@ -484,17 +694,28 @@ def course_detail(request, course_id):
         ).update(is_read=True)
     
     restrictions = []
-    faculty_display = dict(Course.Faculty.choices).get(course.allowed_faculty, course.allowed_faculty)
-    restrictions.append(f"Fakülte: {faculty_display}")
-    restrictions.append(f"Bölüm: {course.allowed_department}")
-    restrictions.append(f"Sınıf: {course.allowed_grade}. Sınıf")
+    depts = course.target_departments if isinstance(course.target_departments, list) and course.target_departments else [course.allowed_department]
+    grades = course.target_grades if isinstance(course.target_grades, list) and course.target_grades else [course.allowed_grade]
+    if len(depts) > 1 or len(grades) > 1:
+        restrictions.append(f"Bölümler: {', '.join(str(d) for d in depts)}")
+        restrictions.append(f"Sınıflar: {', '.join(f'{g}. Sınıf' for g in grades)}")
+    else:
+        faculty_display = dict(Course.Faculty.choices).get(course.allowed_faculty, course.allowed_faculty)
+        restrictions.append(f"Fakülte: {faculty_display}")
+        restrictions.append(f"Bölüm: {course.allowed_department}")
+        restrictions.append(f"Sınıf: {course.allowed_grade}. Sınıf")
     
     materials = []
+    recordings = []
+    announcements = []
     can_view_materials = False
-    
+
     if request.user.is_authenticated:
         if request.user.role == User.Roles.TEACHER and course.teacher == request.user:
             materials = CourseMaterial.objects.filter(course=course).order_by('-uploaded_at')
+            from courses.models import CourseRecording
+            recordings = CourseRecording.objects.filter(course=course).order_by('-uploaded_at')
+            announcements = CourseAnnouncement.objects.filter(course=course).select_related('created_by').order_by('-created_at')[:10]
             can_view_materials = True
         elif request.user.role in [User.Roles.STUDENT, User.Roles.GUEST_STUDENT]:
             enrollment = Enrollment.objects.filter(
@@ -504,15 +725,24 @@ def course_detail(request, course_id):
             ).exists()
             if enrollment:
                 materials = CourseMaterial.objects.filter(course=course).order_by('-uploaded_at')
+                from courses.models import CourseRecording
+                recordings = CourseRecording.objects.filter(course=course).order_by('-uploaded_at')
+                announcements = CourseAnnouncement.objects.filter(course=course).select_related('created_by').order_by('-created_at')[:10]
                 can_view_materials = True
-    
+
+    total_enrolled_students = Enrollment.objects.filter(course=course, status=Enrollment.Status.APPROVED).count()
+    pending_students_count = Enrollment.objects.filter(course=course, status=Enrollment.Status.PENDING).count()
     context = {
         'course': course,
         'restrictions': restrictions,
         'materials': materials,
+        'recordings': recordings,
+        'announcements': announcements,
         'can_view_materials': can_view_materials,
         'course_time_passed': is_course_time_passed(course),
         'course_start_time_reached': is_course_start_time_reached(course),
+        'total_enrolled_students': total_enrolled_students,
+        'pending_students_count': pending_students_count,
     }
     return render(request, 'courses/course_detail.html', context)
 
@@ -720,6 +950,119 @@ def course_attendance(request, course_id):
     return render(request, 'courses/course_attendance.html', context)
 
 
+def _csv_response(filename, rows, encoding='utf-8-sig'):
+    """CSV dosyası döndürür (Excel uyumlu, Türkçe karakter için BOM)."""
+    import csv
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=';', lineterminator='\r\n')
+    writer.writerows(rows)
+    response = HttpResponse(buffer.getvalue().encode(encoding), content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return response
+
+
+def _docx_table_response(filename, title, headers, rows):
+    """Word belgesi döndürür: başlık + tablo (başlık satırı kalın, düzenli tablo). python-docx yoksa CSV ile döner."""
+    try:
+        from docx import Document
+        from docx.shared import Pt, Inches
+    except ImportError:
+        csv_rows = [[str(h) for h in headers]] + [[str(c) for c in row] for row in rows]
+        csv_filename = filename.replace('.docx', '.csv')
+        return _csv_response(csv_filename, csv_rows)
+    doc = Document()
+    doc.add_heading(title, 0)
+    table = doc.add_table(rows=1 + len(rows), cols=len(headers))
+    table.style = 'Table Grid'
+    # Başlık satırı: kalın ve gri arka plan
+    hdr = table.rows[0].cells
+    for i, text in enumerate(headers):
+        hdr[i].text = str(text)
+        for paragraph in hdr[i].paragraphs:
+            for run in paragraph.runs:
+                run.bold = True
+            paragraph.paragraph_format.space_before = Pt(4)
+            paragraph.paragraph_format.space_after = Pt(4)
+    # Sütun genişlikleri (ilk 2 sütun daha geniş, tarih/sayı sütunları dar)
+    col_widths = [Inches(1.5)] * min(2, len(headers))
+    col_widths += [Inches(1.0)] * max(0, len(headers) - 2)
+    for i, col in enumerate(table.columns):
+        if i < len(col_widths):
+            col.width = col_widths[i]
+    # Veri satırları
+    for r_idx, row_data in enumerate(rows):
+        row_cells = table.rows[r_idx + 1].cells
+        for c_idx, cell_text in enumerate(row_data):
+            if c_idx < len(row_cells):
+                row_cells[c_idx].text = str(cell_text)[:500]
+    buffer = io.BytesIO()
+    doc.save(buffer)
+    buffer.seek(0)
+    response = HttpResponse(buffer.getvalue(), content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return response
+
+
+@login_required
+def course_attendance_download(request, course_id):
+    """Akademisyen: Yoklama tablosunu CSV olarak indirir (tüm öğrenciler)."""
+    course = get_object_or_404(Course, id=course_id)
+    if request.user.role != User.Roles.TEACHER or course.teacher != request.user:
+        return HttpResponseForbidden('Erişim yetkiniz yok.')
+    enrollments = list(
+        Enrollment.objects.filter(course=course, status=Enrollment.Status.APPROVED)
+        .select_related('user').order_by('user__first_name', 'user__last_name')
+    )
+    attendance_dates_list = list(
+        Attendance.objects.filter(course=course).values_list('date', flat=True).distinct().order_by('-date')
+    )
+    all_attendances = Attendance.objects.filter(
+        course=course, student_id__in=[e.user_id for e in enrollments]
+    ).values_list('student_id', 'date', 'status')
+    attendance_by_student_date = {(s, d): st for s, d, st in all_attendances}
+    student_stats_cache = {}
+    for sid, _, status in all_attendances:
+        if sid not in student_stats_cache:
+            student_stats_cache[sid] = {'total': 0, 'present': 0, 'absent': 0}
+        student_stats_cache[sid]['total'] += 1
+        if status == Attendance.Status.PRESENT:
+            student_stats_cache[sid]['present'] += 1
+        elif status == Attendance.Status.ABSENT:
+            student_stats_cache[sid]['absent'] += 1
+    headers = ['Öğrenci Adı', 'E-posta'] + [d.strftime('%d.%m.%Y') for d in attendance_dates_list] + ['Geldi', 'Gelmedi', 'Katılım (%)']
+    rows = []
+    for enrollment in enrollments:
+        student = enrollment.user
+        status_list = [
+            attendance_by_student_date.get((student.id, date))
+            for date in attendance_dates_list
+        ]
+        stats = student_stats_cache.get(student.id, {'total': 0, 'present': 0, 'absent': 0})
+        total_attendance = stats['total']
+        present_count = stats['present']
+        absent_count = stats['absent']
+        attendance_percentage = (present_count / total_attendance * 100) if total_attendance > 0 else 0
+        status_cells = []
+        for st in status_list:
+            if st == Attendance.Status.PRESENT:
+                status_cells.append('Geldi')
+            elif st == Attendance.Status.ABSENT:
+                status_cells.append('Gelmedi')
+            else:
+                status_cells.append('-')
+        row = [
+            (student.get_full_name() or student.username or ''),
+            student.email or '',
+            *status_cells,
+            str(present_count),
+            str(absent_count),
+            f'{round(attendance_percentage, 1)}%'
+        ]
+        rows.append(row)
+    safe_name = "".join(c if c.isalnum() or c in ' -_' else '_' for c in course.name)[:80]
+    return _docx_table_response(f'yoklama_{safe_name}.docx', f'Yoklama — {course.name}', headers, rows)
+
+
 @login_required
 def upload_material(request, course_id):
     if request.user.role != User.Roles.TEACHER:
@@ -746,13 +1089,39 @@ def upload_material(request, course_id):
 
 
 @login_required
+def edit_material(request, material_id):
+    """Akademisyen: Materyal başlık, tür, açıklama ve isteğe bağlı dosya güncelleme."""
+    material = get_object_or_404(CourseMaterial, id=material_id)
+    course = material.course
+    if request.user.role != User.Roles.TEACHER or course.teacher != request.user:
+        return HttpResponseForbidden('Erişim yetkiniz yok.')
+    if request.method == 'POST':
+        form = CourseMaterialEditForm(request.POST, request.FILES, instance=material)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Materyal güncellendi.')
+            return redirect('course_materials', course_id=course.id)
+    else:
+        form = CourseMaterialEditForm(instance=material)
+    return render(request, 'courses/edit_material.html', {
+        'form': form,
+        'material': material,
+        'course': course,
+    })
+
+
+@login_required
 def course_materials(request, course_id):
     if request.user.role != User.Roles.TEACHER:
         return redirect('my_courses')
     
     from django.core.paginator import Paginator
+    from django.db.models import Count
+    from courses.models import CourseMaterialDownload
     course = get_object_or_404(Course, id=course_id, teacher=request.user)
-    materials_qs = CourseMaterial.objects.filter(course=course).select_related('uploaded_by').order_by('-uploaded_at')
+    materials_qs = CourseMaterial.objects.filter(course=course).select_related('uploaded_by').annotate(
+        download_count=Count('download_logs', distinct=True)
+    ).order_by('-uploaded_at')
     per_page = getattr(settings, 'PAGINATION_MATERIALS_PER_PAGE', 20)
     paginator = Paginator(materials_qs, per_page)
     page_num = _safe_int(request.GET.get('page'), 1)
@@ -766,13 +1135,202 @@ def course_materials(request, course_id):
 
 
 @login_required
-def view_material(request, material_id):
+def material_download_logs(request, material_id):
+    """Akademisyen: Bu materyali indiren öğrencilerin listesi."""
+    from courses.models import CourseMaterial, CourseMaterialDownload
     material = get_object_or_404(CourseMaterial, id=material_id)
     course = material.course
-    
+    if request.user.role != User.Roles.TEACHER or course.teacher != request.user:
+        return HttpResponseForbidden('Erişim yetkiniz yok.')
+    logs = CourseMaterialDownload.objects.filter(material=material).select_related('user').order_by('-downloaded_at')
+    return render(request, 'courses/material_download_logs.html', {
+        'material': material,
+        'course': course,
+        'logs': logs,
+    })
+
+
+@login_required
+def material_download_logs_download(request, material_id):
+    """Akademisyen: Materyali indirenler listesini Word belgesi olarak indirir."""
+    from courses.models import CourseMaterial, CourseMaterialDownload
+    material = get_object_or_404(CourseMaterial, id=material_id)
+    course = material.course
+    if request.user.role != User.Roles.TEACHER or course.teacher != request.user:
+        return HttpResponseForbidden('Erişim yetkiniz yok.')
+    logs = CourseMaterialDownload.objects.filter(material=material).select_related('user').order_by('-downloaded_at')
+    # Log ekranı formatı: tarih mutlaka dahil; Excel’de doğru ayrışması için sütun sırası sabit
+    headers = ['#', 'Öğrenci Adı', 'E-posta', 'İndirme Tarihi', 'IP Adresi', 'Tarayıcı/Cihaz']
+    rows = []
+    for i, log in enumerate(logs, 1):
+        rows.append([
+            str(i),
+            log.user.get_full_name() or log.user.username or '',
+            log.user.email or '',
+            log.downloaded_at.strftime('%d.%m.%Y %H:%M') if log.downloaded_at else '',
+            log.ip_address or '',
+            (log.user_agent or '')[:400],
+        ])
+    safe_title = "".join(c if c.isalnum() or c in ' -_' else '_' for c in material.title)[:60]
+    return _docx_table_response(
+        f'materyal_indirenler_{safe_title}.docx',
+        f'Materyal İndirenler — {material.title} ({course.name})',
+        headers,
+        rows,
+    )
+
+
+# ---------- Ders kaydı (recording) ----------
+
+@login_required
+def recording_list(request, course_id):
+    """Ders kayıtları listesi (akademisyen)."""
+    from courses.models import CourseRecording
+    if request.user.role != User.Roles.TEACHER:
+        return redirect('my_courses')
+    course = get_object_or_404(Course, id=course_id, teacher=request.user)
+    recordings = CourseRecording.objects.filter(course=course).select_related('uploaded_by').order_by('-uploaded_at')
+    return render(request, 'courses/recording_list.html', {
+        'course': course,
+        'recordings': recordings,
+    })
+
+
+@login_required
+def recording_upload(request, course_id):
+    """Akademisyen: Ders kaydı (video) yükle."""
+    from courses.models import CourseRecording
+    if request.user.role != User.Roles.TEACHER:
+        return redirect('my_courses')
+    course = get_object_or_404(Course, id=course_id, teacher=request.user)
+    if request.method == 'POST':
+        title = (request.POST.get('title') or '').strip()
+        description = (request.POST.get('description') or '').strip()
+        f = request.FILES.get('file')
+        if title and f:
+            rec = CourseRecording(course=course, title=title, description=description, file=f, uploaded_by=request.user)
+            rec.save()
+            messages.success(request, 'Ders kaydı yüklendi. Öğrenciler ders kayıtları sayfasından izleyebilir.')
+            return redirect('recording_list', course_id=course_id)
+        messages.error(request, 'Başlık ve video dosyası gerekli.')
+    return render(request, 'courses/recording_upload.html', {'course': course})
+
+
+@login_required
+def view_recording(request, recording_id):
+    """Kayıt izleme sayfası (video oynatıcı). Öğrenci açtığında izleme kaydı düşer."""
+    from courses.models import CourseRecording, CourseRecordingView
+    recording = get_object_or_404(CourseRecording, id=recording_id)
+    course = recording.course
+    is_teacher = request.user.role == User.Roles.TEACHER and course.teacher == request.user
+    if not is_teacher:
+        enrollment = Enrollment.objects.filter(
+            user=request.user,
+            course=course,
+            status=Enrollment.Status.APPROVED
+        ).exists()
+        if not enrollment or request.user.role not in [User.Roles.STUDENT, User.Roles.GUEST_STUDENT]:
+            return HttpResponseForbidden('Bu kaydı izleme yetkiniz yok.')
+        CourseRecordingView.objects.create(recording=recording, user=request.user)
+    view_logs = CourseRecordingView.objects.filter(recording=recording).select_related('user').order_by('-viewed_at') if is_teacher else None
+    return render(request, 'courses/view_recording.html', {
+        'recording': recording,
+        'course': course,
+        'is_teacher': is_teacher,
+        'view_logs': view_logs,
+    })
+
+
+@login_required
+def recording_view_logs(request, recording_id):
+    """Akademisyen: Bu kaydı izleyen öğrencilerin listesi."""
+    from courses.models import CourseRecording, CourseRecordingView
+    recording = get_object_or_404(CourseRecording, id=recording_id)
+    course = recording.course
+    if request.user.role != User.Roles.TEACHER or course.teacher != request.user:
+        return HttpResponseForbidden('Erişim yetkiniz yok.')
+    logs = CourseRecordingView.objects.filter(recording=recording).select_related('user').order_by('-viewed_at')
+    return render(request, 'courses/recording_view_logs.html', {
+        'recording': recording,
+        'course': course,
+        'logs': logs,
+    })
+
+
+@login_required
+def recording_view_logs_download(request, recording_id):
+    """Akademisyen: Kaydı izleyenler listesini Word belgesi olarak indirir."""
+    from courses.models import CourseRecording, CourseRecordingView
+    recording = get_object_or_404(CourseRecording, id=recording_id)
+    course = recording.course
+    if request.user.role != User.Roles.TEACHER or course.teacher != request.user:
+        return HttpResponseForbidden('Erişim yetkiniz yok.')
+    logs = CourseRecordingView.objects.filter(recording=recording).select_related('user').order_by('-viewed_at')
+    headers = ['#', 'Öğrenci Adı', 'E-posta', 'İzleme Tarihi']
+    rows = []
+    for i, log in enumerate(logs, 1):
+        rows.append([
+            str(i),
+            log.user.get_full_name() or log.user.username or '',
+            log.user.email or '',
+            log.viewed_at.strftime('%d.%m.%Y %H:%M'),
+        ])
+    safe_title = "".join(c if c.isalnum() or c in ' -_' else '_' for c in recording.title)[:60]
+    return _docx_table_response(
+        f'kayit_izleyenler_{safe_title}.docx',
+        f'Kayıt İzleyenler — {recording.title} ({course.name})',
+        headers,
+        rows,
+    )
+
+
+@login_required
+def recording_serve(request, recording_id):
+    """Ders kaydı video dosyasını sunar (izleme sayfasındaki video src)."""
+    from courses.models import CourseRecording
+    recording = get_object_or_404(CourseRecording, id=recording_id)
+    course = recording.course
+    if request.user.role == User.Roles.TEACHER and course.teacher == request.user:
+        return serve_file(recording.file)
+    if request.user.role in [User.Roles.STUDENT, User.Roles.GUEST_STUDENT]:
+        if Enrollment.objects.filter(user=request.user, course=course, status=Enrollment.Status.APPROVED).exists():
+            return serve_file(recording.file)
+    return HttpResponseForbidden('Erişim yetkiniz yok.')
+
+
+def _can_view_material(request, material):
+    """Materyali görüntüleme yetkisi var mı."""
+    course = material.course
+    if request.user.role == User.Roles.TEACHER and course.teacher == request.user:
+        return True
+    if request.user.role in [User.Roles.STUDENT, User.Roles.GUEST_STUDENT]:
+        return Enrollment.objects.filter(
+            user=request.user, course=course, status=Enrollment.Status.APPROVED
+        ).exists()
+    return False
+
+
+@login_required
+def view_material_page(request, material_id):
+    """Materyali yeni sekmede bir HTML sayfası içinde (iframe) gösterir; böylece PDF/dosya görünür."""
+    material = get_object_or_404(CourseMaterial, id=material_id)
+    if not _can_view_material(request, material):
+        return HttpResponseForbidden('Bu materyale erişim yetkiniz yok.')
+    return render(request, 'courses/view_material_page.html', {
+        'material': material,
+        'course': material.course,
+    })
+
+
+@login_required
+def view_material(request, material_id):
+    """Materyal dosyasını sunar (inline). view_material_page sayfasındaki iframe bu URL'yi kullanır."""
+    material = get_object_or_404(CourseMaterial, id=material_id)
+    course = material.course
+
     if request.user.role == User.Roles.TEACHER and course.teacher == request.user:
         return serve_file(material.file)
-    
+
     if request.user.role in [User.Roles.STUDENT, User.Roles.GUEST_STUDENT]:
         enrollment = Enrollment.objects.filter(
             user=request.user,
@@ -781,7 +1339,14 @@ def view_material(request, material_id):
         ).exists()
         if not enrollment:
             return HttpResponseForbidden('Bu derse kayıtlı değilsiniz.')
-        # Onaylı kayıtlı her öğrenci (ve misafir öğrenci) materyale erişebilir
+        # İndirme kaydı (akademisyen indirenleri görebilsin; log için IP ve user-agent)
+        from courses.models import CourseMaterialDownload
+        ip = (request.META.get('HTTP_X_FORWARDED_FOR') or request.META.get('REMOTE_ADDR') or '').split(',')[0].strip()[:45]
+        user_agent = (request.META.get('HTTP_USER_AGENT') or '')[:500]
+        CourseMaterialDownload.objects.create(
+            material=material, user=request.user,
+            ip_address=ip, user_agent=user_agent
+        )
         return serve_file(material.file)
 
     return HttpResponseForbidden('Erişim yetkiniz yok.')
@@ -933,6 +1498,46 @@ def get_notifications(request):
         'recent_notifications': notifications
     }, request=request)
     
+    return JsonResponse({
+        'success': True,
+        'unread_count': unread_count,
+        'notifications_html': notifications_html
+    })
+
+
+@login_required
+def mark_all_notifications_read(request):
+    """Tüm bildirimleri okundu işaretle (sadece giriş yapan kullanıcının)."""
+    from django.http import JsonResponse
+    from courses.models import Notification
+    from django.template.loader import render_to_string
+
+    request.user.notifications.filter(is_read=False).update(is_read=True)
+    notifications = request.user.notifications.order_by('-created_at')[:10]
+    unread_count = 0
+    notifications_html = render_to_string('partials/notification_list.html', {
+        'recent_notifications': notifications
+    }, request=request)
+    return JsonResponse({
+        'success': True,
+        'unread_count': unread_count,
+        'notifications_html': notifications_html
+    })
+
+
+@login_required
+def delete_all_notifications(request):
+    """Tüm bildirimleri sil (sadece giriş yapan kullanıcının)."""
+    from django.http import JsonResponse
+    from courses.models import Notification
+    from django.template.loader import render_to_string
+
+    request.user.notifications.all().delete()
+    notifications = []
+    unread_count = 0
+    notifications_html = render_to_string('partials/notification_list.html', {
+        'recent_notifications': notifications
+    }, request=request)
     return JsonResponse({
         'success': True,
         'unread_count': unread_count,
@@ -1354,7 +1959,7 @@ def exam_detail(request, exam_id):
         question_image = request.FILES.get('question_image')
         question_points = _safe_int(request.POST.get('question_points'), 1)
         question_type = request.POST.get('question_type') or Question.QuestionType.MULTIPLE_CHOICE
-        if question_type not in [Question.QuestionType.MULTIPLE_CHOICE, Question.QuestionType.TRUE_FALSE, Question.QuestionType.FILL_BLANK]:
+        if question_type not in [Question.QuestionType.MULTIPLE_CHOICE, Question.QuestionType.TRUE_FALSE, Question.QuestionType.FILL_BLANK, Question.QuestionType.OPEN_ENDED]:
             question_type = Question.QuestionType.MULTIPLE_CHOICE
         answer_count = _safe_int(request.POST.get('answer_count'), 4)
         correct_answer_index = _safe_int(request.POST.get('correct_answer'), 0)
@@ -1379,6 +1984,8 @@ def exam_detail(request, exam_id):
                 fill_text = (request.POST.get('fill_blank_answer') or '').strip() or (request.POST.get('answer_text_0') or '').strip()
                 if fill_text:
                     Answer.objects.create(question=question, answer_text=fill_text, is_correct=True, order=1)
+            elif question_type == Question.QuestionType.OPEN_ENDED:
+                pass  # Açık uçlu soruda şık yok; hoca sonradan puanlar.
             else:
                 for i in range(answer_count):
                     answer_text = request.POST.get(f'answer_text_{i}')
@@ -1442,6 +2049,8 @@ def exam_question_edit(request, exam_id, question_id):
             fill_text = (request.POST.get('fill_blank_answer') or '').strip() or (request.POST.get('answer_text_0') or '').strip()
             if fill_text:
                 Answer.objects.create(question=question, answer_text=fill_text, is_correct=True, order=1)
+        elif qtype == Question.QuestionType.OPEN_ENDED:
+            pass  # Açık uçlu: şık yok
         else:
             answer_count = _safe_int(request.POST.get('answer_count'), len(answers))
             correct_index = _safe_int(request.POST.get('correct_answer'), 0)
@@ -1471,24 +2080,454 @@ def exam_question_edit(request, exam_id, question_id):
 
 @login_required
 def exam_results(request, exam_id):
-    from courses.models import Exam, ExamResult
+    from courses.models import Exam, ExamResult, Notification
     from django.core.paginator import Paginator
     exam = get_object_or_404(Exam, id=exam_id, created_by=request.user)
-    
+
     if request.user.role != User.Roles.TEACHER:
         return redirect('my_courses')
-    
+
+    now = timezone.now()
+    exam_ended = now > exam.end_date
+
+    if request.method == 'POST' and request.POST.get('action') == 'publish_results':
+        if not exam_ended:
+            messages.error(request, 'Sonuçlar ancak sınav süresi bittikten sonra yayınlanabilir.')
+            return redirect('exam_results', exam_id=exam.id)
+        updated = ExamResult.objects.filter(exam=exam).update(results_published=True)
+        for result in ExamResult.objects.filter(exam=exam).select_related('student'):
+            Notification.objects.create(
+                user=result.student,
+                message=f'"{exam.title}" sınavının sonuçları açıklandı.',
+                url=reverse('exam_result_view', args=[exam.id])
+            )
+        messages.success(request, f'Sonuçlar yayınlandı. {updated} öğrenciye bildirim gönderildi.')
+        return redirect('exam_results', exam_id=exam.id)
+
     results_qs = ExamResult.objects.filter(exam=exam).select_related('student').order_by('-score')
     per_page = getattr(settings, 'PAGINATION_RESULTS_PER_PAGE', 50)
     paginator = Paginator(results_qs, per_page)
     page_number = _safe_int(request.GET.get('page'), 1)
     results_page = paginator.get_page(page_number)
-    
+    all_published = results_qs.exists() and not results_qs.filter(results_published=False).exists()
+
     return render(request, 'courses/exam_results.html', {
         'exam': exam,
         'results': results_page,
         'page_obj': results_page,
+        'all_results_published': all_published,
+        'has_any_result': results_qs.exists(),
+        'exam_ended': exam_ended,
     })
+
+
+@login_required
+def exam_result_grade(request, exam_id, result_id):
+    """Hoca: Öğrenci sonucunu görüntüle, açık uçlu sorulara puan ver, kaydet."""
+    from courses.models import Exam, ExamResult, Question, StudentAnswer
+    from decimal import Decimal, InvalidOperation
+
+    exam = get_object_or_404(Exam, id=exam_id, created_by=request.user)
+    if request.user.role != User.Roles.TEACHER:
+        return redirect('my_courses')
+
+    result = get_object_or_404(ExamResult, id=result_id, exam=exam)
+    questions = Question.objects.filter(exam=exam).order_by('order')
+    student_answers = {sa.question_id: sa for sa in StudentAnswer.objects.filter(exam_result=result).select_related('question')}
+
+    if request.method == 'POST':
+        for question in questions:
+            sa = student_answers.get(question.id)
+            if not sa or question.question_type != Question.QuestionType.OPEN_ENDED:
+                continue
+            raw = request.POST.get(f'points_{sa.id}')
+            if raw is None or raw == '':
+                continue
+            try:
+                val = Decimal(str(raw).strip().replace(',', '.'))
+                if val < 0:
+                    val = Decimal('0')
+                if val > question.points:
+                    val = Decimal(str(question.points))
+                sa.points_given = val
+                sa.save(update_fields=['points_given'])
+            except (InvalidOperation, ValueError):
+                pass
+        result.recalculate_score_from_answers()
+        messages.success(request, 'Puanlar kaydedildi ve sonuç güncellendi.')
+        return redirect('exam_results', exam_id=exam.id)
+
+    rows = []
+    for question in questions:
+        sa = student_answers.get(question.id)
+        rows.append({
+            'question': question,
+            'student_answer': sa,
+            'is_open_ended': question.question_type == Question.QuestionType.OPEN_ENDED,
+        })
+
+    return render(request, 'courses/exam_result_grade.html', {
+        'exam': exam,
+        'result': result,
+        'rows': rows,
+    })
+
+
+# ---------- Ödev (Assignment) view'ları ----------
+
+@login_required
+def assignment_list(request, course_id=None):
+    """Akademisyen: ders bazlı veya tüm ödevler listesi (ders + kişi bazlı)."""
+    if request.user.role != User.Roles.TEACHER:
+        return redirect('my_courses')
+    from courses.models import Assignment
+    from django.core.paginator import Paginator
+    from django.db.models import Q
+
+    courses_qs = Course.objects.filter(teacher=request.user)
+    if course_id:
+        course = get_object_or_404(Course, id=course_id, teacher=request.user)
+        assignments_qs = Assignment.objects.filter(course=course).select_related('course', 'created_by').order_by('-end_date')
+    else:
+        course = None
+        assignments_qs = Assignment.objects.filter(
+            Q(course__teacher=request.user) | Q(course__isnull=True, created_by=request.user)
+        ).select_related('course', 'created_by').order_by('-end_date')
+
+    per_page = getattr(settings, 'PAGINATION_RESULTS_PER_PAGE', 20)
+    paginator = Paginator(assignments_qs, per_page)
+    page_num = _safe_int(request.GET.get('page'), 1)
+    page_obj = paginator.get_page(page_num)
+    now = timezone.now()
+
+    return render(request, 'courses/assignment_list.html', {
+        'course': course,
+        'assignments': page_obj.object_list,
+        'page_obj': page_obj,
+        'now': now,
+    })
+
+
+@login_required
+def assignment_create(request, course_id):
+    """Akademisyen: ödev oluştur + materyal yükle, öğrencilere bildirim."""
+    if request.user.role != User.Roles.TEACHER:
+        return redirect('my_courses')
+    from courses.models import Assignment, AssignmentMaterial
+    from courses.forms import AssignmentForm, AssignmentMaterialForm
+
+    course = get_object_or_404(Course, id=course_id, teacher=request.user)
+
+    if request.method == 'POST':
+        form = AssignmentForm(request.POST)
+        if form.is_valid():
+            assignment = form.save(commit=False)
+            assignment.course = course
+            assignment.created_by = request.user
+            assignment.save()
+            # Materyaller: request.FILES.getlist('material_files')
+            for f in request.FILES.getlist('material_files') or []:
+                mat = AssignmentMaterial(assignment=assignment, file=f, uploaded_by=request.user)
+                mat.title = (f.name or 'Dosya')[:200]
+                mat.save()
+            # Öğrencilere bildirim
+            for enroll in Enrollment.objects.filter(course=course, status=Enrollment.Status.APPROVED).select_related('user'):
+                Notification.objects.create(
+                    user=enroll.user,
+                    message=f'"{course.name}" dersinde yeni ödev: {assignment.title}. Teslim son: {assignment.end_date.strftime("%d.%m.%Y %H:%M")}',
+                    url=reverse('assignment_detail_student', args=[assignment.id]),
+                )
+            messages.success(request, 'Ödev oluşturuldu ve öğrencilere bildirim gönderildi.')
+            return redirect('assignment_detail_teacher', assignment_id=assignment.id)
+    else:
+        form = AssignmentForm()
+
+    return render(request, 'courses/assignment_create.html', {
+        'form': form,
+        'course': course,
+    })
+
+
+@login_required
+def assignment_create_person(request):
+    """Akademisyen: kişi bazlı ödev (birden fazla bölüm ve sınıf seçilir)."""
+    if request.user.role != User.Roles.TEACHER:
+        return redirect('my_courses')
+    from courses.models import Assignment, AssignmentMaterial
+    from courses.forms import AssignmentForm
+
+    all_departments = _all_departments_flat()
+    all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]
+
+    if request.method == 'POST':
+        departments = request.POST.getlist('departments')
+        grades = [int(x) for x in request.POST.getlist('grades') if x.isdigit()]
+        if not departments and not grades:
+            messages.error(request, 'En az bir bölüm veya sınıf seçin.')
+            return render(request, 'courses/assignment_create_person.html', {
+                'form': AssignmentForm(request.POST),
+                'all_departments': all_departments,
+                'all_grades': all_grades,
+            })
+        form = AssignmentForm(request.POST)
+        if not form.is_valid():
+            return render(request, 'courses/assignment_create_person.html', {
+                'form': form,
+                'all_departments': all_departments,
+                'all_grades': all_grades,
+            })
+        assignment = form.save(commit=False)
+        assignment.course = None
+        assignment.created_by = request.user
+        assignment.target_departments = departments or []
+        assignment.target_grades = grades or []
+        assignment.save()
+        for f in request.FILES.getlist('material_files') or []:
+            mat = AssignmentMaterial(assignment=assignment, file=f, uploaded_by=request.user)
+            mat.title = (f.name or 'Dosya')[:200]
+            mat.save()
+        qs = User.objects.filter(role__in=[User.Roles.STUDENT, User.Roles.GUEST_STUDENT]).filter(profile__isnull=False)
+        if departments:
+            qs = qs.filter(profile__department__in=departments)
+        if grades:
+            qs = qs.filter(profile__grade__in=grades)
+        target_users = list(qs.distinct())
+        for u in target_users:
+            Notification.objects.create(
+                user=u,
+                message=f'Yeni ödev: {assignment.title}. Teslim son: {assignment.end_date.strftime("%d.%m.%Y %H:%M")}',
+                url=reverse('assignment_detail_student', args=[assignment.id]),
+            )
+        messages.success(request, f'Ödev oluşturuldu; {len(target_users)} öğrenciye bildirim gönderildi.')
+        return redirect('assignment_detail_teacher', assignment_id=assignment.id)
+    else:
+        form = AssignmentForm()
+
+    return render(request, 'courses/assignment_create_person.html', {
+        'form': form,
+        'all_departments': all_departments,
+        'all_grades': all_grades,
+    })
+
+
+@login_required
+def assignment_edit(request, assignment_id):
+    """Akademisyen: ödev düzenle + materyal ekle/sil."""
+    if request.user.role != User.Roles.TEACHER:
+        return redirect('my_courses')
+    from courses.models import Assignment, AssignmentMaterial
+    from courses.forms import AssignmentForm, AssignmentMaterialForm
+
+    assignment = get_object_or_404(Assignment, id=assignment_id)
+    if assignment.course and assignment.course.teacher != request.user:
+        raise Http404
+    if not assignment.course and assignment.created_by != request.user:
+        raise Http404
+    course = assignment.course
+
+    if request.method == 'POST':
+        if request.POST.get('action') == 'delete_material':
+            mat_id = request.POST.get('material_id')
+            mat = AssignmentMaterial.objects.filter(id=mat_id, assignment=assignment).first()
+            if mat:
+                mat.delete()
+                messages.success(request, 'Materyal silindi.')
+            return redirect('assignment_edit', assignment_id=assignment.id)
+        if request.POST.get('action') == 'add_material':
+            f = request.FILES.get('material_file')
+            if f:
+                mat = AssignmentMaterial(assignment=assignment, file=f, uploaded_by=request.user)
+                mat.title = (request.POST.get('material_title') or f.name or 'Dosya')[:200]
+                mat.save()
+                messages.success(request, 'Materyal eklendi.')
+            return redirect('assignment_edit', assignment_id=assignment.id)
+        form = AssignmentForm(request.POST, instance=assignment)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Ödev güncellendi.')
+            return redirect('assignment_detail_teacher', assignment_id=assignment.id)
+    else:
+        form = AssignmentForm(instance=assignment)
+
+    materials = assignment.materials.all().order_by('uploaded_at')
+    return render(request, 'courses/assignment_edit.html', {
+        'form': form,
+        'assignment': assignment,
+        'course': course,
+        'materials': materials,
+    })
+
+
+@login_required
+def assignment_detail_teacher(request, assignment_id):
+    """Akademisyen: ödev detayı ve teslim listesi."""
+    if request.user.role != User.Roles.TEACHER:
+        return redirect('my_courses')
+    from courses.models import Assignment, AssignmentSubmission
+
+    assignment = get_object_or_404(Assignment, id=assignment_id)
+    if assignment.course and assignment.course.teacher != request.user:
+        raise Http404
+    if not assignment.course and assignment.created_by != request.user:
+        raise Http404
+    submissions = AssignmentSubmission.objects.filter(assignment=assignment).select_related('student').prefetch_related('files').order_by('-submitted_at')
+    materials = assignment.materials.all().order_by('uploaded_at')
+
+    return render(request, 'courses/assignment_detail_teacher.html', {
+        'assignment': assignment,
+        'course': assignment.course,
+        'submissions': submissions,
+        'materials': materials,
+    })
+
+
+def _student_can_see_assignment(assignment, user):
+    """Öğrencinin bu ödevi görebilmesi (ders kaydı veya kişi bazlı hedef)."""
+    if assignment.course_id:
+        return Enrollment.objects.filter(
+            user=user, course=assignment.course, status=Enrollment.Status.APPROVED
+        ).exists()
+    if not getattr(user, 'profile', None):
+        return False
+    depts = assignment.target_departments or []
+    grades = assignment.target_grades or []
+    if depts and user.profile.department not in depts:
+        return False
+    if grades and user.profile.grade not in grades:
+        return False
+    return True
+
+
+@login_required
+def assignment_list_student(request):
+    """Öğrenci: ödevlerim listesi (ders + kişi bazlı)."""
+    if request.user.role not in [User.Roles.STUDENT, User.Roles.GUEST_STUDENT]:
+        return redirect('my_courses')
+    from courses.models import Assignment, AssignmentSubmission
+    from django.core.paginator import Paginator
+    from django.db.models import Q
+
+    enrollments = Enrollment.objects.filter(user=request.user, status=Enrollment.Status.APPROVED).values_list('course_id', flat=True)
+    course_ids = list(enrollments)
+    assignments_qs = Assignment.objects.filter(
+        Q(course_id__in=course_ids) | Q(course__isnull=True)
+    ).select_related('course').order_by('-end_date')
+    now = timezone.now()
+
+    list_all = list(assignments_qs)
+    list_filtered = [a for a in list_all if _student_can_see_assignment(a, request.user)]
+    per_page = 15
+    paginator = Paginator(list_filtered, per_page)
+    page_num = _safe_int(request.GET.get('page'), 1)
+    page_obj = paginator.get_page(page_num)
+    list_assignments = list(page_obj.object_list)
+    aid_list = [a.id for a in list_assignments]
+    my_submissions = {s.assignment_id: s for s in AssignmentSubmission.objects.filter(assignment_id__in=aid_list, student=request.user)}
+    assignments_with_sub = [{'assignment': a, 'submission': my_submissions.get(a.id)} for a in list_assignments]
+
+    return render(request, 'courses/assignment_list_student.html', {
+        'assignments_with_sub': assignments_with_sub,
+        'page_obj': page_obj,
+        'now': now,
+    })
+
+
+@login_required
+def assignment_detail_student(request, assignment_id):
+    """Öğrenci: ödev detayı, kısıtlar ve teslim formu."""
+    if request.user.role not in [User.Roles.STUDENT, User.Roles.GUEST_STUDENT]:
+        return redirect('my_courses')
+    from courses.models import Assignment, AssignmentSubmission, AssignmentSubmissionFile
+
+    assignment = get_object_or_404(Assignment, id=assignment_id)
+    course = assignment.course
+    if assignment.course_id:
+        if not Enrollment.objects.filter(user=request.user, course=course, status=Enrollment.Status.APPROVED).exists():
+            messages.error(request, 'Bu derse kayıtlı değilsiniz.')
+            return redirect('assignment_list_student')
+    else:
+        if not _student_can_see_assignment(assignment, request.user):
+            messages.error(request, 'Bu ödeve erişim yetkiniz yok.')
+            return redirect('assignment_list_student')
+
+    now = timezone.now()
+    submission = AssignmentSubmission.objects.filter(assignment=assignment, student=request.user).first()
+    materials = assignment.materials.all().order_by('uploaded_at')
+    can_submit = assignment.start_date <= now <= assignment.end_date
+
+    # Teslim gönder
+    if request.method == 'POST' and can_submit:
+        allowed = assignment.get_allowed_extensions_list()
+        max_bytes = assignment.max_file_size_bytes()
+        max_count = assignment.max_file_count
+        files = request.FILES.getlist('submission_files') or []
+        if len(files) > max_count:
+            messages.error(request, f'En fazla {max_count} dosya yükleyebilirsiniz.')
+        else:
+            for f in files:
+                ext = os.path.splitext(f.name)[1].lower()
+                if allowed and ext not in allowed:
+                    messages.error(request, f'İzin verilmeyen dosya türü: {ext}. İzin verilenler: {", ".join(allowed)}')
+                    break
+                if f.size > max_bytes:
+                    messages.error(request, f'Dosya boyutu {assignment.max_file_size_mb} MB sınırını aşıyor: {f.name}')
+                    break
+            else:
+                if not submission:
+                    submission = AssignmentSubmission(assignment=assignment, student=request.user, status=AssignmentSubmission.Status.DRAFT)
+                    submission.save()
+                submission.files.all().delete()
+                for f in files:
+                    AssignmentSubmissionFile.objects.create(submission=submission, file=f)
+                submission.status = AssignmentSubmission.Status.SUBMITTED
+                submission.submitted_at = timezone.now()
+                submission.save()
+                messages.success(request, 'Ödeviniz teslim edildi.')
+                return redirect('assignment_detail_student', assignment_id=assignment.id)
+
+    return render(request, 'courses/assignment_detail_student.html', {
+        'assignment': assignment,
+        'course': course,
+        'submission': submission,
+        'materials': materials,
+        'can_submit': can_submit,
+        'now': now,
+    })
+
+
+@login_required
+def assignment_download_material(request, material_id):
+    """Ödev materyalini indir (hocanın eklediği)."""
+    from courses.models import AssignmentMaterial
+    material = get_object_or_404(AssignmentMaterial, id=material_id)
+    assignment = material.assignment
+    course = assignment.course
+    if request.user.role == User.Roles.TEACHER:
+        if course and course.teacher == request.user:
+            return serve_file(material.file)
+        if not course and assignment.created_by == request.user:
+            return serve_file(material.file)
+    if request.user.role in [User.Roles.STUDENT, User.Roles.GUEST_STUDENT]:
+        if course and Enrollment.objects.filter(user=request.user, course=course, status=Enrollment.Status.APPROVED).exists():
+            return serve_file(material.file)
+        if not course and _student_can_see_assignment(assignment, request.user):
+            return serve_file(material.file)
+    return HttpResponseForbidden('Erişim yetkiniz yok.')
+
+
+@login_required
+def assignment_download_submission_file(request, file_id):
+    """Hoca: öğrenci teslim dosyasını indir (ders bazlı veya kişi bazlı ödev)."""
+    from courses.models import AssignmentSubmissionFile
+    subfile = get_object_or_404(AssignmentSubmissionFile, id=file_id)
+    assignment = subfile.submission.assignment
+    if request.user.role != User.Roles.TEACHER:
+        return HttpResponseForbidden('Erişim yetkiniz yok.')
+    course = assignment.course
+    is_owner = (course and course.teacher == request.user) or (not course and assignment.created_by_id == request.user.id)
+    if not is_owner:
+        return HttpResponseForbidden('Erişim yetkiniz yok.')
+    return serve_file(subfile.file)
 
 
 @login_required
@@ -1533,10 +2572,10 @@ def student_exam_list(request):
         is_future = now < exam.start_date
         is_passed = now > exam.end_date
         can_take = (result is None) and (exam.start_date <= now <= exam.end_date)
-        can_view_result = (result is not None) and is_passed
+        can_view_result = (result is not None) and is_passed and (result.results_published if result else False)
         status_message = ""
         if result:
-            status_message = "Sonuçlar Açıklandı" if is_passed else "Sonuçlar Bekleniyor"
+            status_message = "Sonuçlar Açıklandı" if (is_passed and result.results_published) else "Sonuçlar Bekleniyor"
         elif is_passed:
             status_message = "Sınavı Çözmediniz / Süre Doldu"
         elif is_future:
@@ -1605,6 +2644,8 @@ def take_exam(request, exam_id):
         total = questions.count()
         answers_to_create = []
 
+        has_open_ended = any(q.question_type == Question.QuestionType.OPEN_ENDED for q in questions)
+
         for question in questions:
             selected_answer = None
             text_answer = ''
@@ -1615,7 +2656,6 @@ def take_exam(request, exam_id):
                 if text_answer:
                     correct_ans = question.answers.filter(is_correct=True).first()
                     if correct_ans:
-                        # Karşılaştırma: boşlukları normallaştır, isteğe bağlı büyük/küçük harf duyarsız
                         expected = (correct_ans.answer_text or '').strip().lower()
                         given = text_answer.lower().strip()
                         is_correct = expected == given
@@ -1629,6 +2669,14 @@ def take_exam(request, exam_id):
                         'text_answer': text_answer,
                         'is_correct': is_correct
                     })
+            elif question.question_type == Question.QuestionType.OPEN_ENDED:
+                text_answer = (request.POST.get(f'question_{question.id}_text') or '').strip()
+                answers_to_create.append({
+                    'question': question,
+                    'selected_answer': None,
+                    'text_answer': text_answer,
+                    'is_correct': False,
+                })
             else:
                 answer_id = request.POST.get(f'question_{question.id}')
                 if answer_id:
@@ -1645,8 +2693,13 @@ def take_exam(request, exam_id):
                         'is_correct': is_correct
                     })
 
-        score = int((correct / total * 100) if total > 0 else 0)
-        
+        if has_open_ended:
+            score = 0
+            is_passed = False
+        else:
+            score = int((correct / total * 100) if total > 0 else 0)
+            is_passed = score >= exam.passing_score
+
         result = ExamResult.objects.create(
             exam=exam,
             student=request.user,
@@ -1654,10 +2707,10 @@ def take_exam(request, exam_id):
             correct_answers=correct,
             wrong_answers=wrong,
             total_questions=total,
-            is_passed=score >= exam.passing_score,
+            is_passed=is_passed,
             completed_at=timezone.now()
         )
-        
+
         for ans_data in answers_to_create:
             StudentAnswer.objects.create(
                 exam_result=result,
@@ -1666,7 +2719,10 @@ def take_exam(request, exam_id):
                 text_answer=ans_data.get('text_answer', ''),
                 is_correct=ans_data['is_correct']
             )
-        
+
+        if has_open_ended:
+            result.recalculate_score_from_answers()
+
         return redirect('exam_result_view', exam_id=exam.id)
     
     remaining_time = int((exam.end_date - now).total_seconds())
@@ -1698,12 +2754,18 @@ def exam_result_view(request, exam_id):
         messages.error(request, 'Bu sınav için sonuç bulunamadı.')
         return redirect('student_exam_list')
         
-    # --- YENİ EKLENEN KISIM: SÜRE BİTMEDEN SONUÇ GÖSTERME ---
     if now <= exam.end_date:
         messages.success(request, 'Sınavınız başarıyla kaydedildi. Sonuçlar sınav süresi dolduktan sonra görüntülenebilir.')
         return redirect('student_exam_list')
-    # --------------------------------------------------------
-    
+
+    if not result.results_published:
+        return render(request, 'courses/exam_result_view.html', {
+            'exam': exam,
+            'result': result,
+            'results_published': False,
+            'questions_with_answers': [],
+        })
+
     questions = Question.objects.filter(exam=exam).order_by('order').prefetch_related('answers')
     student_answers = {sa.question_id: sa for sa in StudentAnswer.objects.filter(exam_result=result).select_related('selected_answer')}
     
@@ -1719,6 +2781,7 @@ def exam_result_view(request, exam_id):
     return render(request, 'courses/exam_result_view.html', {
         'exam': exam,
         'result': result,
+        'results_published': True,
         'questions_with_answers': questions_with_answers
     })
 
@@ -1764,6 +2827,7 @@ def _normalize_header(h):
         'akademisyen_email': 'teacher_email', 'teacher_email': 'teacher_email',
         'tarih': 'date', 'date': 'date',
         'saat': 'schedule', 'schedule': 'schedule',
+        'gün': 'schedule', 'gun': 'schedule', 'ders_saati': 'schedule',
     }
     return aliases.get(s, s)
 
@@ -1816,15 +2880,33 @@ def _has_schedule_conflict(teacher, course_date, schedule):
 
 
 def _parse_bulk_date(value):
-    """Tarih string'ini date'e çevir. YYYY-MM-DD, DD.MM.YYYY, DD/MM/YYYY."""
-    if not value or not str(value).strip():
+    """Tarih string veya date/datetime objesini date'e çevir. Excel'den gelen formatlar dahil."""
+    if value is None:
         return None
+    from datetime import date as date_type
+    if isinstance(value, date_type):
+        return value
+    if isinstance(value, datetime):
+        return value.date()
     s = str(value).strip()
-    for fmt in ('%Y-%m-%d', '%d.%m.%Y', '%d/%m/%Y', '%d-%m-%Y'):
+    if not s:
+        return None
+    # Excel bazen "YYYY-MM-DD HH:MM:SS" veya "YYYY-MM-DD 00:00:00" döner
+    for fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M', '%Y-%m-%d', '%d.%m.%Y', '%d/%m/%Y', '%d-%m-%Y'):
         try:
-            return datetime.strptime(s, fmt).date()
+            parsed = datetime.strptime(s[:19] if len(s) > 19 else s, fmt)
+            return parsed.date()
         except ValueError:
             continue
+    # Excel seri tarih (sayı) - openpyxl data_only bazen float verir
+    try:
+        n = float(s)
+        if 1000 < n < 100000:  # makul tarih aralığı
+            from datetime import timedelta
+            base = datetime(1899, 12, 30).date()
+            return base + timedelta(days=int(n))
+    except (ValueError, TypeError):
+        pass
     return None
 
 
@@ -1913,9 +2995,13 @@ def bulk_create_courses(request):
                     schedule_col = next((i for i, h in enumerate(headers) if h == 'schedule'), None)
                     created_count = 0
                     errors = []
+                    num_headers = len(rows[0])
                     for row_idx, row in enumerate(rows[1:], start=2):
-                        while len(row) <= max(name_col, faculty_col, dept_col, grade_col,
-                                             teacher_email_col or 0, date_col or 0, schedule_col or 0):
+                        while len(row) < num_headers:
+                            row.append('')
+                        need = max(name_col, faculty_col, dept_col, grade_col,
+                                  teacher_email_col or 0, date_col or 0, schedule_col or 0)
+                        while len(row) <= need:
                             row.append('')
                         name_val = (row[name_col] or '').strip()
                         faculty_val = (row[faculty_col] or '').strip()
@@ -1958,9 +3044,11 @@ def bulk_create_courses(request):
                             errors.append(f'Satır {row_idx}: Akademisyen atanamadı.')
                             continue
                         course_date = None
-                        if date_col is not None and row[date_col]:
+                        if date_col is not None and (row[date_col] if date_col < len(row) else None):
                             course_date = _parse_bulk_date(row[date_col])
-                        schedule = (row[schedule_col] or '').strip() if schedule_col is not None else ''
+                        schedule = ''
+                        if schedule_col is not None and schedule_col < len(row):
+                            schedule = str(row[schedule_col] or '').strip()
                         if course_date and schedule and _has_schedule_conflict(teacher, course_date, schedule):
                             errors.append(f'Satır {row_idx}: Bu akademisyenin aynı gün ve saatte zaten dersi var (çakışma).')
                             continue

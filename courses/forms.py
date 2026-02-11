@@ -1,5 +1,5 @@
 from django import forms
-from .models import Course, CourseMaterial, Semester, CurriculumCourse
+from .models import Course, CourseMaterial, Semester, CurriculumCourse, Assignment, AssignmentMaterial
 from .file_validators import validate_file_extension, validate_file_size, validate_file_content
 
 
@@ -241,12 +241,14 @@ class CourseCreateForm(forms.ModelForm):
     allowed_department = forms.ChoiceField(
         label='Bölüm',
         choices=[],
+        required=False,
         widget=forms.Select(attrs={'class': 'form-select'}),
-        error_messages={'required': 'Bölüm seçiniz.', 'invalid_choice': 'Geçerli bir bölüm seçiniz.'}
+        error_messages={'invalid_choice': 'Geçerli bir bölüm seçiniz.'}
     )
     allowed_grade = forms.ChoiceField(
         label='Sınıf',
         choices=[],  # __init__ içinde fakülteye göre doldurulur (max 1-2 MYO, 1-6 Tıp, 1-4 diğer)
+        required=False,
         widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_allowed_grade'})
     )
     meet_link = forms.URLField(
@@ -443,6 +445,55 @@ class CourseMaterialForm(forms.ModelForm):
         return file
 
 
+class CourseMaterialEditForm(forms.ModelForm):
+    """Ders materyali düzenleme formu (dosya opsiyonel; boş bırakılırsa mevcut dosya kalır)."""
+    class Meta:
+        model = CourseMaterial
+        fields = ('title', 'material_type', 'file', 'description')
+        widgets = {
+            'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Örn: Ders 1 - Giriş'}),
+            'material_type': forms.Select(attrs={'class': 'form-select'}),
+            'file': forms.FileInput(attrs={'class': 'form-control', 'accept': 'video/*,.pdf,.ppt,.pptx,.doc,.docx,.jpg,.jpeg,.png,.gif,.webp'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 5}),
+        }
+        labels = {
+            'title': 'Materyal Başlığı',
+            'material_type': 'Materyal Türü',
+            'file': 'Yeni dosya (değiştirmek için)',
+            'description': 'Materyal İçeriği / Açıklama',
+        }
+        help_texts = {
+            'file': 'Boş bırakırsanız mevcut dosya aynen kalır.',
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['file'].required = False
+
+    def clean_file(self):
+        file = self.cleaned_data.get('file')
+        if not file:
+            return file
+        material_type = self.cleaned_data.get('material_type', self.instance.material_type if self.instance else None)
+        if not material_type:
+            return file
+        try:
+            validate_file_extension(file, material_type)
+            validate_file_size(file, material_type)
+            validate_file_content(file)
+        except Exception as e:
+            raise forms.ValidationError(str(e))
+        return file
+
+    def save(self, commit=True):
+        material = super().save(commit=False)
+        if not self.cleaned_data.get('file'):
+            material.file = self.instance.file
+        if commit:
+            material.save()
+        return material
+
+
 def _get_teacher_queryset():
     from accounts.models import User
     return User.objects.filter(role=User.Roles.TEACHER).order_by('first_name', 'last_name', 'email')
@@ -469,7 +520,7 @@ class BulkCourseCreateForm(forms.Form):
         label='Dosya (CSV veya Excel)',
         required=True,
         widget=forms.FileInput(attrs={'class': 'form-control', 'accept': '.csv,.xlsx,.xls'}),
-        help_text='CSV veya Excel (.xlsx). Sütunlar: Ders Adı, Fakülte, Bölüm, Sınıf; opsiyonel: Akademisyen Email, Tarih, Saat.'
+        help_text='CSV veya Excel (.xlsx). Zorunlu: Ders Adı, Fakülte, Bölüm, Sınıf. Opsiyonel: Akademisyen Email, Tarih, Saat/Gün (ders saati). Tarih ve Saat sütunları varsa derslere eklenir.'
     )
 
     def clean_file(self):
@@ -482,3 +533,81 @@ class BulkCourseCreateForm(forms.Form):
         if data.size > 5 * 1024 * 1024:  # 5MB
             raise forms.ValidationError('Dosya boyutu 5 MB\'dan küçük olmalıdır.')
         return data
+
+
+# ---------- Ödev (Assignment) formları ----------
+
+# Ödev tesliminde izin verilen dosya türleri (dropdown için)
+ASSIGNMENT_ALLOWED_EXTENSIONS_CHOICES = [
+    ('.pdf', 'Sadece PDF'),
+    ('.pdf,.doc,.docx', 'PDF ve Word (.doc, .docx)'),
+    ('.pdf,.doc,.docx,.xls,.xlsx', 'PDF, Word ve Excel'),
+    ('.pdf,.doc,.docx,.ppt,.pptx', 'PDF, Word ve PowerPoint'),
+    ('.pdf,.doc,.docx,.txt', 'PDF, Word ve Metin'),
+    ('.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt', 'Tümü (PDF, Word, Excel, PowerPoint, Metin)'),
+]
+
+
+class AssignmentForm(forms.ModelForm):
+    """Ödev oluşturma/düzenleme formu."""
+    allowed_extensions = forms.ChoiceField(
+        label='İzin verilen dosya türleri',
+        choices=ASSIGNMENT_ALLOWED_EXTENSIONS_CHOICES,
+        widget=forms.Select(attrs={'class': 'form-select'}),
+        required=True,
+    )
+
+    class Meta:
+        model = Assignment
+        fields = (
+            'title', 'description',
+            'start_date', 'end_date',
+            'max_file_count', 'allowed_extensions', 'max_file_size_mb',
+        )
+        widgets = {
+            'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ödev başlığı'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 5, 'placeholder': 'Ödev hakkında açıklama, talimatlar...'}),
+            'start_date': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
+            'end_date': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
+            'max_file_count': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 20}),
+            'max_file_size_mb': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 100}),
+        }
+        labels = {
+            'title': 'Ödev Başlığı',
+            'description': 'Açıklama',
+            'start_date': 'Başlangıç Tarihi',
+            'end_date': 'Bitiş (Teslim son) Tarihi',
+            'max_file_count': 'Öğrenci başına max dosya sayısı',
+            'max_file_size_mb': 'Dosya başına max boyut (MB)',
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Eski kayıtlarda dropdown'da olmayan değer varsa varsayılan seçili gelsin
+        if self.instance and self.instance.pk and self.instance.allowed_extensions:
+            current = self.instance.allowed_extensions.strip()
+            if current not in [c[0] for c in ASSIGNMENT_ALLOWED_EXTENSIONS_CHOICES]:
+                self.initial['allowed_extensions'] = '.pdf,.doc,.docx'
+
+    def clean(self):
+        cleaned = super().clean()
+        start = cleaned.get('start_date')
+        end = cleaned.get('end_date')
+        if start and end and end <= start:
+            self.add_error('end_date', 'Bitiş tarihi başlangıçtan sonra olmalıdır.')
+        return cleaned
+
+
+class AssignmentMaterialForm(forms.ModelForm):
+    """Ödeve hocanın eklediği materyal."""
+    class Meta:
+        model = AssignmentMaterial
+        fields = ('title', 'file')
+        widgets = {
+            'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Materyal başlığı (isteğe bağlı)'}),
+            'file': forms.FileInput(attrs={'class': 'form-control'}),
+        }
+        labels = {'title': 'Başlık', 'file': 'Dosya'}
+
+
+# Öğrenci teslimi view içinde request.FILES.getlist('submission_files') ile alınıp assignment kısıtlarına göre doğrulanıyor; ayrı form sınıfı yok.

@@ -11,14 +11,23 @@ class Command(BaseCommand):
         total_enrolled = 0
         
         for course in courses:
-            # Normal öğrencileri bul (misafir öğrenciler hariç, profil tamamlanmış olanlar)
-            students = User.objects.filter(
-                role=User.Roles.STUDENT,
-                profile__faculty=course.allowed_faculty,
-                profile__department=course.allowed_department,
-                profile__grade=course.allowed_grade,
-                profile__is_completed=True
-            )
+            depts = course.target_departments if isinstance(course.target_departments, list) and course.target_departments else []
+            grades = course.target_grades if isinstance(course.target_grades, list) and course.target_grades else []
+            if depts or grades:
+                qs = User.objects.filter(role=User.Roles.STUDENT, profile__is_completed=True)
+                if depts:
+                    qs = qs.filter(profile__department__in=depts)
+                if grades:
+                    qs = qs.filter(profile__grade__in=grades)
+                students = qs.distinct()
+            else:
+                students = User.objects.filter(
+                    role=User.Roles.STUDENT,
+                    profile__faculty=course.allowed_faculty,
+                    profile__department=course.allowed_department,
+                    profile__grade=course.allowed_grade,
+                    profile__is_completed=True
+                )
             
             enrolled_count = 0
             for student in students:

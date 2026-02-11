@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Materyal İndirenler - {{ material.title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2 class="mb-2"><i class="bi bi-download"></i> Materyal İndirenler</h2>
+      <p class="mb-0 opacity-75">{{ material.title }} — {{ course.name }}</p>
+    </div>
+    <a href="{% url 'material_download_logs_download' material.id %}" class="btn btn-primary mt-3 mt-md-0">
+      <i class="bi bi-download"></i> Listeyi İndir (Word)
+    </a>
+    <a href="{% url 'course_materials' course.id %}" class="btn btn-light mt-3 mt-md-0">
+      <i class="bi bi-arrow-left"></i> Materyallere Dön
+    </a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header bg-light d-flex justify-content-between align-items-center flex-wrap">
+    <span><i class="bi bi-list-ul"></i> İndirme logu — <strong>{{ material.title }}</strong> ({{ course.name }})</span>
+    <a href="{% url 'material_download_logs_download' material.id %}" class="btn btn-sm btn-primary"><i class="bi bi-download"></i> Word İndir</a>
+  </div>
+  <div class="card-body">
+    {% if logs %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-sm">
+          <thead class="table-light">
+            <tr>
+              <th>#</th>
+              <th><i class="bi bi-person"></i> Öğrenci</th>
+              <th><i class="bi bi-envelope"></i> E-posta</th>
+              <th><i class="bi bi-clock"></i> İndirme Tarihi</th>
+              <th><i class="bi bi-globe"></i> IP</th>
+              <th><i class="bi bi-display"></i> Tarayıcı / Cihaz</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in logs %}
+              <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ log.user.get_full_name|default:log.user.username }}</td>
+                <td>{{ log.user.email|default:"—" }}</td>
+                <td>{{ log.downloaded_at|date:"d.m.Y H:i" }}</td>
+                <td><code class="small">{{ log.ip_address|default:"—" }}</code></td>
+                <td class="small text-muted" style="max-width: 320px;">{{ log.user_agent|default:"—"|truncatechars:80 }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="text-muted small mb-0 mt-2">Toplam {{ logs|length }} indirme kaydı. Word belgesinde tüm sütunlar ve tam tarih/saat yer alır.</p>
+    {% else %}
+      <div class="empty-state py-4">
+        <i class="bi bi-download text-muted"></i>
+        <p class="text-muted mb-0">Bu materyali henüz indiren olmadı.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

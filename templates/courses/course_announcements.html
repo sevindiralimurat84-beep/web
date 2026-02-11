@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}{{ course.name }} – Duyurular{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2 class="mb-1"><i class="bi bi-megaphone"></i> Ders Duyuruları</h2>
+      <p class="mb-0 text-muted">{{ course.name }}</p>
+    </div>
+    <div class="mt-2 mt-md-0">
+      <a href="{% url 'course_detail' course.id %}" class="btn btn-outline-primary">
+        <i class="bi bi-arrow-left"></i> Derse Dön
+      </a>
+      {% if is_teacher %}
+        <a href="{% url 'course_announcement_create' course.id %}" class="btn btn-primary">
+          <i class="bi bi-plus-circle"></i> Yeni Duyuru
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    {% if announcements %}
+      <div class="list-group list-group-flush">
+        {% for ann in announcements %}
+          <div class="list-group-item px-0">
+            <h6 class="mb-2">{{ ann.title }}</h6>
+            <p class="text-muted small mb-1">{{ ann.message|linebreaks }}</p>
+            <small class="text-muted">
+              {{ ann.created_by.get_full_name }} · {{ ann.created_at|date:"d.m.Y H:i" }}
+            </small>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-muted mb-0">Henüz duyuru yok.</p>
+      {% if is_teacher %}
+        <a href="{% url 'course_announcement_create' course.id %}" class="btn btn-primary mt-3">
+          <i class="bi bi-plus-circle"></i> İlk Duyuruyu Oluştur
+        </a>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

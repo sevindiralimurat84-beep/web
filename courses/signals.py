@@ -13,14 +13,23 @@ logger = logging.getLogger(__name__)
 def auto_enroll_students_to_course(sender, instance, created, **kwargs):
     """Yeni ders oluşturulduğunda ilgili öğrencilere otomatik kayıt yap ve bildirim gönder"""
     if created:
-        # Normal öğrencileri bul (profil tamamlanmış olanlar)
-        normal_students = User.objects.filter(
-            role=User.Roles.STUDENT,
-            profile__faculty=instance.allowed_faculty,
-            profile__department=instance.allowed_department,
-            profile__grade=instance.allowed_grade,
-            profile__is_completed=True
-        )
+        depts = instance.target_departments if isinstance(instance.target_departments, list) and instance.target_departments else []
+        grades = instance.target_grades if isinstance(instance.target_grades, list) and instance.target_grades else []
+        if depts or grades:
+            qs = User.objects.filter(role=User.Roles.STUDENT, profile__is_completed=True)
+            if depts:
+                qs = qs.filter(profile__department__in=depts)
+            if grades:
+                qs = qs.filter(profile__grade__in=grades)
+            normal_students = qs.distinct()
+        else:
+            normal_students = User.objects.filter(
+                role=User.Roles.STUDENT,
+                profile__faculty=instance.allowed_faculty,
+                profile__department=instance.allowed_department,
+                profile__grade=instance.allowed_grade,
+                profile__is_completed=True
+            )
         
         # Normal öğrenciler için otomatik onaylı kayıt
         for student in normal_students:

@@ -205,6 +205,17 @@
                 </td>
                 <td>
                   <div class="d-flex gap-2 flex-wrap">
+                    {% if course.is_live and not course|is_course_time_passed and not course.is_finished %}
+                      {% if course.meet_link %}
+                        <a href="{% url 'join_meet_and_mark_attendance' course.id %}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success" title="Canlı derse katıl">
+                          <i class="bi bi-camera-video"></i> Derse Katıl
+                        </a>
+                      {% else %}
+                        <a href="{% url 'course_detail' course.id %}" class="btn btn-sm btn-success" title="Ders detayı ve katılım linki">
+                          <i class="bi bi-play-circle"></i> Derse Katıl
+                        </a>
+                      {% endif %}
+                    {% endif %}
                     <a href="{% url 'course_detail' course.id %}" class="btn btn-sm btn-primary">
                       <i class="bi bi-eye"></i> Detaylar
                     </a>

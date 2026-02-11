@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Puanlama - {{ result.student.get_full_name }} - {{ exam.title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2 class="mb-2"><i class="bi bi-pencil-square"></i> Puanlama: {{ result.student.get_full_name }}</h2>
+      <p class="mb-0 opacity-75">{{ exam.title }} - {{ exam.course.name }}</p>
+    </div>
+    <a href="{% url 'exam_results' exam.id %}" class="btn btn-light mt-2 mt-md-0">
+      <i class="bi bi-arrow-left"></i> Sonuçlara Dön
+    </a>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <span class="badge {% if result.is_passed %}bg-success{% else %}bg-danger{% endif %} fs-6 me-2">Puan: {{ result.score }}%</span>
+    <span class="text-muted small">Doğru: {{ result.correct_answers }} | Yanlış: {{ result.wrong_answers }} | Toplam: {{ result.total_questions }} soru</span>
+  </div>
+</div>
+
+<form method="post" action="">
+  {% csrf_token %}
+  <div class="card">
+    <div class="card-header card-header-minimal d-flex justify-content-between align-items-center">
+      <h5 class="mb-0"><i class="bi bi-list-check"></i> Sorular ve Cevaplar</h5>
+      <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check-circle"></i> Puanları Kaydet</button>
+    </div>
+    <div class="card-body p-0">
+      <div class="list-group list-group-flush">
+        {% for row in rows %}
+        <div class="list-group-item">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="badge bg-primary rounded-pill">Soru {{ row.question.order }}</span>
+            <span class="badge bg-secondary">{{ row.question.get_question_type_display }} ({{ row.question.points }} puan)</span>
+          </div>
+          <p class="mb-2 text-dark">{{ row.question.question_text }}</p>
+          {% if row.student_answer %}
+            {% if row.is_open_ended %}
+              <div class="bg-light rounded p-3 mb-2">
+                <label class="form-label small text-muted mb-1">Öğrenci cevabı</label>
+                <p class="mb-2">{{ row.student_answer.text_answer|default:"(Boş)" }}</p>
+                <label for="points_{{ row.student_answer.id }}" class="form-label small">Verilen puan (0–{{ row.question.points }})</label>
+                <input type="number" name="points_{{ row.student_answer.id }}" id="points_{{ row.student_answer.id }}" class="form-control form-control-sm" style="max-width: 100px;" min="0" max="{{ row.question.points }}" step="0.01" value="{{ row.student_answer.points_given|default:'' }}" placeholder="0">
+              </div>
+            {% else %}
+              <div class="small">
+                {% if row.student_answer.selected_answer %}
+                  <span class="text-muted">Seçenek:</span> {{ row.student_answer.selected_answer.answer_text }}
+                  {% if row.student_answer.is_correct %}
+                    <span class="badge bg-success ms-2">Doğru</span>
+                  {% else %}
+                    <span class="badge bg-danger ms-2">Yanlış</span>
+                  {% endif %}
+                {% elif row.student_answer.text_answer %}
+                  <span class="text-muted">Cevap:</span> {{ row.student_answer.text_answer }}
+                  {% if row.student_answer.is_correct %}
+                    <span class="badge bg-success ms-2">Doğru</span>
+                  {% else %}
+                    <span class="badge bg-danger ms-2">Yanlış</span>
+                  {% endif %}
+                {% else %}
+                  <span class="text-muted">(Cevaplanmadı)</span>
+                {% endif %}
+              </div>
+            {% endif %}
+          {% else %}
+            <span class="text-muted">(Cevaplanmadı)</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card-footer">
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle"></i> Puanları Kaydet ve Sonucu Güncelle</button>
+      <a href="{% url 'exam_results' exam.id %}" class="btn btn-secondary">İptal</a>
+    </div>
+  </div>
+</form>
+{% endblock %}

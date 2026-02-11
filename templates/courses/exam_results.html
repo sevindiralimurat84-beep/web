@@ -7,7 +7,25 @@
       <h2 class="mb-2"><i class="bi bi-clipboard-check"></i> {{ exam.title }} - Sınav Sonuçları</h2>
       <p class="mb-0 opacity-75">{{ exam.course.name }}</p>
     </div>
-    <div class="mt-3 mt-md-0">
+    <div class="mt-3 mt-md-0 d-flex flex-wrap gap-2 align-items-center">
+      {% if has_any_result and not all_results_published %}
+        {% if exam_ended %}
+      <form method="post" action="{% url 'exam_results' exam.id %}" id="publishResultsForm" class="d-inline">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="publish_results">
+        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#publishConfirmModal">
+          <i class="bi bi-send-check"></i> Sonuçları Yayınla
+        </button>
+      </form>
+        {% else %}
+      <button type="button" class="btn btn-success" disabled title="Sınav süresi bittikten sonra aktif olacaktır">
+        <i class="bi bi-send-check"></i> Sonuçları Yayınla
+      </button>
+      <span class="badge bg-secondary align-self-center" title="Sınav bitiş: {{ exam.end_date|date:'d.m.Y H:i' }}">Sınav süresi bitince aktif</span>
+        {% endif %}
+      {% elif all_results_published %}
+      <span class="badge bg-success fs-6"><i class="bi bi-check-circle"></i> Sonuçlar yayınlandı</span>
+      {% endif %}
       <a href="{% url 'exam_detail' exam.id %}" class="btn btn-light">
         <i class="bi bi-arrow-left"></i> Geri Dön
       </a>
@@ -82,6 +100,7 @@
               <th>Doğru/Yanlış Oranı</th>
               <th>Durum</th>
               <th>Tamamlanma</th>
+              <th>İşlem</th>
             </tr>
           </thead>
           <tbody>
@@ -126,6 +145,14 @@
                     <span class="text-muted">Devam ediyor</span>
                   {% endif %}
                 </td>
+                <td>
+                  <a href="{% url 'exam_result_grade' exam.id result.id %}" class="btn btn-sm btn-outline-primary" title="Puanlama / Açık uçlu düzenle">
+                    <i class="bi bi-pencil-square"></i> Puanla
+                  </a>
+                  {% if result.results_published %}
+                    <span class="badge bg-success ms-1" title="Yayınlandı">Yayında</span>
+                  {% endif %}
+                </td>
               </tr>
             {% endfor %}
           </tbody>
@@ -155,6 +182,54 @@
       <p class="mt-3 text-muted">Henüz sınava katılan öğrenci yok.</p>
     </div>
   </div>
+{% endif %}
+
+{# Sonuçları yayınla onay modalı #}
+{% if has_any_result and not all_results_published and exam_ended %}
+<div class="modal fade" id="publishConfirmModal" tabindex="-1" aria-labelledby="publishConfirmModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title d-flex align-items-center gap-2" id="publishConfirmModalLabel">
+          <span class="rounded-circle bg-success bg-opacity-25 p-2 d-flex align-items-center justify-content-center">
+            <i class="bi bi-send-check text-success fs-4"></i>
+          </span>
+          Sonuçları Yayınla
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+      </div>
+      <div class="modal-body pt-2 pb-4">
+        <p class="mb-0 text-secondary">
+          Sonuçları yayınlamak istediğinize emin misiniz? Öğrenciler sonuçlarını görebilecek ve bildirim alacaktır.
+        </p>
+      </div>
+      <div class="modal-footer border-0 pt-0 gap-2">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">
+          <i class="bi bi-x-lg me-1"></i> İptal
+        </button>
+        <button type="button" class="btn btn-success" id="publishConfirmBtn">
+          <i class="bi bi-send-check me-1"></i> Evet, Yayınla
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if has_any_result and not all_results_published and exam_ended %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var btn = document.getElementById('publishConfirmBtn');
+  var form = document.getElementById('publishResultsForm');
+  if (btn && form) {
+    btn.addEventListener('click', function() {
+      form.submit();
+    });
+  }
+});
+</script>
 {% endif %}
 {% endblock %}
 

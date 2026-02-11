@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% block title %}Kişi Bazlı Ödev Oluştur{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2 class="mb-2"><i class="bi bi-journal-plus"></i> Ödev Oluştur (Kişi Bazlı)</h2>
+      <p class="mb-0 opacity-75">Birden fazla bölüm ve sınıf seçerek öğrencilere ödev verin; ders seçmeden hedef kitle tanımlayın.</p>
+    </div>
+    <a href="{% url 'assignment_list' %}" class="btn btn-outline-light mt-2 mt-md-0">
+      <i class="bi bi-arrow-left"></i> Ödevlere Dön
+    </a>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8">
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      {# Hedef kitle #}
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white py-3">
+          <h5 class="mb-0"><i class="bi bi-diagram-3"></i> Hedef Kitle</h5>
+          <small class="opacity-90">Ödevin gösterileceği bölüm ve sınıfları seçin</small>
+        </div>
+        <div class="card-body">
+          <div class="mb-4">
+            <label for="departments" class="form-label fw-bold">Bölümler (çoklu seçim)</label>
+            <select name="departments" id="departments" class="form-select" multiple size="8">
+              {% for value, label in all_departments %}
+                <option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">Ctrl veya Cmd ile birden fazla bölüm seçebilirsiniz. Hiç seçmezseniz tüm bölümler kastedilmez; en az bir bölüm veya sınıf seçin.</div>
+          </div>
+          <div class="mb-0">
+            <label for="grades" class="form-label fw-bold">Sınıflar (çoklu seçim)</label>
+            <select name="grades" id="grades" class="form-select" multiple size="6">
+              {% for value, label in all_grades %}
+                <option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">1–6. sınıflar. En az bir bölüm veya sınıf seçilmelidir.</div>
+          </div>
+        </div>
+      </div>
+
+      {# Ödev bilgileri #}
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-secondary text-white py-3">
+          <h5 class="mb-0"><i class="bi bi-card-text"></i> Ödev Bilgileri</h5>
+          <small class="opacity-90">Başlık ve açıklama</small>
+        </div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label for="id_title" class="form-label fw-bold">Ödev Başlığı <span class="text-danger">*</span></label>
+            {{ form.title }}
+            {% if form.title.errors %}<div class="text-danger small mt-1">{{ form.title.errors }}</div>{% endif %}
+          </div>
+          <div class="mb-0">
+            <label for="id_description" class="form-label fw-bold">Açıklama</label>
+            {{ form.description }}
+            <div class="form-text">Talimatlar, kısıtlar ve öğrenciye gösterilecek ek bilgiler.</div>
+            {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors }}</div>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      {# Tarih ve süre #}
+      <div class="card shadow-sm mb-4">
+        <div class="card-header py-3" style="background-color: #0d6efd20;">
+          <h5 class="mb-0"><i class="bi bi-calendar-range"></i> Tarih ve Süre</h5>
+          <small class="text-muted">Ödevin açılacağı ve teslim son tarihi</small>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="id_start_date" class="form-label fw-bold">Başlangıç Tarihi <span class="text-danger">*</span></label>
+              {{ form.start_date }}
+              <div class="form-text">Bu tarihten önce öğrenci teslim yapamaz.</div>
+              {% if form.start_date.errors %}<div class="text-danger small mt-1">{{ form.start_date.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="id_end_date" class="form-label fw-bold">Bitiş (Teslim son) Tarihi <span class="text-danger">*</span></label>
+              {{ form.end_date }}
+              <div class="form-text">Bu saatten sonra teslim kabul edilmez.</div>
+              {% if form.end_date.errors %}<div class="text-danger small mt-1">{{ form.end_date.errors }}</div>{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# Teslim ayarları #}
+      <div class="card shadow-sm mb-4">
+        <div class="card-header py-3" style="background-color: #19875420;">
+          <h5 class="mb-0"><i class="bi bi-gear"></i> Teslim Ayarları</h5>
+          <small class="text-muted">Dosya sayısı, tür ve boyut kısıtları</small>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label for="id_max_file_count" class="form-label fw-bold">Öğrenci başına max dosya sayısı</label>
+              {{ form.max_file_count }}
+              <div class="form-text">1–20 arası.</div>
+              {% if form.max_file_count.errors %}<div class="text-danger small">{{ form.max_file_count.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label for="id_allowed_extensions" class="form-label fw-bold">İzin verilen dosya türleri</label>
+              {{ form.allowed_extensions }}
+              {% if form.allowed_extensions.errors %}<div class="text-danger small">{{ form.allowed_extensions.errors }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label for="id_max_file_size_mb" class="form-label fw-bold">Dosya başına max boyut (MB)</label>
+              {{ form.max_file_size_mb }}
+              <div class="form-text">Her dosya için MB cinsinden üst sınır.</div>
+              {% if form.max_file_size_mb.errors %}<div class="text-danger small">{{ form.max_file_size_mb.errors }}</div>{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# Materyaller #}
+      <div class="card shadow-sm mb-4">
+        <div class="card-header py-3" style="background-color: #6c757d20;">
+          <h5 class="mb-0"><i class="bi bi-file-earmark-arrow-up"></i> Ödev Materyalleri (İsteğe bağlı)</h5>
+          <small class="text-muted">Öğrencilerin indirebileceği ek dosyalar</small>
+        </div>
+        <div class="card-body">
+          <label class="form-label fw-bold">Dosya ekle</label>
+          <input type="file" name="material_files" class="form-control" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.xls,.xlsx">
+          <div class="form-text">PDF, Word, PowerPoint, Excel veya metin. Birden fazla dosya seçebilirsiniz.</div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 flex-wrap mb-4">
+        <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-check-circle"></i> Ödev Oluştur ve Öğrencilere Bildir</button>
+        <a href="{% url 'assignment_list' %}" class="btn btn-secondary btn-lg">İptal</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card border-primary mb-3">
+      <div class="card-header bg-primary text-white">
+        <h6 class="mb-0"><i class="bi bi-info-circle"></i> Bilgi</h6>
+      </div>
+      <div class="card-body small">
+        <ul class="mb-0 ps-3">
+          <li>Seçtiğiniz bölüm ve sınıflardaki <strong>tüm öğrencilere</strong> ödev atanır ve bildirim gider.</li>
+          <li>Ders seçmeden kişi bazlı ödev verirsiniz; hedef kitle bölüm/sınıf ile belirlenir.</li>
+          <li>Başlangıç tarihinden önce öğrenci teslim yapamaz; bitiş tarihinden sonra teslim kabul edilmez.</li>
+          <li>İzin verilen dosya türü ve boyut kısıtları öğrenci sayfasında gösterilir.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card bg-light border-0">
+      <div class="card-body small text-muted">
+        <strong>İpucu:</strong> Bölüm ve sınıf seçimini boş bırakmayın; en az bir bölüm veya en az bir sınıf seçerek hedef kitleyi netleştirin.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}{{ assignment.title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2 class="mb-2"><i class="bi bi-journal-text"></i> {{ assignment.title }}</h2>
+      <p class="mb-0 opacity-75">{% if course %}{{ course.name }}{% else %}Kişi bazlı ödev{% endif %}</p>
+    </div>
+    <a href="{% url 'assignment_list_student' %}" class="btn btn-light mt-2 mt-md-0">
+      <i class="bi bi-arrow-left"></i> Ödevlere Dön
+    </a>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8">
+    {% if assignment.description %}
+    <div class="card mb-3">
+      <div class="card-header card-header-minimal">Açıklama</div>
+      <div class="card-body">
+        {{ assignment.description|linebreaks }}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card mb-3 border-primary">
+      <div class="card-header bg-light">
+        <h6 class="mb-0"><i class="bi bi-sliders"></i> Teslim Kısıtları</h6>
+      </div>
+      <div class="card-body">
+        <ul class="list-unstyled mb-0">
+          <li class="mb-2"><i class="bi bi-calendar-range text-primary me-2"></i> <strong>Başlangıç:</strong> {{ assignment.start_date|date:"d.m.Y H:i" }}</li>
+          <li class="mb-2"><i class="bi bi-calendar-x text-danger me-2"></i> <strong>Son teslim:</strong> {{ assignment.end_date|date:"d.m.Y H:i" }}</li>
+          <li class="mb-2"><i class="bi bi-file-earmark me-2"></i> <strong>En fazla dosya sayısı:</strong> {{ assignment.max_file_count }}</li>
+          <li class="mb-2"><i class="bi bi-filetype-pdf me-2"></i> <strong>İzin verilen türler:</strong> {{ assignment.allowed_extensions }}</li>
+          <li class="mb-0"><i class="bi bi-hdd me-2"></i> <strong>Dosya başına max boyut:</strong> {{ assignment.max_file_size_mb }} MB</li>
+        </ul>
+      </div>
+    </div>
+
+    {% if materials %}
+    <div class="card mb-3">
+      <div class="card-header card-header-minimal">Ödev Materyalleri</div>
+      <div class="card-body">
+        <p class="text-muted small mb-2">Hocanın paylaştığı dosyalar:</p>
+        <ul class="list-unstyled mb-0">
+          {% for mat in materials %}
+          <li class="mb-2">
+            <a href="{% url 'assignment_download_material' mat.id %}" class="btn btn-sm btn-light border">
+              <i class="bi bi-download"></i> {{ mat.title|default:mat.file.name }}
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if can_submit %}
+    <div class="card border-success">
+      <div class="card-header bg-success text-white">
+        <h6 class="mb-0"><i class="bi bi-upload"></i> Ödev Teslimi</h6>
+      </div>
+      <div class="card-body">
+        {% if submission and submission.status == 'submitted' %}
+        <div class="alert alert-info mb-3">
+          <i class="bi bi-check-circle"></i> Bu ödevi teslim ettiniz ({{ submission.submitted_at|date:"d.m.Y H:i" }}).
+          Aşağıdan yeniden dosya yükleyerek teslimi güncelleyebilirsiniz (önceki dosyalar silinir).
+        </div>
+        {% endif %}
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="submission_files" class="form-label">Dosya seçin (en fazla {{ assignment.max_file_count }} dosya, her biri max {{ assignment.max_file_size_mb }} MB)</label>
+            <input type="file" name="submission_files" id="submission_files" class="form-control" multiple="multiple"
+                   accept="{{ assignment.allowed_extensions_accept }}">
+            <div class="form-text">Birden fazla dosya eklemek için dosya seçme penceresinde Ctrl (Windows) veya Cmd (Mac) ile birden fazla dosyayı seçin; veya hepsini sürükleyip bırakın.</div>
+          </div>
+          <button type="submit" class="btn btn-success"><i class="bi bi-send"></i> Teslim Et</button>
+        </form>
+      </div>
+    </div>
+    {% else %}
+    <div class="card bg-light">
+      <div class="card-body text-center py-4">
+        {% if now < assignment.start_date %}
+        <p class="text-muted mb-0"><i class="bi bi-clock"></i> Ödev henüz açılmadı. Başlangıç: {{ assignment.start_date|date:"d.m.Y H:i" }}</p>
+        {% elif now > assignment.end_date %}
+        <p class="text-muted mb-0"><i class="bi bi-x-circle"></i> Teslim süresi doldu. Son teslim: {{ assignment.end_date|date:"d.m.Y H:i" }}</p>
+        {% endif %}
+        {% if submission and submission.status == 'submitted' %}
+        <p class="text-success mb-0 mt-2"><i class="bi bi-check-circle"></i> Teslim edildi: {{ submission.submitted_at|date:"d.m.Y H:i" }}</p>
+        <p class="small text-muted">Yüklenen dosyalar: {% for f in submission.files.all %}{{ f.file.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  <div class="col-lg-4">
+    <div class="card sticky-top" style="top: 1rem;">
+      <div class="card-header card-header-minimal">Özet</div>
+      <div class="card-body">
+        <p class="mb-2"><strong>Ders:</strong> {{ course.name }}</p>
+        <p class="mb-2"><strong>Başlangıç:</strong> {{ assignment.start_date|date:"d.m.Y H:i" }}</p>
+        <p class="mb-2"><strong>Bitiş:</strong> {{ assignment.end_date|date:"d.m.Y H:i" }}</p>
+        <p class="mb-2"><strong>Max dosya:</strong> {{ assignment.max_file_count }} adet</p>
+        <p class="mb-2"><strong>Max boyut:</strong> {{ assignment.max_file_size_mb }} MB / dosya</p>
+        <p class="mb-0"><strong>İzin verilen:</strong> <span class="small">{{ assignment.allowed_extensions }}</span></p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
