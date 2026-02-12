@@ -266,12 +266,48 @@ class CourseCreateForm(forms.ModelForm):
         return [(i, f'{i}. Sınıf') for i in range(1, max_grade + 1)]
 
     def __init__(self, *args, **kwargs):
+        self._form_user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
         faculty_value = (self.instance and self.instance.allowed_faculty) or (self.data.get('allowed_faculty') if self.data else None)
-        dept_choices = [('', '---------')]
-        if faculty_value in self.FACULTY_TO_DEPARTMENTS:
-            dept_choices += [(v, v) for v, _ in self.FACULTY_TO_DEPARTMENTS[faculty_value]]
-        self.fields['allowed_department'].choices = dept_choices
+
+        # Akademisyene atanan bölümlere göre fakülte/bölüm filtreleme (veri kaybı olmasın: mevcut değer her zaman listede kalsın)
+        responsible = set()
+        if self._form_user and getattr(self._form_user, 'role', None) == 'teacher':
+            rd = getattr(self._form_user, 'responsible_departments', None)
+            if rd:
+                responsible = set(rd)
+
+        if responsible:
+            # Sadece atanmış bölümlerin bulunduğu fakülteler
+            allowed_faculty_codes = []
+            for fac_code, dept_list in self.FACULTY_TO_DEPARTMENTS.items():
+                if any((d[0] in responsible) for d in dept_list):
+                    allowed_faculty_codes.append(fac_code)
+            faculty_choices = [(c, l) for c, l in Course.Faculty.choices if c in allowed_faculty_codes]
+            # Mevcut kayıttaki fakülte listede yoksa ekle (veri kaybetme)
+            if self.instance and self.instance.pk and self.instance.allowed_faculty:
+                if self.instance.allowed_faculty not in allowed_faculty_codes:
+                    faculty_choices.insert(0, (self.instance.allowed_faculty, dict(Course.Faculty.choices).get(self.instance.allowed_faculty, self.instance.allowed_faculty)))
+            self.fields['allowed_faculty'].choices = faculty_choices
+
+            # Bölüm: seçili fakülte içinde ve atanmış bölümler
+            dept_choices = [('', '---------')]
+            if faculty_value in self.FACULTY_TO_DEPARTMENTS:
+                for v, _ in self.FACULTY_TO_DEPARTMENTS[faculty_value]:
+                    if v in responsible:
+                        dept_choices.append((v, v))
+            # Mevcut kayıttaki bölüm listede yoksa ekle (veri kaybetme)
+            if self.instance and self.instance.pk and self.instance.allowed_department:
+                if not any(c[0] == self.instance.allowed_department for c in dept_choices if c[0]):
+                    dept_choices.insert(1, (self.instance.allowed_department, self.instance.allowed_department))
+            self.fields['allowed_department'].choices = dept_choices
+        else:
+            # Filtre yok: tüm fakülteler ve seçili fakülteye göre tüm bölümler
+            dept_choices = [('', '---------')]
+            if faculty_value in self.FACULTY_TO_DEPARTMENTS:
+                dept_choices += [(v, v) for v, _ in self.FACULTY_TO_DEPARTMENTS[faculty_value]]
+            self.fields['allowed_department'].choices = dept_choices
+
         self.fields['allowed_grade'].choices = self._grade_choices(faculty_value) if faculty_value else [(i, f'{i}. Sınıf') for i in range(1, 5)]
     
     def clean_allowed_grade(self):

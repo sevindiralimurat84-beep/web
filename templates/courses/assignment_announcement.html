@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Ödev Duyurusu{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <h2 class="mb-0"><i class="bi bi-megaphone"></i> Ödev Duyurusu</h2>
+    <a href="{% url 'assignment_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Ödevlere Dön</a>
+  </div>
+  <p class="text-muted mt-2 mb-0">Seçtiğiniz bölüm ve sınıflardaki öğrencilere duyuru mesajı gönderilir (bildirim olarak düşer).</p>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-4">
+            <label for="departments" class="form-label fw-bold"><i class="bi bi-diagram-3"></i> Bölümler (çoklu seçim)</label>
+            <select name="departments" id="departments" class="form-select" multiple size="8">
+              {% for value, label in all_departments %}
+                <option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">Ctrl veya Cmd ile birden fazla bölüm seçebilirsiniz.</div>
+          </div>
+          <div class="mb-4">
+            <label for="grades" class="form-label fw-bold"><i class="bi bi-people"></i> Sınıflar (çoklu seçim)</label>
+            <select name="grades" id="grades" class="form-select" multiple size="6">
+              {% for value, label in all_grades %}
+                <option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">En az bir bölüm veya sınıf seçin.</div>
+          </div>
+          <div class="mb-4">
+            <label for="message" class="form-label fw-bold"><i class="bi bi-chat-text"></i> Duyuru metni <span class="text-danger">*</span></label>
+            <textarea name="message" id="message" class="form-control" rows="5" required placeholder="Öğrencilerin bildirimlerinde görünecek duyuru metni..."></textarea>
+          </div>
+          <div class="d-flex gap-2 justify-content-end">
+            <a href="{% url 'assignment_list' %}" class="btn btn-secondary">İptal</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Duyuru Gönder</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

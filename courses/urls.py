@@ -12,9 +12,10 @@ from .views import (
     join_meet_and_mark_attendance, start_course, stop_course,
     exam_list, create_exam, exam_edit, exam_detail, exam_question_edit, exam_results, exam_result_grade,
     student_exam_list, take_exam, exam_result_view,
-    assignment_list, assignment_create, assignment_create_person, assignment_edit, assignment_detail_teacher,
+    assignment_list, assignment_create, assignment_create_person, assignment_announcement, assignment_edit, assignment_detail_teacher,
     assignment_list_student, assignment_detail_student,
     assignment_download_material, assignment_download_submission_file,
+    assignment_material_download_logs, assignment_material_download_logs_download,
     filter_curriculum_courses, bulk_create_courses,
 )
 
@@ -73,9 +74,12 @@ urlpatterns = [
     path('akademisyen/odevler/<int:course_id>/', assignment_list, name='assignment_list_course'),
     path('akademisyen/ders/<int:course_id>/odev-olustur/', assignment_create, name='assignment_create'),
     path('akademisyen/odev-olustur/', assignment_create_person, name='assignment_create_person'),
+    path('akademisyen/odev-duyurusu/', assignment_announcement, name='assignment_announcement'),
     path('akademisyen/odev/<int:assignment_id>/duzenle/', assignment_edit, name='assignment_edit'),
     path('akademisyen/odev/<int:assignment_id>/', assignment_detail_teacher, name='assignment_detail_teacher'),
     path('odev-materyal/<int:material_id>/', assignment_download_material, name='assignment_download_material'),
+    path('akademisyen/odev-materyal-indirenler/<int:material_id>/', assignment_material_download_logs, name='assignment_material_download_logs'),
+    path('akademisyen/odev-materyal-indirenler/<int:material_id>/indir/', assignment_material_download_logs_download, name='assignment_material_download_logs_download'),
     path('akademisyen/odev-teslim-dosya/<int:file_id>/', assignment_download_submission_file, name='assignment_download_submission_file'),
     # Ödev URL'leri (Öğrenci)
     path('odevlerim/', assignment_list_student, name='assignment_list_student'),

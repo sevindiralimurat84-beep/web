@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.db.models import Count, Q
 from django.http import Http404
 from django.utils import timezone
-from courses.models import Course, Enrollment, Notification, Attendance, CourseMaterial, CourseAnnouncement, Semester, CurriculumCourse
+from courses.models import Course, Enrollment, Notification, Attendance, CourseMaterial, CourseAnnouncement, Semester, CurriculumCourse, AssignmentAnnouncement
 from courses.forms import CourseCreateForm, CourseMaterialForm, CourseMaterialEditForm, BulkCourseCreateForm
 from courses.file_validators import validate_file_extension, validate_file_size, validate_file_content
 from django.core.exceptions import ValidationError
@@ -239,9 +239,15 @@ def teacher_panel(request):
     from django.db.models import Case, When, Value, IntegerField
     from django.utils import timezone
     from courses.templatetags.date_filters import is_course_time_passed
-    
+
+    # Zamanı geçen derslerin katılım taleplerini akademisyen listesinden otomatik sil
+    teacher_courses = Course.objects.filter(teacher=request.user)
+    passed_course_ids = [c.id for c in teacher_courses if is_course_time_passed(c)]
+    if passed_course_ids:
+        Enrollment.objects.filter(course_id__in=passed_course_ids, status=Enrollment.Status.PENDING).delete()
+
     today = timezone.now().date()
-    
+
     courses = Course.objects.filter(teacher=request.user).select_related('semester', 'curriculum_course').prefetch_related('enrollments')
     
     grade_int = _safe_int(grade_filter)
@@ -333,7 +339,7 @@ def create_course(request):
         return redirect('my_courses')
     
     if request.method == 'POST':
-        form = CourseCreateForm(request.POST, request.FILES)
+        form = CourseCreateForm(request.POST, request.FILES, user=request.user)
         if 'teacher' in form.fields:
             form.fields['teacher'].widget = django_forms.HiddenInput()
             form.initial['teacher'] = request.user.pk
@@ -368,7 +374,7 @@ def create_course(request):
             if validation_errors:
                 for err in validation_errors:
                     messages.error(request, err)
-                all_departments = _all_departments_flat()
+                all_departments = _departments_for_teacher(request.user)
                 all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]
                 return render(request, 'courses/create_course.html', {
                     'form': form,
@@ -384,7 +390,16 @@ def create_course(request):
                 target_grades = [form.cleaned_data['allowed_grade']]
             if not target_departments or not target_grades:
                 form.add_error(None, 'En az bir bölüm ve bir sınıf seçiniz (tekli veya çoklu seçim alanlarından).')
-                all_departments = _all_departments_flat()
+                all_departments = _departments_for_teacher(request.user)
+                all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]
+                return render(request, 'courses/create_course.html', {
+                    'form': form,
+                    'all_departments': all_departments,
+                    'all_grades': all_grades,
+                })
+            if not _teacher_department_check(request.user, target_departments):
+                form.add_error(None, 'Seçtiğiniz bölümlerden biri size atanmamış. Sadece sorumlu olduğunuz bölümleri seçebilirsiniz.')
+                all_departments = _departments_for_teacher(request.user)
                 all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]
                 return render(request, 'courses/create_course.html', {
                     'form': form,
@@ -422,14 +437,14 @@ def create_course(request):
                 messages.success(request, f'Ders başarıyla oluşturuldu! Ders kodu: {course.code}')
             return redirect('teacher_panel')
     else:
-        form = CourseCreateForm()
+        form = CourseCreateForm(user=request.user)
 
     # Akademisyen panelinde teacher alanı gizli, otomatik giriş yapan kullanıcı
     if 'teacher' in form.fields:
         form.fields['teacher'].widget = django_forms.HiddenInput()
         form.initial['teacher'] = request.user.pk
     form.teacher = request.user
-    all_departments = _all_departments_flat()
+    all_departments = _departments_for_teacher(request.user)
     all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]
 
     return render(request, 'courses/create_course.html', {
@@ -450,7 +465,7 @@ def edit_course(request, course_id):
         messages.error(request, 'Ders başladıktan veya başlangıç saati geçtikten sonra düzenleme yapılamaz.')
         return redirect('teacher_panel')
     if request.method == 'POST':
-        form = CourseCreateForm(request.POST, request.FILES, instance=course)
+        form = CourseCreateForm(request.POST, request.FILES, instance=course, user=request.user)
         if 'teacher' in form.fields:
             form.fields['teacher'].widget = django_forms.HiddenInput()
             form.initial['teacher'] = request.user.pk
@@ -463,7 +478,17 @@ def edit_course(request, course_id):
                 target_grades = [form.cleaned_data['allowed_grade']]
             if not target_departments or not target_grades:
                 form.add_error(None, 'En az bir bölüm ve bir sınıf seçiniz.')
-                all_departments = _all_departments_flat()
+                all_departments = _departments_for_teacher(request.user)
+                all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]
+                return render(request, 'courses/edit_course.html', {
+                    'form': form,
+                    'course': course,
+                    'all_departments': all_departments,
+                    'all_grades': all_grades,
+                })
+            if not _teacher_department_check(request.user, target_departments):
+                form.add_error(None, 'Seçtiğiniz bölümlerden biri size atanmamış. Sadece sorumlu olduğunuz bölümleri seçebilirsiniz.')
+                all_departments = _departments_for_teacher(request.user)
                 all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]
                 return render(request, 'courses/edit_course.html', {
                     'form': form,
@@ -494,11 +519,11 @@ def edit_course(request, course_id):
             messages.success(request, 'Ders güncellendi; kayıtlı öğrencilere bildirim gönderildi.')
             return redirect('teacher_panel')
     else:
-        form = CourseCreateForm(instance=course)
+        form = CourseCreateForm(instance=course, user=request.user)
     if 'teacher' in form.fields:
         form.fields['teacher'].widget = django_forms.HiddenInput()
         form.initial['teacher'] = request.user.pk
-    all_departments = _all_departments_flat()
+    all_departments = _departments_for_teacher(request.user)
     all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]
     return render(request, 'courses/edit_course.html', {
         'form': form,
@@ -560,13 +585,35 @@ def _all_departments_flat():
     return result
 
 
+def _departments_for_teacher(user):
+    """Akademisyenin görebileceği bölüm listesi: responsible_departments doluysa sadece onlar, boşsa tümü (geriye dönük uyum)."""
+    all_depts = _all_departments_flat()
+    if user.role != User.Roles.TEACHER:
+        return all_depts
+    resp = getattr(user, 'responsible_departments', None) or []
+    if not resp:
+        return all_depts
+    allowed = set(resp)
+    return [(v, l) for v, l in all_depts if v in allowed]
+
+
+def _teacher_department_check(user, selected_departments):
+    """Seçilen bölümler akademisyenin sorumlu bölümleri içinde mi? Boş responsible_departments = hepsi geçerli."""
+    if user.role != User.Roles.TEACHER:
+        return True
+    resp = getattr(user, 'responsible_departments', None) or []
+    if not resp:
+        return True
+    allowed = set(resp)
+    return all(d in allowed for d in selected_departments)
+
+
 @login_required
 def bulk_announcement(request):
     """Toplu duyuru: birden fazla bölüm ve sınıf seçilir, seçilen öğrencilere bildirim gider."""
     if request.user.role != User.Roles.TEACHER:
         return redirect('my_courses')
-    from courses.forms import CourseCreateForm
-    all_departments = _all_departments_flat()
+    all_departments = _departments_for_teacher(request.user)
     all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]  # 1-6
     if request.method == 'POST':
         departments = request.POST.getlist('departments')
@@ -579,6 +626,11 @@ def bulk_announcement(request):
             })
         if not departments and not grades:
             messages.error(request, 'En az bir bölüm veya sınıf seçin.')
+            return render(request, 'courses/bulk_announcement.html', {
+                'course': None, 'all_departments': all_departments, 'all_grades': all_grades,
+            })
+        if not _teacher_department_check(request.user, departments):
+            messages.error(request, 'Seçtiğiniz bölümlerden biri size atanmamış. Sadece sorumlu olduğunuz bölümleri seçebilirsiniz.')
             return render(request, 'courses/bulk_announcement.html', {
                 'course': None, 'all_departments': all_departments, 'all_grades': all_grades,
             })
@@ -712,6 +764,9 @@ def course_detail(request, course_id):
 
     if request.user.is_authenticated:
         if request.user.role == User.Roles.TEACHER and course.teacher == request.user:
+            # Zamanı geçen dersin katılım taleplerini otomatik sil (akademisyen görmez)
+            if is_course_time_passed(course):
+                Enrollment.objects.filter(course=course, status=Enrollment.Status.PENDING).delete()
             materials = CourseMaterial.objects.filter(course=course).order_by('-uploaded_at')
             from courses.models import CourseRecording
             recordings = CourseRecording.objects.filter(course=course).order_by('-uploaded_at')
@@ -961,20 +1016,55 @@ def _csv_response(filename, rows, encoding='utf-8-sig'):
     return response
 
 
-def _docx_table_response(filename, title, headers, rows):
-    """Word belgesi döndürür: başlık + tablo (başlık satırı kalın, düzenli tablo). python-docx yoksa CSV ile döner."""
+def _docx_professional_table_response(filename, document_title, headers, rows, subtitle=''):
+    """Word belgesi: okul logosu, üniversite/site adı, alt başlık (ders/ödev bilgisi), başlık ve tablo. Profesyonel rapor formatı."""
     try:
         from docx import Document
         from docx.shared import Pt, Inches
+        from docx.enum.text import WD_ALIGN_PARAGRAPH
     except ImportError:
         csv_rows = [[str(h) for h in headers]] + [[str(c) for c in row] for row in rows]
-        csv_filename = filename.replace('.docx', '.csv')
-        return _csv_response(csv_filename, csv_rows)
+        return _csv_response(filename.replace('.docx', '.csv'), csv_rows)
     doc = Document()
-    doc.add_heading(title, 0)
+    # Logo (static img/mtu-logo.png veya SiteSettings'ten)
+    try:
+        from django.contrib.staticfiles.finders import find
+        logo_path = find('img/mtu-logo.png') or find('img/mtu-logo.svg')
+        if logo_path and logo_path.lower().endswith('.png'):
+            doc.add_picture(logo_path, width=Inches(1.25))
+            doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+        elif logo_path and logo_path.lower().endswith('.svg'):
+            # python-docx SVG desteklemez; PNG tercih edilir
+            pass
+    except Exception:
+        pass
+    # Üniversite / site adı
+    try:
+        from ozal_online.models import SiteSettings
+        s = SiteSettings.load()
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        run = p.add_run(getattr(s, 'university_name', None) or getattr(s, 'site_name', None) or 'MTÜ Online Eğitim')
+        run.bold = True
+        run.font.size = Pt(14)
+        p2 = doc.add_paragraph()
+        p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p2.add_run(getattr(s, 'site_name', None) or 'Online Eğitim Platformu').font.size = Pt(11)
+    except Exception:
+        doc.add_paragraph('Malatya Turgut Özal Üniversitesi', style='Normal').alignment = WD_ALIGN_PARAGRAPH.CENTER
+        doc.add_paragraph('Online Eğitim Platformu', style='Normal').alignment = WD_ALIGN_PARAGRAPH.CENTER
+    doc.add_paragraph()  # boşluk
+    if subtitle:
+        p_sub = doc.add_paragraph(subtitle)
+        p_sub.paragraph_format.space_after = Pt(6)
+        for run in p_sub.runs:
+            run.font.size = Pt(10)
+            run.italic = True
+    doc.add_heading(document_title, level=0)
+    doc.paragraphs[-1].paragraph_format.space_after = Pt(12)
+    # Tablo
     table = doc.add_table(rows=1 + len(rows), cols=len(headers))
     table.style = 'Table Grid'
-    # Başlık satırı: kalın ve gri arka plan
     hdr = table.rows[0].cells
     for i, text in enumerate(headers):
         hdr[i].text = str(text)
@@ -983,13 +1073,10 @@ def _docx_table_response(filename, title, headers, rows):
                 run.bold = True
             paragraph.paragraph_format.space_before = Pt(4)
             paragraph.paragraph_format.space_after = Pt(4)
-    # Sütun genişlikleri (ilk 2 sütun daha geniş, tarih/sayı sütunları dar)
-    col_widths = [Inches(1.5)] * min(2, len(headers))
-    col_widths += [Inches(1.0)] * max(0, len(headers) - 2)
+    col_widths = [Inches(1.5)] * min(2, len(headers)) + [Inches(1.0)] * max(0, len(headers) - 2)
     for i, col in enumerate(table.columns):
         if i < len(col_widths):
             col.width = col_widths[i]
-    # Veri satırları
     for r_idx, row_data in enumerate(rows):
         row_cells = table.rows[r_idx + 1].cells
         for c_idx, cell_text in enumerate(row_data):
@@ -1001,6 +1088,11 @@ def _docx_table_response(filename, title, headers, rows):
     response = HttpResponse(buffer.getvalue(), content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
     response['Content-Disposition'] = f'attachment; filename="{filename}"'
     return response
+
+
+def _docx_table_response(filename, title, headers, rows):
+    """Word belgesi döndürür (profesyonel format: logo, kurum adı, başlık, tablo)."""
+    return _docx_professional_table_response(filename, title, headers, rows, subtitle='')
 
 
 @login_required
@@ -1060,7 +1152,10 @@ def course_attendance_download(request, course_id):
         ]
         rows.append(row)
     safe_name = "".join(c if c.isalnum() or c in ' -_' else '_' for c in course.name)[:80]
-    return _docx_table_response(f'yoklama_{safe_name}.docx', f'Yoklama — {course.name}', headers, rows)
+    return _docx_professional_table_response(
+        f'yoklama_{safe_name}.docx', f'Yoklama — {course.name}', headers, rows,
+        subtitle=f'Ders: {course.name}'
+    )
 
 
 @login_required
@@ -1172,11 +1267,12 @@ def material_download_logs_download(request, material_id):
             (log.user_agent or '')[:400],
         ])
     safe_title = "".join(c if c.isalnum() or c in ' -_' else '_' for c in material.title)[:60]
-    return _docx_table_response(
+    return _docx_professional_table_response(
         f'materyal_indirenler_{safe_title}.docx',
-        f'Materyal İndirenler — {material.title} ({course.name})',
+        f'Materyal İndirenler — {material.title}',
         headers,
         rows,
+        subtitle=f'Ders: {course.name} — Materyal: {material.title}',
     )
 
 
@@ -1276,11 +1372,12 @@ def recording_view_logs_download(request, recording_id):
             log.viewed_at.strftime('%d.%m.%Y %H:%M'),
         ])
     safe_title = "".join(c if c.isalnum() or c in ' -_' else '_' for c in recording.title)[:60]
-    return _docx_table_response(
+    return _docx_professional_table_response(
         f'kayit_izleyenler_{safe_title}.docx',
-        f'Kayıt İzleyenler — {recording.title} ({course.name})',
+        f'Kayıt İzleyenler — {recording.title}',
         headers,
         rows,
+        subtitle=f'Ders: {course.name} — Kayıt: {recording.title}',
     )
 
 
@@ -2175,6 +2272,68 @@ def exam_result_grade(request, exam_id, result_id):
 
 # ---------- Ödev (Assignment) view'ları ----------
 
+
+@login_required
+def assignment_announcement(request):
+    """Ödevler kısmından hedef kitle duyurusu: seçili bölüm ve sınıflara duyuru mesajı gider (bildirim)."""
+    if request.user.role != User.Roles.TEACHER:
+        return redirect('my_courses')
+    all_departments = _departments_for_teacher(request.user)
+    all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]
+    if request.method == 'POST':
+        departments = request.POST.getlist('departments')
+        grades = [int(x) for x in request.POST.getlist('grades') if x.isdigit()]
+        message = (request.POST.get('message') or '').strip()
+        if not message:
+            messages.error(request, 'Duyuru metni gerekli.')
+            return render(request, 'courses/assignment_announcement.html', {
+                'all_departments': all_departments,
+                'all_grades': all_grades,
+            })
+        if not departments and not grades:
+            messages.error(request, 'En az bir bölüm veya sınıf seçin.')
+            return render(request, 'courses/assignment_announcement.html', {
+                'all_departments': all_departments,
+                'all_grades': all_grades,
+            })
+        if not _teacher_department_check(request.user, departments):
+            messages.error(request, 'Seçtiğiniz bölümlerden biri size atanmamış. Sadece sorumlu olduğunuz bölümleri seçebilirsiniz.')
+            return render(request, 'courses/assignment_announcement.html', {
+                'all_departments': all_departments,
+                'all_grades': all_grades,
+            })
+        qs = User.objects.filter(role__in=[User.Roles.STUDENT, User.Roles.GUEST_STUDENT])
+        try:
+            qs = qs.filter(profile__isnull=False)
+            if departments:
+                qs = qs.filter(profile__department__in=departments)
+            if grades:
+                qs = qs.filter(profile__grade__in=grades)
+            users = list(qs.distinct())
+        except Exception:
+            users = []
+        # Kayıt: ödev duyurusu modeline yaz (adminde görünsün)
+        AssignmentAnnouncement.objects.create(
+            title='',
+            message=message,
+            created_by=request.user,
+            target_departments=departments,
+            target_grades=grades,
+        )
+        for u in users:
+            Notification.objects.create(
+                user=u,
+                message=message[:250],
+                url='/kurs/odevlerim/',
+            )
+        messages.success(request, f'Duyuru {len(users)} öğrenciye gönderildi.')
+        return redirect('assignment_list')
+    return render(request, 'courses/assignment_announcement.html', {
+        'all_departments': all_departments,
+        'all_grades': all_grades,
+    })
+
+
 @login_required
 def assignment_list(request, course_id=None):
     """Akademisyen: ders bazlı veya tüm ödevler listesi (ders + kişi bazlı)."""
@@ -2256,7 +2415,7 @@ def assignment_create_person(request):
     from courses.models import Assignment, AssignmentMaterial
     from courses.forms import AssignmentForm
 
-    all_departments = _all_departments_flat()
+    all_departments = _departments_for_teacher(request.user)
     all_grades = [(i, f'{i}. Sınıf') for i in range(1, 7)]
 
     if request.method == 'POST':
@@ -2264,6 +2423,13 @@ def assignment_create_person(request):
         grades = [int(x) for x in request.POST.getlist('grades') if x.isdigit()]
         if not departments and not grades:
             messages.error(request, 'En az bir bölüm veya sınıf seçin.')
+            return render(request, 'courses/assignment_create_person.html', {
+                'form': AssignmentForm(request.POST),
+                'all_departments': all_departments,
+                'all_grades': all_grades,
+            })
+        if not _teacher_department_check(request.user, departments):
+            messages.error(request, 'Seçtiğiniz bölümlerden biri size atanmamış. Sadece sorumlu olduğunuz bölümleri seçebilirsiniz.')
             return render(request, 'courses/assignment_create_person.html', {
                 'form': AssignmentForm(request.POST),
                 'all_departments': all_departments,
@@ -2495,24 +2661,36 @@ def assignment_detail_student(request, assignment_id):
     })
 
 
-@login_required
-def assignment_download_material(request, material_id):
-    """Ödev materyalini indir (hocanın eklediği)."""
-    from courses.models import AssignmentMaterial
-    material = get_object_or_404(AssignmentMaterial, id=material_id)
+def _assignment_material_can_download(request, material):
+    """Ödev materyalini bu kullanıcı indirebilir mi?"""
     assignment = material.assignment
     course = assignment.course
     if request.user.role == User.Roles.TEACHER:
         if course and course.teacher == request.user:
-            return serve_file(material.file)
-        if not course and assignment.created_by == request.user:
-            return serve_file(material.file)
+            return True
+        if not course and assignment.created_by_id == request.user.id:
+            return True
     if request.user.role in [User.Roles.STUDENT, User.Roles.GUEST_STUDENT]:
         if course and Enrollment.objects.filter(user=request.user, course=course, status=Enrollment.Status.APPROVED).exists():
-            return serve_file(material.file)
+            return True
         if not course and _student_can_see_assignment(assignment, request.user):
-            return serve_file(material.file)
-    return HttpResponseForbidden('Erişim yetkiniz yok.')
+            return True
+    return False
+
+
+@login_required
+def assignment_download_material(request, material_id):
+    """Ödev materyalini indir (hocanın eklediği); indirme kaydı oluşturulur."""
+    from courses.models import AssignmentMaterial, AssignmentMaterialDownload
+    material = get_object_or_404(AssignmentMaterial, id=material_id)
+    if not _assignment_material_can_download(request, material):
+        return HttpResponseForbidden('Erişim yetkiniz yok.')
+    ip = (request.META.get('HTTP_X_FORWARDED_FOR') or request.META.get('REMOTE_ADDR') or '').split(',')[0].strip()[:45]
+    user_agent = (request.META.get('HTTP_USER_AGENT') or '')[:500]
+    AssignmentMaterialDownload.objects.create(
+        material=material, user=request.user, ip_address=ip, user_agent=user_agent
+    )
+    return serve_file(material.file)
 
 
 @login_required
@@ -2528,6 +2706,65 @@ def assignment_download_submission_file(request, file_id):
     if not is_owner:
         return HttpResponseForbidden('Erişim yetkiniz yok.')
     return serve_file(subfile.file)
+
+
+def _assignment_material_teacher_can_manage(material, user):
+    """Akademisyen bu ödev materyalinin indirenler listesini görebilir mi?"""
+    if user.role != User.Roles.TEACHER:
+        return False
+    assignment = material.assignment
+    course = assignment.course
+    return (course and course.teacher == user) or (not course and assignment.created_by_id == user.id)
+
+
+@login_required
+def assignment_material_download_logs(request, material_id):
+    """Akademisyen: Ödev materyalini indirenlerin listesi."""
+    from courses.models import AssignmentMaterial, AssignmentMaterialDownload
+    material = get_object_or_404(AssignmentMaterial, id=material_id)
+    if not _assignment_material_teacher_can_manage(material, request.user):
+        return HttpResponseForbidden('Erişim yetkiniz yok.')
+    logs = AssignmentMaterialDownload.objects.filter(material=material).select_related('user').order_by('-downloaded_at')
+    assignment = material.assignment
+    course = assignment.course
+    return render(request, 'courses/assignment_material_download_logs.html', {
+        'material': material,
+        'assignment': assignment,
+        'course': course,
+        'logs': logs,
+    })
+
+
+@login_required
+def assignment_material_download_logs_download(request, material_id):
+    """Akademisyen: Ödev materyalini indirenler listesini Word olarak indir (logo, kurum adı, tablo)."""
+    from courses.models import AssignmentMaterial, AssignmentMaterialDownload
+    material = get_object_or_404(AssignmentMaterial, id=material_id)
+    if not _assignment_material_teacher_can_manage(material, request.user):
+        return HttpResponseForbidden('Erişim yetkiniz yok.')
+    logs = AssignmentMaterialDownload.objects.filter(material=material).select_related('user').order_by('-downloaded_at')
+    headers = ['#', 'Öğrenci / Kullanıcı', 'E-posta', 'İndirme Tarihi', 'IP Adresi', 'Tarayıcı/Cihaz']
+    rows = []
+    for i, log in enumerate(logs, 1):
+        rows.append([
+            str(i),
+            log.user.get_full_name() or log.user.username or '',
+            log.user.email or '',
+            log.downloaded_at.strftime('%d.%m.%Y %H:%M') if log.downloaded_at else '',
+            log.ip_address or '',
+            (log.user_agent or '')[:400],
+        ])
+    safe_title = "".join(c if c.isalnum() or c in ' -_' else '_' for c in (material.title or material.file.name or 'materyal'))[:60]
+    subtitle = f'Ödev: {material.assignment.title} — Materyal: {material.title or material.file.name}'
+    if material.assignment.course:
+        subtitle = f'Ders: {material.assignment.course.name} — ' + subtitle
+    return _docx_professional_table_response(
+        f'odev_materyal_indirenler_{safe_title}.docx',
+        f'Ödev Materyali İndirenler — {material.title or material.file.name}',
+        headers,
+        rows,
+        subtitle=subtitle,
+    )
 
 
 @login_required

@@ -15,6 +15,23 @@
 <p class="text-muted small mb-3"><strong>Kayıt ID:</strong> {{ object.pk }}</p>
 {% endif %}
 
+{% if app_label == 'accounts' and model_name == 'User' and object and object.role == 'teacher' %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <h2 class="h6 fw-bold mb-3 text-primary">Sorumlu olduğu bölümler</h2>
+        {% if responsible_departments_display %}
+        <ul class="list-unstyled mb-0 d-flex flex-wrap gap-2">
+            {% for dept in responsible_departments_display %}
+            <li><span class="badge bg-primary">{{ dept }}</span></li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted mb-0 small">Henüz atanmamış — akademisyen tüm bölümlerde ders açıp ödev verebilir.</p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
 <div class="card border-0">
     <div class="card-body">
         <form method="post" enctype="multipart/form-data">
@@ -24,10 +41,23 @@
             {% endif %}
             {% for field in form %}
                 <div class="mb-3">
+                    {% if field.name == 'responsible_departments' and department_faculty_map %}
+                        <label class="form-label">Fakülte / Yüksekokul</label>
+                        <select class="form-select form-select-sm mb-2" id="responsible-dept-faculty-filter" aria-label="Bölüm listesini fakülteye göre filtrele">
+                            <option value="">Tümünü göster</option>
+                            {% for code, label in faculty_choices %}
+                            <option value="{{ code }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="department-select-wrap">
+                    {% endif %}
                     <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
                     {{ field }}
                     {% if field.help_text %}<small class="form-text text-muted">{{ field.help_text }}</small>{% endif %}
                     {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors }}</div>{% endif %}
+                    {% if field.name == 'responsible_departments' and department_faculty_map %}
+                        </div>
+                    {% endif %}
                 </div>
             {% endfor %}
             <div class="d-flex gap-2 mt-4">
@@ -37,4 +67,28 @@
         </form>
     </div>
 </div>
+{% if department_faculty_map %}
+{{ department_faculty_map|json_script:"departmentFacultyMap" }}
+<script>
+(function() {
+    var wrap = document.querySelector('.department-select-wrap');
+    if (!wrap) return;
+    var select = wrap.querySelector('select[multiple]');
+    var facultyFilter = document.getElementById('responsible-dept-faculty-filter');
+    var mapEl = document.getElementById('departmentFacultyMap');
+    var departmentFacultyMap = mapEl ? JSON.parse(mapEl.textContent || '{}') : {};
+    if (!select || !facultyFilter) return;
+    function applyFilter() {
+        var fac = facultyFilter.value || '';
+        var options = select.querySelectorAll('option');
+        options.forEach(function(opt) {
+            var match = fac === '' || departmentFacultyMap[opt.value] === fac;
+            opt.style.display = match ? '' : 'none';
+        });
+    }
+    facultyFilter.addEventListener('change', applyFilter);
+    applyFilter();
+})();
+</script>
+{% endif %}
 {% endblock %}

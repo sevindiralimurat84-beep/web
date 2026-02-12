@@ -690,6 +690,43 @@ class Assignment(models.Model):
         return self.max_file_size_mb * 1024 * 1024
 
 
+class AssignmentAnnouncement(models.Model):
+    """Ödev duyurusu: akademisyenin bölüm/sınıf hedef kitleye gönderdiği duyuru (kayıt + bildirim)."""
+    title = models.CharField(_('Başlık'), max_length=200, blank=True)
+    message = models.TextField(_('Mesaj'))
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_('Oluşturan'),
+        on_delete=models.CASCADE,
+        related_name='created_assignment_announcements'
+    )
+    target_departments = models.JSONField(
+        _('Hedef bölümler'),
+        default=list,
+        blank=True,
+        help_text=_('Duyurunun gittiği bölüm adları listesi.')
+    )
+    target_grades = models.JSONField(
+        _('Hedef sınıflar'),
+        default=list,
+        blank=True,
+        help_text=_('Hedef sınıf numaraları (1-6).')
+    )
+    created_at = models.DateTimeField(_('Oluşturulma'), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _('Ödev duyurusu')
+        verbose_name_plural = _('Ödev duyuruları')
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['-created_at']),
+            models.Index(fields=['created_by']),
+        ]
+
+    def __str__(self):
+        return (self.title or self.message[:50] or '-') + f' ({self.created_at.strftime("%d.%m.%Y")})'
+
+
 class AssignmentMaterial(models.Model):
     """Ödeve hocanın eklediği materyal (PDF, döküman vb.)."""
     assignment = models.ForeignKey(
@@ -715,6 +752,34 @@ class AssignmentMaterial(models.Model):
 
     def __str__(self):
         return self.title or self.file.name
+
+
+class AssignmentMaterialDownload(models.Model):
+    """Ödev materyali indirme kaydı: öğrenci/hoca materyali indirdiğinde loglanır."""
+    material = models.ForeignKey(
+        AssignmentMaterial,
+        verbose_name=_('Materyal'),
+        on_delete=models.CASCADE,
+        related_name='download_logs'
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_('İndiren'),
+        on_delete=models.CASCADE,
+        related_name='assignment_material_downloads'
+    )
+    downloaded_at = models.DateTimeField(_('İndirme tarihi'), auto_now_add=True)
+    ip_address = models.CharField(_('IP adresi'), max_length=45, blank=True)
+    user_agent = models.CharField(_('Tarayıcı/Cihaz'), max_length=500, blank=True)
+
+    class Meta:
+        verbose_name = _('Ödev materyali indirme kaydı')
+        verbose_name_plural = _('Ödev materyali indirme kayıtları')
+        ordering = ['-downloaded_at']
+        indexes = [
+            models.Index(fields=['material']),
+            models.Index(fields=['user', 'material']),
+        ]
 
 
 class AssignmentSubmission(models.Model):

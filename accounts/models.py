@@ -48,6 +48,14 @@ class User(AbstractUser):
     first_name = models.CharField(_('Ad'), max_length=150)
     last_name = models.CharField(_('Soyad'), max_length=150)
 
+    # Akademisyen için: yalnızca bu bölümlerde ders/ödev oluşturabilir (yönetici atar). Boş = tüm bölümler (geriye dönük uyum).
+    responsible_departments = models.JSONField(
+        _('Sorumlu bölümler'),
+        default=list,
+        blank=True,
+        help_text=_('Akademisyen sadece bu bölümlerde ders açar ve ödev verir. Boş bırakılırsa tüm bölümler kabul edilir.')
+    )
+
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
 

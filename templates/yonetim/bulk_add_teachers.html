@@ -1,0 +1,78 @@
+{% extends "yonetim/base.html" %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'yonetim:dashboard' %}">Kontrol Paneli</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'yonetim:model_list' app_label='accounts' model_name='User' %}">Kullanıcılar</a></li>
+        <li class="breadcrumb-item active">{{ page_title }}</li>
+    </ol>
+</nav>
+
+<h1 class="h4 mb-2 fw-bold">{{ page_title }}</h1>
+<p class="text-muted small mb-4">Akademisyenler sadece yönetici tarafından eklenir. Eklenen her akademisyene sorumlu olduğu bölümler atanır; ders ve ödev işlemleri yalnızca bu bölümler üzerinden yapılır.</p>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+            <div class="row">
+                <div class="col-md-6 mb-4">
+                    <label for="{{ form.emails.id_for_label }}" class="form-label fw-bold">{{ form.emails.label }} <span class="text-danger">*</span></label>
+                    {{ form.emails }}
+                    <div class="form-text">{{ form.emails.help_text }}</div>
+                    {% if form.emails.errors %}<div class="invalid-feedback d-block">{{ form.emails.errors }}</div>{% endif %}
+                </div>
+                <div class="col-md-6 mb-4 department-select-wrap">
+                    <label class="form-label fw-bold">Fakülte / Yüksekokul</label>
+                    <select class="form-select form-select-sm mb-2" id="faculty-filter" aria-label="Bölüm listesini fakülteye göre filtrele">
+                        <option value="">Tümünü göster</option>
+                        {% for code, label in faculty_choices %}
+                        <option value="{{ code }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <label for="{{ form.responsible_departments.id_for_label }}" class="form-label fw-bold">{{ form.responsible_departments.label }} <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control form-control-sm mb-2" id="department-search" placeholder="Bölüm ara..." autocomplete="off" aria-label="Bölüm listesinde ara">
+                    {{ form.responsible_departments }}
+                    <div class="form-text">{{ form.responsible_departments.help_text }}</div>
+                    {% if form.responsible_departments.errors %}<div class="invalid-feedback d-block">{{ form.responsible_departments.errors }}</div>{% endif %}
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-3">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-person-plus"></i> Akademisyenleri Ekle</button>
+                <a href="{% url 'yonetim:model_list' app_label='accounts' model_name='User' %}" class="btn btn-outline-secondary">İptal</a>
+            </div>
+        </form>
+    </div>
+</div>
+{{ department_faculty_map|json_script:"departmentFacultyMap" }}
+<script>
+(function() {
+    var wrap = document.querySelector('.department-select-wrap');
+    if (!wrap) return;
+    var select = wrap.querySelector('select[multiple]');
+    var search = document.getElementById('department-search');
+    var facultyFilter = document.getElementById('faculty-filter');
+    var mapEl = document.getElementById('departmentFacultyMap');
+    var departmentFacultyMap = mapEl ? JSON.parse(mapEl.textContent || '{}') : {};
+
+    function applyFilters() {
+        var q = (search && search.value) ? (search.value || '').toLowerCase().trim() : '';
+        var fac = facultyFilter ? (facultyFilter.value || '') : '';
+        var options = select.querySelectorAll('option');
+        options.forEach(function(opt) {
+            var text = (opt.textContent || '').toLowerCase();
+            var matchSearch = q === '' || text.indexOf(q) !== -1;
+            var matchFac = fac === '' || departmentFacultyMap[opt.value] === fac;
+            opt.style.display = matchSearch && matchFac ? '' : 'none';
+        });
+    }
+    if (search) search.addEventListener('input', applyFilters);
+    if (facultyFilter) facultyFilter.addEventListener('change', applyFilters);
+    applyFilters();
+})();
+</script>
+{% endblock %}

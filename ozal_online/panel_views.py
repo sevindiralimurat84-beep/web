@@ -15,6 +15,7 @@ from django.apps import apps
 from django.forms import modelform_factory
 from django.http import Http404
 
+from django.http import HttpResponseForbidden
 from .panel_config import (
     PANEL_MENU,
     PANEL_LIST_DISPLAY,
@@ -387,6 +388,12 @@ def model_add(request, app_label, model_name):
         'model_name': model_name,
         'page_title': f'{Model._meta.verbose_name} Ekle',
     }
+    if (app_label, model_name) == ('accounts', 'User') and 'responsible_departments' in form.fields:
+        from accounts.forms import get_faculty_filter_for_departments
+        faculty_choices, department_faculty_map = get_faculty_filter_for_departments()
+        context['faculty_choices'] = faculty_choices
+        context['department_faculty_map'] = department_faculty_map
+        context['responsible_departments_display'] = []
     return render(request, 'yonetim/model_form.html', context)
 
 
@@ -473,6 +480,13 @@ def model_change(request, app_label, model_name, pk):
         'model_name': model_name,
         'page_title': str(obj),
     }
+    if (app_label, model_name) == ('accounts', 'User') and 'responsible_departments' in form.fields:
+        from accounts.forms import get_faculty_filter_for_departments
+        faculty_choices, department_faculty_map = get_faculty_filter_for_departments()
+        context['faculty_choices'] = faculty_choices
+        context['department_faculty_map'] = department_faculty_map
+        # Akademisyenin sorumlu olduğu bölümleri ayrı göstermek için (mevcut değerler)
+        context['responsible_departments_display'] = list(getattr(obj, 'responsible_departments', None) or [])
     return render(request, 'yonetim/model_form.html', context)
 
 
@@ -502,3 +516,84 @@ def model_delete(request, app_label, model_name, pk):
         'page_title': 'Sil',
     }
     return render(request, 'yonetim/model_confirm_delete.html', context)
+
+
+@staff_required
+def bulk_add_teachers(request):
+    """Toplu akademisyen ekleme: sadece yönetici (süper admin). E-posta listesi + sorumlu bölümler zorunlu."""
+    if not request.user.is_superuser:
+        return HttpResponseForbidden('Bu sayfaya sadece Süper Admin erişebilir.')
+    from django import forms
+    from accounts.models import User
+    from accounts.forms import _all_department_choices_for_panel, get_faculty_filter_for_departments
+
+    class BulkTeacherForm(forms.Form):
+        emails = forms.CharField(
+            label='E-posta listesi (her satıra bir e-posta; isteğe bağlı: email;Ad;Soyad)',
+            widget=forms.Textarea(attrs={'class': 'form-control font-monospace', 'rows': 12, 'placeholder': 'akademisyen1@mtu.edu.tr\nakademisyen2@mtu.edu.tr;Ahmet;Yılmaz'}),
+            help_text='Her satırda bir akademisyen. Sadece e-posta veya "e-posta;Ad;Soyad" formatında.'
+        )
+        responsible_departments = forms.MultipleChoiceField(
+            label='Sorumlu bölümler (tüm eklenen akademisyenlere atanır)',
+            choices=[],
+            required=True,
+            widget=forms.SelectMultiple(attrs={'class': 'form-select', 'size': 14}),
+            help_text='Bu akademisyenler sadece seçtiğiniz bölümlerde ders açıp ödev verebilir. En az bir bölüm seçin. Ctrl (Windows/Linux) veya Cmd (Mac) ile birden fazla bölüm seçebilirsiniz.'
+        )
+
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.fields['responsible_departments'].choices = _all_department_choices_for_panel()
+
+    if request.method == 'POST':
+        form = BulkTeacherForm(request.POST)
+        if form.is_valid():
+            departments = form.cleaned_data['responsible_departments']
+            if not departments:
+                form.add_error('responsible_departments', 'En az bir bölüm seçin.')
+            else:
+                raw = (form.cleaned_data['emails'] or '').strip()
+                lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
+                created = 0
+                skipped = []
+                for line in lines:
+                    parts = [p.strip() for p in line.split(';', 2)]
+                    email = (parts[0] or '').strip().lower()
+                    if not email:
+                        continue
+                    email = User.objects.normalize_email(email)
+                    if User.objects.filter(email__iexact=email).exists():
+                        skipped.append(email)
+                        continue
+                    first_name = (parts[1] if len(parts) > 1 else '').strip() or email.split('@')[0]
+                    last_name = (parts[2] if len(parts) > 2 else '').strip() or ''
+                    user = User(
+                        email=email,
+                        first_name=first_name[:150],
+                        last_name=last_name[:150],
+                        role=User.Roles.TEACHER,
+                        responsible_departments=list(departments),
+                    )
+                    user.set_unusable_password()
+                    user.save()
+                    created += 1
+                if created:
+                    messages.success(request, f'{created} akademisyen eklendi. Giriş için şifre sıfırlama kullanmaları gerekir.')
+                if skipped:
+                    messages.warning(request, f'Zaten kayıtlı oldukları için atlandı: {", ".join(skipped[:5])}{"..." if len(skipped) > 5 else ""}.')
+                if not created and not skipped and lines:
+                    messages.error(request, 'Geçerli e-posta satırı bulunamadı veya hepsi zaten kayıtlı.')
+                elif created or skipped:
+                    return redirect('yonetim:model_list', app_label='accounts', model_name='User')
+    else:
+        form = BulkTeacherForm()
+
+    faculty_choices, department_faculty_map = get_faculty_filter_for_departments()
+    context = {
+        'panel_menu': get_panel_menu(request),
+        'form': form,
+        'page_title': 'Toplu Akademisyen Ekle',
+        'faculty_choices': faculty_choices,
+        'department_faculty_map': department_faculty_map,
+    }
+    return render(request, 'yonetim/bulk_add_teachers.html', context)

@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Ödev Materyali İndirenler - {{ material.title|default:material.file.name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2 class="mb-2"><i class="bi bi-download"></i> Ödev Materyali İndirenler</h2>
+      <p class="mb-0 opacity-75">{{ material.title|default:material.file.name }} — {{ assignment.title }}{% if course %} ({{ course.name }}){% else %} — Kişi bazlı ödev{% endif %}</p>
+    </div>
+    <div class="d-flex gap-2 mt-3 mt-md-0">
+      <a href="{% url 'assignment_material_download_logs_download' material.id %}" class="btn btn-primary">
+        <i class="bi bi-file-earmark-word"></i> Listeyi İndir (Word)
+      </a>
+      <a href="{% url 'assignment_detail_teacher' assignment.id %}" class="btn btn-light border text-decoration-none">
+        <i class="bi bi-arrow-left"></i> Ödeve Dön
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header bg-light d-flex justify-content-between align-items-center flex-wrap">
+    <span><i class="bi bi-list-ul"></i> İndirme listesi — <strong>{{ material.title|default:material.file.name }}</strong></span>
+    <a href="{% url 'assignment_material_download_logs_download' material.id %}" class="btn btn-sm btn-primary"><i class="bi bi-download"></i> Word İndir</a>
+  </div>
+  <div class="card-body">
+    {% if logs %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-sm">
+          <thead class="table-light">
+            <tr>
+              <th>#</th>
+              <th><i class="bi bi-person"></i> Kullanıcı</th>
+              <th><i class="bi bi-envelope"></i> E-posta</th>
+              <th><i class="bi bi-clock"></i> İndirme Tarihi</th>
+              <th><i class="bi bi-globe"></i> IP</th>
+              <th><i class="bi bi-display"></i> Tarayıcı / Cihaz</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in logs %}
+              <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ log.user.get_full_name|default:log.user.username }}</td>
+                <td>{{ log.user.email|default:"—" }}</td>
+                <td>{{ log.downloaded_at|date:"d.m.Y H:i" }}</td>
+                <td><code class="small">{{ log.ip_address|default:"—" }}</code></td>
+                <td class="small text-muted" style="max-width: 320px;">{{ log.user_agent|default:"—"|truncatechars:80 }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="text-muted small mb-0 mt-2">Toplam {{ logs|length }} indirme kaydı. Word belgesi okul logosu, kurum adı, ders/ödev bilgisi ve tablo içerir.</p>
+    {% else %}
+      <div class="text-center py-4 text-muted">
+        <i class="bi bi-download display-6"></i>
+        <p class="mb-0 mt-2">Bu materyali henüz indiren olmadı.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

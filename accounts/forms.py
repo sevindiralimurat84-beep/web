@@ -4,13 +4,55 @@ from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, SetPasswordForm
 from .models import User, StudentProfile, PasswordResetCode, RegisterCode
 from courses.forms import CourseCreateForm
+from courses.models import Course
+
+
+def _all_department_choices_for_panel():
+    """Yönetim paneli: tüm bölüm listesi (sorumlu bölümler çoklu seçim için)."""
+    choices = []
+    for dept_list in CourseCreateForm.FACULTY_TO_DEPARTMENTS.values():
+        for value, label in dept_list:
+            choices.append((value, label))
+    return choices
+
+
+def get_faculty_filter_for_departments():
+    """
+    Sorumlu bölümler alanında fakülte/yüksekokul ile filtreleme için veri döner.
+    Returns:
+        tuple: (faculty_choices, department_faculty_map)
+        - faculty_choices: [(code, label), ...] sadece FACULTY_TO_DEPARTMENTS'ta olan fakülteler
+        - department_faculty_map: { bölüm_değeri: fakülte_kodu }
+    """
+    fac_to_depts = CourseCreateForm.FACULTY_TO_DEPARTMENTS
+    fac_labels = dict(Course.Faculty.choices)
+    faculty_choices = [(code, fac_labels.get(code, code)) for code in fac_to_depts.keys()]
+    department_faculty_map = {}
+    for fac_code, dept_list in fac_to_depts.items():
+        for dept_value, _ in dept_list:
+            department_faculty_map[dept_value] = fac_code
+    return faculty_choices, department_faculty_map
 
 
 class PanelUserForm(forms.ModelForm):
-    """Yönetim paneli kullanıcı formu: alan bazlı doğrulama (e-posta tekil, zorunlu alanlar)."""
+    """Yönetim paneli kullanıcı formu: e-posta tekil, akademisyen için sorumlu bölümler çoklu seçim."""
     class Meta:
         model = User
         exclude = ('password', 'last_login', 'date_joined')
+
+    responsible_departments = forms.MultipleChoiceField(
+        label='Sorumlu bölümler (akademisyen)',
+        choices=[],
+        required=False,
+        widget=forms.SelectMultiple(attrs={'class': 'form-select', 'size': '12'}),
+        help_text='Akademisyen sadece bu bölümlerde ders açar ve ödev verir. Boş = tüm bölümler. Sadece rol Akademisyen iken anlamlıdır.'
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['responsible_departments'].choices = _all_department_choices_for_panel()
+        if self.instance and self.instance.pk and getattr(self.instance, 'responsible_departments', None):
+            self.initial['responsible_departments'] = self.instance.responsible_departments
 
     def clean_email(self):
         email = self.cleaned_data.get('email')
@@ -23,6 +65,13 @@ class PanelUserForm(forms.ModelForm):
         if qs.exists():
             raise forms.ValidationError('Bu e-posta adresi zaten kayıtlı.')
         return email
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        obj.responsible_departments = list(self.cleaned_data.get('responsible_departments') or [])
+        if commit:
+            obj.save()
+        return obj
 
 
 class AdminUserCreationForm(forms.ModelForm):

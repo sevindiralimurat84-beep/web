@@ -189,7 +189,7 @@
                             <div class="nav-group-items collapse" id="nav-{{ item.key }}">
                             {% for sub in item.items %}
                                 {% if sub.url_name %}
-                                <a class="nav-link {% if request.resolver_match.url_name == 'settings_preview' %}active{% endif %}" href="{% url sub.url_name %}">
+                                <a class="nav-link {% if sub.view_name and request.resolver_match.url_name == sub.view_name %}active{% endif %}" href="{% url sub.url_name %}">
                                     <i class="bi bi-circle-fill" style="font-size: 0.35rem;"></i>
                                     <span>{{ sub.label }}</span>
                                 </a>

@@ -156,58 +156,84 @@ class AuditLogMiddleware:
             clear_current_request()
 
         try:
-            # Yönetim paneli değişikliklerini logla (add/change/delete; model ve pk ile izlenebilir)
+            from ozal_online.models import LogEntry, SiteSettings
+            settings_obj = SiteSettings.load()
+            if not settings_obj.logging_enabled:
+                return response
+
+            ua = get_user_agent(request)
+            path = request.path or ""
+
+            # 1) Yönetim paneli değişikliklerini logla (add/change/delete; model ve pk ile izlenebilir)
             if (
-                request.path.startswith("/yonetim/")
+                path.startswith("/yonetim/")
                 and request.method == "POST"
                 and request.user.is_authenticated
-                and self._panel_change_re.match(request.path)
+                and self._panel_change_re.match(path)
                 and response.status_code in (200, 302)
             ):
-                from ozal_online.models import LogEntry, SiteSettings
+                parts = path.strip('/').split('/')
+                app_label = parts[1] if len(parts) > 1 else ''
+                model_name = parts[2] if len(parts) > 2 else ''
+                action, pk = '', None
+                if len(parts) >= 4:
+                    if parts[3] == 'add':
+                        action = 'add'
+                    elif len(parts) >= 5 and parts[4] in ('change', 'delete'):
+                        try:
+                            pk = int(parts[3])
+                            action = parts[4]
+                        except (ValueError, IndexError):
+                            pass
+                detail_msg = f"{app_label}.{model_name}"
+                if pk is not None:
+                    detail_msg += f" pk={pk} action={action}"
+                else:
+                    detail_msg += f" action={action or 'add'}"
+                LogEntry.create_log(
+                    level=LogEntry.LogLevel.INFO,
+                    message="PANEL_CHANGE",
+                    module="yonetim",
+                    user=request.user,
+                    ip_address=get_client_ip(request),
+                    request_path=path,
+                    request_method=request.method,
+                    detail=detail_msg,
+                    user_agent=ua,
+                    extra_data={
+                        "status_code": response.status_code,
+                        "user_agent": ua,
+                        "app_label": app_label,
+                        "model_name": model_name,
+                        "action": action or "add",
+                        "pk": pk,
+                        "post_keys": sorted(list(request.POST.keys()))[:50],
+                    },
+                )
+                return response
 
-                settings_obj = SiteSettings.load()
-                if settings_obj.logging_enabled:
-                    ua = get_user_agent(request)
-                    # Path'ten model ve pk çıkar: /yonetim/app/model/add/ veya /yonetim/app/model/123/change/
-                    parts = request.path.strip('/').split('/')
-                    app_label = parts[1] if len(parts) > 1 else ''
-                    model_name = parts[2] if len(parts) > 2 else ''
-                    action, pk = '', None
-                    if len(parts) >= 4:
-                        if parts[3] == 'add':
-                            action = 'add'
-                        elif len(parts) >= 5 and parts[4] in ('change', 'delete'):
-                            try:
-                                pk = int(parts[3])
-                                action = parts[4]
-                            except (ValueError, IndexError):
-                                pass
-                    detail_msg = f"{app_label}.{model_name}"
-                    if pk is not None:
-                        detail_msg += f" pk={pk} action={action}"
-                    else:
-                        detail_msg += f" action={action or 'add'}"
-                    LogEntry.create_log(
-                        level=LogEntry.LogLevel.INFO,
-                        message="PANEL_CHANGE",
-                        module="yonetim",
-                        user=request.user,
-                        ip_address=get_client_ip(request),
-                        request_path=request.path,
-                        request_method=request.method,
-                        detail=detail_msg,
-                        user_agent=ua,
-                        extra_data={
-                            "status_code": response.status_code,
-                            "user_agent": ua,
-                            "app_label": app_label,
-                            "model_name": model_name,
-                            "action": action or "add",
-                            "pk": pk,
-                            "post_keys": sorted(list(request.POST.keys()))[:50],
-                        },
-                    )
+            # 2) Sitedeki tüm anlamlı istekleri logla (giriş/çıkış sinyallerle zaten loglanıyor; diğer POST/PUT/PATCH/DELETE)
+            if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+                if path.startswith("/static/") or path.startswith("/media/") or path == "/favicon.ico":
+                    return response
+                user = getattr(request, "user", None)
+                user_id = user.pk if (user and getattr(user, "is_authenticated", False)) else None
+                detail_short = (path[:200] + "…") if len(path) > 200 else path
+                LogEntry.create_log(
+                    level=LogEntry.LogLevel.INFO,
+                    message="SITE_ACTION",
+                    module="site",
+                    user=user if user_id else None,
+                    ip_address=get_client_ip(request),
+                    request_path=path[:500],
+                    request_method=request.method,
+                    detail=detail_short,
+                    user_agent=ua,
+                    extra_data={
+                        "status_code": response.status_code,
+                        "user_agent": ua,
+                    },
+                )
         except Exception:
             # Log sistemi hiçbir zaman isteği bozmasın
             pass
