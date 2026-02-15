@@ -26,7 +26,12 @@
       {% elif all_results_published %}
       <span class="badge bg-success fs-6"><i class="bi bi-check-circle"></i> Sonuçlar yayınlandı</span>
       {% endif %}
-      <a href="{% url 'exam_detail' exam.id %}" class="btn btn-light">
+      {% if has_any_result %}
+      <a href="{% url 'exam_results_download' exam.id %}" class="btn btn-light text-decoration-none">
+        <i class="bi bi-file-earmark-word"></i> Word olarak indir
+      </a>
+      {% endif %}
+      <a href="{% url 'exam_detail' exam.id %}" class="btn btn-light text-decoration-none">
         <i class="bi bi-arrow-left"></i> Geri Dön
       </a>
     </div>

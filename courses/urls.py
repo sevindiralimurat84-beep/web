@@ -10,7 +10,7 @@ from .views import (
     mark_all_notifications_read, delete_all_notifications,
     request_enrollment,
     join_meet_and_mark_attendance, start_course, stop_course,
-    exam_list, create_exam, exam_edit, exam_detail, exam_question_edit, exam_results, exam_result_grade,
+    exam_list, create_exam, exam_edit, exam_detail, exam_question_edit, exam_results, exam_results_download, exam_result_grade,
     student_exam_list, take_exam, exam_result_view,
     assignment_list, assignment_create, assignment_create_person, assignment_announcement, assignment_edit, assignment_detail_teacher,
     assignment_list_student, assignment_detail_student,
@@ -64,6 +64,7 @@ urlpatterns = [
     path('akademisyen/sinav/<int:exam_id>/', exam_detail, name='exam_detail'),
     path('akademisyen/sinav/<int:exam_id>/soru/<int:question_id>/duzenle/', exam_question_edit, name='exam_question_edit'),
     path('akademisyen/sinav/<int:exam_id>/sonuclar/', exam_results, name='exam_results'),
+    path('akademisyen/sinav/<int:exam_id>/sonuclar/indir/', exam_results_download, name='exam_results_download'),
     path('akademisyen/sinav/<int:exam_id>/sonuc/<int:result_id>/puanla/', exam_result_grade, name='exam_result_grade'),
     # Sınav URL'leri (Öğrenci)
     path('sinavlar/', student_exam_list, name='student_exam_list'),

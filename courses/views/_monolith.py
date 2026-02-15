@@ -18,6 +18,7 @@ from django.utils._os import safe_join
 import os
 import io
 from datetime import datetime
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 
@@ -1005,6 +1006,14 @@ def course_attendance(request, course_id):
     return render(request, 'courses/course_attendance.html', context)
 
 
+def _safe_filename_part(s, max_len=50):
+    """Dosya adı için güvenli parça: sadece harf, rakam, boşluk, tire, alt çizgi. Uzunluk sınırlı."""
+    if not s:
+        return ''
+    s = "".join(c if c.isalnum() or c in ' -_' else '_' for c in str(s).strip())
+    return s[:max_len].strip(' _') or 'dosya'
+
+
 def _csv_response(filename, rows, encoding='utf-8-sig'):
     """CSV dosyası döndürür (Excel uyumlu, Türkçe karakter için BOM)."""
     import csv
@@ -1086,7 +1095,9 @@ def _docx_professional_table_response(filename, document_title, headers, rows, s
     doc.save(buffer)
     buffer.seek(0)
     response = HttpResponse(buffer.getvalue(), content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
-    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    # Tarayıcının URL'deki "indir" yerine gerçek dosya adını kullanması için RFC 5987
+    safe_name = filename.replace('"', '')
+    response['Content-Disposition'] = f'attachment; filename="{safe_name}"; filename*=UTF-8\'\'{quote(safe_name)}'
     return response
 
 
@@ -1151,9 +1162,9 @@ def course_attendance_download(request, course_id):
             f'{round(attendance_percentage, 1)}%'
         ]
         rows.append(row)
-    safe_name = "".join(c if c.isalnum() or c in ' -_' else '_' for c in course.name)[:80]
+    ders = _safe_filename_part(course.name, 55)
     return _docx_professional_table_response(
-        f'yoklama_{safe_name}.docx', f'Yoklama — {course.name}', headers, rows,
+        f'Yoklama_{ders}.docx', f'Yoklama — {course.name}', headers, rows,
         subtitle=f'Ders: {course.name}'
     )
 
@@ -1266,9 +1277,10 @@ def material_download_logs_download(request, material_id):
             log.ip_address or '',
             (log.user_agent or '')[:400],
         ])
-    safe_title = "".join(c if c.isalnum() or c in ' -_' else '_' for c in material.title)[:60]
+    ders = _safe_filename_part(course.name, 30)
+    materyal = _safe_filename_part(material.title, 40)
     return _docx_professional_table_response(
-        f'materyal_indirenler_{safe_title}.docx',
+        f'Materyal_Indirenler_{ders}_{materyal}.docx',
         f'Materyal İndirenler — {material.title}',
         headers,
         rows,
@@ -1371,9 +1383,10 @@ def recording_view_logs_download(request, recording_id):
             log.user.email or '',
             log.viewed_at.strftime('%d.%m.%Y %H:%M'),
         ])
-    safe_title = "".join(c if c.isalnum() or c in ' -_' else '_' for c in recording.title)[:60]
+    ders = _safe_filename_part(course.name, 30)
+    kayit = _safe_filename_part(recording.title, 40)
     return _docx_professional_table_response(
-        f'kayit_izleyenler_{safe_title}.docx',
+        f'Ders_Kaydi_Izleyenler_{ders}_{kayit}.docx',
         f'Kayıt İzleyenler — {recording.title}',
         headers,
         rows,
@@ -2219,6 +2232,38 @@ def exam_results(request, exam_id):
 
 
 @login_required
+def exam_results_download(request, exam_id):
+    """Akademisyen: Sınav sonuçlarını Word belgesi olarak indirir (diğer Word indirmeleriyle aynı format)."""
+    from courses.models import Exam, ExamResult
+    exam = get_object_or_404(Exam, id=exam_id, created_by=request.user)
+    if request.user.role != User.Roles.TEACHER:
+        return HttpResponseForbidden('Erişim yetkiniz yok.')
+    results = ExamResult.objects.filter(exam=exam).select_related('student').order_by('-score')
+    headers = ['#', 'Öğrenci', 'E-posta', 'Puan (%)', 'Doğru', 'Yanlış', 'Durum', 'Tamamlanma']
+    rows = []
+    for i, r in enumerate(results, 1):
+        rows.append([
+            str(i),
+            r.student.get_full_name() or r.student.email or '',
+            r.student.email or '',
+            str(r.score),
+            str(r.correct_answers),
+            str(r.wrong_answers),
+            'Geçti' if r.is_passed else 'Kaldı',
+            r.completed_at.strftime('%d.%m.%Y %H:%M') if r.completed_at else '-',
+        ])
+    ders = _safe_filename_part(exam.course.name, 30)
+    sinav = _safe_filename_part(exam.title, 40)
+    return _docx_professional_table_response(
+        f'Sinav_Sonuclari_{ders}_{sinav}.docx',
+        f'Sınav Sonuçları — {exam.title}',
+        headers,
+        rows,
+        subtitle=f'Ders: {exam.course.name} — Sınav: {exam.title}',
+    )
+
+
+@login_required
 def exam_result_grade(request, exam_id, result_id):
     """Hoca: Öğrenci sonucunu görüntüle, açık uçlu sorulara puan ver, kaydet."""
     from courses.models import Exam, ExamResult, Question, StudentAnswer
@@ -2754,12 +2799,13 @@ def assignment_material_download_logs_download(request, material_id):
             log.ip_address or '',
             (log.user_agent or '')[:400],
         ])
-    safe_title = "".join(c if c.isalnum() or c in ' -_' else '_' for c in (material.title or material.file.name or 'materyal'))[:60]
+    odev = _safe_filename_part(material.assignment.title, 35)
+    materyal = _safe_filename_part(material.title or material.file.name or 'materyal', 35)
     subtitle = f'Ödev: {material.assignment.title} — Materyal: {material.title or material.file.name}'
     if material.assignment.course:
         subtitle = f'Ders: {material.assignment.course.name} — ' + subtitle
     return _docx_professional_table_response(
-        f'odev_materyal_indirenler_{safe_title}.docx',
+        f'Odev_Materyal_Indirenler_{odev}_{materyal}.docx',
         f'Ödev Materyali İndirenler — {material.title or material.file.name}',
         headers,
         rows,
