@@ -44,7 +44,9 @@
         </form>
       </div>
     </div>
-    <div class="card">
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-4">
       <div class="card-header card-header-minimal d-flex justify-content-between align-items-center">
         <span><i class="bi bi-file-earmark"></i> Ödev Materyalleri</span>
       </div>
@@ -52,7 +54,7 @@
         {% for mat in materials %}
         <div class="d-flex justify-content-between align-items-center border-bottom py-2">
           <div>
-            <a href="{% url 'assignment_download_material' mat.id %}" class="text-decoration-none">{{ mat.title|default:mat.file.name }}</a>
+            <a href="{% url 'assignment_download_material' mat.id %}" class="text-decoration-none" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">{{ mat.title|default:mat.file.name }}</a>
             <small class="text-muted d-block">{{ mat.uploaded_at|date:"d.m.Y H:i" }}</small>
           </div>
           <form method="post" class="d-inline" onsubmit="return confirm('Bu materyali silmek istediğinize emin misiniz?');">
@@ -69,7 +71,7 @@
         <form method="post" enctype="multipart/form-data" class="mt-2">
           {% csrf_token %}
           <input type="hidden" name="action" value="add_material">
-          <div class="input-group">
+          <div class="input-group flex-wrap">
             <input type="text" name="material_title" class="form-control" placeholder="Başlık (isteğe bağlı)">
             <input type="file" name="material_file" class="form-control" required accept=".pdf,.doc,.docx,.ppt,.pptx,.txt">
             <button type="submit" class="btn btn-light border">Ekle</button>

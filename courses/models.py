@@ -438,6 +438,11 @@ class Exam(models.Model):
         default=True,
         help_text=_('Öğrenciler önceki soruya dönebilsin mi? (Hayır ise sadece sonraki soru butonu gösterilir)')
     )
+    shuffle_questions = models.BooleanField(
+        _('Soruları karıştır'),
+        default=False,
+        help_text=_('Seçilirse öğrenciler soruları karışık sırada görür.')
+    )
     start_date = models.DateTimeField(_('Başlangıç Tarihi'))
     end_date = models.DateTimeField(_('Bitiş Tarihi'))
     created_at = models.DateTimeField(_('Oluşturma Tarihi'), auto_now_add=True)

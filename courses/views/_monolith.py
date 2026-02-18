@@ -892,9 +892,32 @@ def bulk_approve_enrollments(request):
 
 
 @login_required
+def course_enrolled_list(request, course_id):
+    """Derse kayıtlı kişileri listele (akademisyen)."""
+    course = get_object_or_404(Course, id=course_id)
+    if request.user.role != User.Roles.TEACHER or course.teacher != request.user:
+        messages.error(request, 'Bu sayfaya erişim yetkiniz yok.')
+        return redirect('teacher_panel')
+    enrollments_qs = Enrollment.objects.filter(course=course).select_related('user').order_by(
+        'status', 'user__first_name', 'user__last_name'
+    )
+    from django.core.paginator import Paginator
+    per_page = getattr(settings, 'PAGINATION_ATTENDANCE_PER_PAGE', 50)
+    paginator = Paginator(enrollments_qs, per_page)
+    page_num = _safe_int(request.GET.get('page'), 1)
+    enrollments_page = paginator.get_page(page_num)
+    page_start = (enrollments_page.number - 1) * per_page + 1 if enrollments_page else 0
+    return render(request, 'courses/course_enrolled_list.html', {
+        'course': course,
+        'enrollments_page': enrollments_page,
+        'page_start': page_start,
+    })
+
+
+@login_required
 def course_attendance(request, course_id):
     from courses.templatetags.date_filters import is_course_time_passed
-    
+
     course = get_object_or_404(Course, id=course_id)
     
     is_teacher = request.user.role == User.Roles.TEACHER and course.teacher == request.user
@@ -1908,11 +1931,13 @@ def create_exam(request):
                     'duration': request.POST.get('duration', '60'),
                     'passing_score': request.POST.get('passing_score', '50'),
                     'allow_going_back': request.POST.get('allow_going_back') in ('on', '1', 'true'),
+                    'shuffle_questions': request.POST.get('shuffle_questions') in ('on', '1', 'true'),
                     'start_date_iso': start_iso,
                 },
             })
         
         allow_going_back = request.POST.get('allow_going_back') in ('on', '1', 'true')
+        shuffle_questions = request.POST.get('shuffle_questions') in ('on', '1', 'true')
         exam = Exam.objects.create(
             course=course,
             title=title,
@@ -1921,6 +1946,7 @@ def create_exam(request):
             total_questions=_safe_int(request.POST.get('total_questions'), 10),
             passing_score=_safe_int(request.POST.get('passing_score'), 50),
             allow_going_back=allow_going_back,
+            shuffle_questions=shuffle_questions,
             start_date=start_date,
             end_date=end_date,
             created_by=request.user
@@ -2003,10 +2029,12 @@ def exam_edit(request, exam_id):
                     'duration': request.POST.get('duration', ''),
                     'passing_score': request.POST.get('passing_score', ''),
                     'allow_going_back': request.POST.get('allow_going_back') in ('on', '1', 'true'),
+                    'shuffle_questions': request.POST.get('shuffle_questions') in ('on', '1', 'true'),
                 },
             })
 
         allow_going_back = request.POST.get('allow_going_back') in ('on', '1', 'true')
+        shuffle_questions = request.POST.get('shuffle_questions') in ('on', '1', 'true')
         exam.course = course
         exam.title = title.strip()
         exam.description = request.POST.get('description', '')
@@ -2014,6 +2042,7 @@ def exam_edit(request, exam_id):
         exam.total_questions = total_questions
         exam.passing_score = _safe_int(request.POST.get('passing_score'), exam.passing_score)
         exam.allow_going_back = allow_going_back
+        exam.shuffle_questions = shuffle_questions
         exam.start_date = start_date
         exam.end_date = end_date
         exam.save()
@@ -2918,13 +2947,16 @@ def take_exam(request, exam_id):
     if existing_result:
         return redirect('exam_result_view', exam_id=exam.id)
     
-    questions = Question.objects.filter(exam=exam).order_by('order').prefetch_related('answers')
+    questions = list(Question.objects.filter(exam=exam).order_by('order').prefetch_related('answers'))
+    if getattr(exam, 'shuffle_questions', False):
+        import random
+        random.shuffle(questions)
     
     if request.method == 'POST':
         # Süre bitince veya "Sınavı Bitir" ile gönderilen cevaplar
         correct = 0
         wrong = 0
-        total = questions.count()
+        total = len(questions)
         answers_to_create = []
 
         has_open_ended = any(q.question_type == Question.QuestionType.OPEN_ENDED for q in questions)

@@ -2,7 +2,7 @@ from django.urls import path
 from .views import (
     my_courses, teacher_panel, join_by_code, approve_enrollment, bulk_approve_enrollments, create_course,
     edit_course, course_announcements, course_announcement_create, bulk_announcement,
-    course_detail, course_detail_by_code, course_attendance, course_attendance_download,
+    course_detail, course_detail_by_code, course_attendance, course_attendance_download, course_enrolled_list,
     upload_material, edit_material, course_materials, view_material, view_material_page, delete_material,
     material_download_logs, material_download_logs_download,
     recording_list, recording_upload, view_recording, recording_view_logs, recording_view_logs_download, recording_serve,
@@ -35,6 +35,7 @@ urlpatterns = [
     path('katilim-talebi/<int:course_id>/', request_enrollment, name='request_enrollment'),
     path('onay/<int:enrollment_id>/<str:decision>/', approve_enrollment, name='approve_enrollment'),
     path('onay/toplu/', bulk_approve_enrollments, name='bulk_approve_enrollments'),
+    path('ders-kayitlilari/<int:course_id>/', course_enrolled_list, name='course_enrolled_list'),
     path('yoklama/<int:course_id>/', course_attendance, name='course_attendance'),
     path('yoklama/<int:course_id>/indir/', course_attendance_download, name='course_attendance_download'),
     path('materyal-yukle/<int:course_id>/', upload_material, name='upload_material'),

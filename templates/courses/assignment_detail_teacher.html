@@ -57,7 +57,7 @@
     <ul class="list-unstyled mb-0">
       {% for mat in materials %}
       <li class="mb-2 d-flex align-items-center flex-wrap gap-2">
-        <a href="{% url 'assignment_download_material' mat.id %}"><i class="bi bi-download"></i> {{ mat.title|default:mat.file.name }}</a>
+        <a href="{% url 'assignment_download_material' mat.id %}" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç"><i class="bi bi-download"></i> {{ mat.title|default:mat.file.name }}</a>
         <a href="{% url 'assignment_material_download_logs' mat.id %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-people"></i> İndirenler</a>
       </li>
       {% endfor %}

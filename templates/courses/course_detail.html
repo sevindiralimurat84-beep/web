@@ -155,7 +155,7 @@
                     {% if rec.description %}
                       <p class="card-text text-muted small mb-2">{{ rec.description }}</p>
                     {% endif %}
-                    <a href="{% url 'view_recording' rec.id %}" class="btn btn-sm btn-primary w-100">
+                    <a href="{% url 'view_recording' rec.id %}" class="btn btn-sm btn-primary w-100" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
                       <i class="bi bi-play-circle"></i> İzle
                     </a>
                   </div>
@@ -212,12 +212,12 @@
             </button>
           {% endif %}
           {% if request.user.role == 'teacher' and course.teacher == request.user %}
-            <a href="{% url 'course_attendance' course.id %}" class="btn btn-primary">
+            <a href="{% url 'course_attendance' course.id %}" class="btn btn-primary" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
               <i class="bi bi-clipboard-check"></i> Yoklama
             </a>
           {% elif can_view_materials and request.user.role != 'teacher' %}
             {# Öğrenci için yoklama butonu - zamanı geçen derslerde de aktif #}
-            <a href="{% url 'course_attendance' course.id %}" class="btn btn-primary">
+            <a href="{% url 'course_attendance' course.id %}" class="btn btn-primary" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
               <i class="bi bi-clipboard-check"></i> Yoklama
             </a>
           {% endif %}

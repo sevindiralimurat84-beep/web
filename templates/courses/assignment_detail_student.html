@@ -47,7 +47,7 @@
         <ul class="list-unstyled mb-0">
           {% for mat in materials %}
           <li class="mb-2">
-            <a href="{% url 'assignment_download_material' mat.id %}" class="btn btn-sm btn-light border">
+            <a href="{% url 'assignment_download_material' mat.id %}" class="btn btn-sm btn-light border" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
               <i class="bi bi-download"></i> {{ mat.title|default:mat.file.name }}
             </a>
           </li>

@@ -63,6 +63,15 @@
           <small class="text-muted">İşareti kaldırırsanız sınavda sadece "Sonraki Soru" gösterilir, geri dönüş olmaz.</small>
         </div>
         
+        <div class="col-md-12">
+          <label class="form-label"><i class="bi bi-shuffle"></i> Soru sırası</label>
+          <div class="form-check">
+            <input type="checkbox" name="shuffle_questions" id="shuffle_questions" class="form-check-input" value="1" {% if form_data and form_data.shuffle_questions %}checked{% endif %}>
+            <label for="shuffle_questions" class="form-check-label">Soruları öğrenciler için karışık sırada göster</label>
+          </div>
+          <small class="text-muted">Seçilirse her öğrenci soruları farklı (karışık) sırada görür.</small>
+        </div>
+        
         <div class="col-md-6">
           <label for="start_date" class="form-label"><i class="bi bi-calendar"></i> Başlangıç Tarihi ve Saati <span class="text-danger">*</span></label>
           <input type="datetime-local" name="start_date" id="start_date" class="form-control" required value="{% if form_data %}{{ form_data.start_date_iso }}{% endif %}">

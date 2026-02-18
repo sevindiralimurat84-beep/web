@@ -220,7 +220,7 @@
                       <i class="bi bi-eye"></i> Detaylar
                     </a>
                     {% if course|is_course_time_passed or course.is_finished %}
-                      <a href="{% url 'course_attendance' course.id %}" class="btn btn-sm btn-info">
+                      <a href="{% url 'course_attendance' course.id %}" class="btn btn-sm btn-info" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
                         <i class="bi bi-clipboard-check"></i> Yoklama
                       </a>
                     {% endif %}

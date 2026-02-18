@@ -32,7 +32,7 @@
               <small class="text-muted"><i class="bi bi-clock"></i> {{ rec.uploaded_at|date:"d.m.Y H:i" }}</small>
             </p>
             <div class="d-flex flex-wrap gap-2">
-              <a href="{% url 'view_recording' rec.id %}" class="btn btn-sm btn-primary">
+              <a href="{% url 'view_recording' rec.id %}" class="btn btn-sm btn-primary" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
                 <i class="bi bi-play-circle"></i> İzle
               </a>
               <a href="{% url 'recording_view_logs' rec.id %}" class="btn btn-sm btn-outline-secondary">

@@ -4,6 +4,8 @@ Rate limiting ve güvenlik middleware'leri
 from django.core.cache import cache
 from django.http import HttpResponseForbidden
 import re
+import time
+import traceback as tbmod
 
 from ozal_online.audit import set_current_request, clear_current_request, get_client_ip, get_user_agent
 
@@ -141,6 +143,7 @@ class AuditLogMiddleware:
     İstek bazlı audit logging:
     - Thread-local içine request koyar (signal'lar request bilgisine erişebilsin)
     - Yönetim panelindeki kritik POST işlemlerini loglar
+    - Sitedeki tüm istekleri (GET dahil) loglar
     """
 
     def __init__(self, get_response):
@@ -148,97 +151,217 @@ class AuditLogMiddleware:
         self._panel_change_re = re.compile(r"^/yonetim/[^/]+/[^/]+/(add/|\d+/(change|delete)/)")
 
     def __call__(self, request):
+        start_ts = time.monotonic()
         set_current_request(request)
         try:
             response = self.get_response(request)
+        except Exception as exc:
+            # İstisnaları da logla (log sistemi asla isteği bozmasın, ama exception'u tekrar yükselt)
+            try:
+                self._safe_log_request(request=request, response=None, start_ts=start_ts, exc=exc)
+            except Exception:
+                pass
+            raise
         finally:
             # process_response aşaması bittiğinde temizle
             clear_current_request()
 
         try:
-            from ozal_online.models import LogEntry, SiteSettings
-            settings_obj = SiteSettings.load()
-            if not settings_obj.logging_enabled:
-                return response
-
-            ua = get_user_agent(request)
-            path = request.path or ""
-
-            # 1) Yönetim paneli değişikliklerini logla (add/change/delete; model ve pk ile izlenebilir)
-            if (
-                path.startswith("/yonetim/")
-                and request.method == "POST"
-                and request.user.is_authenticated
-                and self._panel_change_re.match(path)
-                and response.status_code in (200, 302)
-            ):
-                parts = path.strip('/').split('/')
-                app_label = parts[1] if len(parts) > 1 else ''
-                model_name = parts[2] if len(parts) > 2 else ''
-                action, pk = '', None
-                if len(parts) >= 4:
-                    if parts[3] == 'add':
-                        action = 'add'
-                    elif len(parts) >= 5 and parts[4] in ('change', 'delete'):
-                        try:
-                            pk = int(parts[3])
-                            action = parts[4]
-                        except (ValueError, IndexError):
-                            pass
-                detail_msg = f"{app_label}.{model_name}"
-                if pk is not None:
-                    detail_msg += f" pk={pk} action={action}"
-                else:
-                    detail_msg += f" action={action or 'add'}"
-                LogEntry.create_log(
-                    level=LogEntry.LogLevel.INFO,
-                    message="PANEL_CHANGE",
-                    module="yonetim",
-                    user=request.user,
-                    ip_address=get_client_ip(request),
-                    request_path=path,
-                    request_method=request.method,
-                    detail=detail_msg,
-                    user_agent=ua,
-                    extra_data={
-                        "status_code": response.status_code,
-                        "user_agent": ua,
-                        "app_label": app_label,
-                        "model_name": model_name,
-                        "action": action or "add",
-                        "pk": pk,
-                        "post_keys": sorted(list(request.POST.keys()))[:50],
-                    },
-                )
-                return response
-
-            # 2) Sitedeki tüm anlamlı istekleri logla (giriş/çıkış sinyallerle zaten loglanıyor; diğer POST/PUT/PATCH/DELETE)
-            if request.method in ("POST", "PUT", "PATCH", "DELETE"):
-                if path.startswith("/static/") or path.startswith("/media/") or path == "/favicon.ico":
-                    return response
-                user = getattr(request, "user", None)
-                user_id = user.pk if (user and getattr(user, "is_authenticated", False)) else None
-                detail_short = (path[:200] + "…") if len(path) > 200 else path
-                LogEntry.create_log(
-                    level=LogEntry.LogLevel.INFO,
-                    message="SITE_ACTION",
-                    module="site",
-                    user=user if user_id else None,
-                    ip_address=get_client_ip(request),
-                    request_path=path[:500],
-                    request_method=request.method,
-                    detail=detail_short,
-                    user_agent=ua,
-                    extra_data={
-                        "status_code": response.status_code,
-                        "user_agent": ua,
-                    },
-                )
+            self._safe_log_request(request=request, response=response, start_ts=start_ts, exc=None)
         except Exception:
             # Log sistemi hiçbir zaman isteği bozmasın
             pass
 
         return response
+
+    @staticmethod
+    def _redact_key(key: str) -> bool:
+        k = (key or "").lower()
+        return any(s in k for s in ("password", "pass", "token", "secret", "csrf", "session", "cookie", "authorization"))
+
+    @classmethod
+    def _sanitize_mapping(cls, data: dict, max_items: int = 200) -> dict:
+        out = {}
+        if not isinstance(data, dict):
+            return out
+        i = 0
+        for k, v in data.items():
+            if i >= max_items:
+                out["__truncated__"] = True
+                break
+            i += 1
+            key = str(k)[:120]
+            if cls._redact_key(key):
+                out[key] = "***REDACTED***"
+                continue
+            if isinstance(v, (list, tuple)):
+                vals = []
+                for item in v[:50]:
+                    s = str(item)
+                    vals.append((s[:300] + "…") if len(s) > 300 else s)
+                out[key] = vals
+            else:
+                s = str(v)
+                out[key] = (s[:300] + "…") if len(s) > 300 else s
+        return out
+
+    def _safe_log_request(self, request, response, start_ts: float, exc: Exception | None):
+        """
+        Tüm istekleri loglar (GET dahil).
+        - Static/media gibi gürültülü yollar varsayılan olarak atlanır.
+        - POST payload'ı maskeleyerek kaydedilir.
+        """
+        from ozal_online.models import LogEntry, SiteSettings
+
+        settings_obj = SiteSettings.load()
+        if not settings_obj.logging_enabled:
+            return
+
+        path = (request.path or "")[:500]
+        if path.startswith("/static/") or path.startswith("/media/") or path == "/favicon.ico":
+            return
+
+        ua = get_user_agent(request)
+        method = (request.method or "").upper()
+        status_code = getattr(response, "status_code", 500)
+        duration_ms = int((time.monotonic() - start_ts) * 1000)
+        referer = (request.META.get("HTTP_REFERER") or "")[:500]
+        content_type = (request.META.get("CONTENT_TYPE") or "")[:200]
+        resp_ct = ""
+        redirect_to = ""
+        if response is not None:
+            resp_ct = (response.get("Content-Type", "") or "")[:200]
+            if 300 <= status_code < 400:
+                redirect_to = (response.get("Location", "") or "")[:500]
+
+        # query params
+        try:
+            query_dict = {k: request.GET.getlist(k) for k in request.GET.keys()}
+        except Exception:
+            query_dict = {}
+
+        # payload (POST / etc.)
+        payload = {}
+        files_info = {}
+        if method in ("POST", "PUT", "PATCH", "DELETE"):
+            try:
+                post_dict = {}
+                if hasattr(request, "POST"):
+                    post_dict = {k: request.POST.getlist(k) for k in request.POST.keys()}
+                payload = self._sanitize_mapping(post_dict, max_items=400)
+            except Exception:
+                payload = {}
+            try:
+                if hasattr(request, "FILES") and request.FILES:
+                    for k in list(request.FILES.keys())[:50]:
+                        f = request.FILES.get(k)
+                        if f is None:
+                            continue
+                        files_info[str(k)[:120]] = {
+                            "name": (getattr(f, "name", "") or "")[:300],
+                            "size": int(getattr(f, "size", 0) or 0),
+                            "content_type": (getattr(f, "content_type", "") or "")[:120],
+                        }
+            except Exception:
+                files_info = {}
+
+        # Basit uzantı bilgisi (tıklanan dosya/endpoint gibi)
+        ext = ""
+        try:
+            last = path.rsplit("/", 1)[-1]
+            if "." in last:
+                ext = last.rsplit(".", 1)[-1][:12].lower()
+        except Exception:
+            ext = ""
+
+        user = getattr(request, "user", None)
+        actor = user if (user and getattr(user, "is_authenticated", False)) else None
+
+        extra = {
+            "status_code": status_code,
+            "duration_ms": duration_ms,
+            "referer": referer,
+            "content_type": content_type,
+            "response_content_type": resp_ct,
+            "redirect_to": redirect_to,
+            "query": self._sanitize_mapping(query_dict, max_items=200),
+            "payload": payload,
+            "files": files_info,
+            "path_ext": ext,
+            "user_agent": ua,
+        }
+
+        if exc is not None:
+            extra["exception"] = {
+                "type": exc.__class__.__name__,
+                "message": (str(exc) or "")[:500],
+                "traceback": tbmod.format_exc()[-10000:],
+            }
+
+        # 1) Her isteği logla (GET dahil)
+        detail_short = f"{method} {path} → {status_code} ({duration_ms}ms)"
+        LogEntry.create_log(
+            level=LogEntry.LogLevel.ERROR if exc is not None else LogEntry.LogLevel.INFO,
+            message="REQUEST",
+            module="http",
+            user=actor,
+            ip_address=get_client_ip(request),
+            request_path=path,
+            request_method=method,
+            detail=detail_short,
+            user_agent=ua,
+            exception_type=(exc.__class__.__name__ if exc is not None else ""),
+            traceback=(tbmod.format_exc()[-10000:] if exc is not None else ""),
+            extra_data=extra,
+        )
+
+        # 2) Yönetim paneli değişikliklerini ayrıca logla (model/pk/action)
+        if (
+            path.startswith("/yonetim/")
+            and method == "POST"
+            and actor is not None
+            and self._panel_change_re.match(path)
+            and status_code in (200, 302)
+        ):
+            parts = path.strip("/").split("/")
+            app_label = parts[1] if len(parts) > 1 else ""
+            model_name = parts[2] if len(parts) > 2 else ""
+            action, pk = "", None
+            if len(parts) >= 4:
+                if parts[3] == "add":
+                    action = "add"
+                elif len(parts) >= 5 and parts[4] in ("change", "delete"):
+                    try:
+                        pk = int(parts[3])
+                        action = parts[4]
+                    except (ValueError, IndexError):
+                        pass
+            detail_msg = f"{app_label}.{model_name}"
+            if pk is not None:
+                detail_msg += f" pk={pk} action={action}"
+            else:
+                detail_msg += f" action={action or 'add'}"
+            LogEntry.create_log(
+                level=LogEntry.LogLevel.INFO,
+                message="PANEL_CHANGE",
+                module="yonetim",
+                user=actor,
+                ip_address=get_client_ip(request),
+                request_path=path,
+                request_method=method,
+                detail=detail_msg,
+                user_agent=ua,
+                extra_data={
+                    "status_code": status_code,
+                    "duration_ms": duration_ms,
+                    "app_label": app_label,
+                    "model_name": model_name,
+                    "action": action or "add",
+                    "pk": pk,
+                    "post_keys": sorted(list(getattr(request, "POST", {}).keys()))[:200],
+                    "referer": referer,
+                },
+            )
 
 
 class AdminOnlyLoginMiddleware:
