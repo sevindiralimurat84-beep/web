@@ -3,6 +3,20 @@
 {% block title %}Akademisyen Paneli{% endblock %}
 {% block extra_css %}
 <style>
+  /* Üst bar butonları: her biri ayrı, çerçeveli görünsün */
+  .teacher-panel-header-btns .btn {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.6);
+    border-radius: 10px;
+    color: #fff;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+  }
+  .teacher-panel-header-btns .btn:hover {
+    background: rgba(255,255,255,0.28);
+    border-color: rgba(255,255,255,0.9);
+    color: #fff;
+  }
   .table thead th {
     border-bottom: 2px solid rgba(255,255,255,0.3);
     position: sticky;
@@ -51,20 +65,20 @@
       <h2 class="mb-2"><i class="bi bi-speedometer2"></i> Akademisyen Paneli</h2>
       <p class="mb-0 opacity-75">Derslerinizi yönetin, materyal yükleyin ve yoklama alın</p>
     </div>
-    <div class="d-flex gap-2 mt-3 mt-md-0">
-      <a href="{% url 'assignment_create_person' %}" class="btn btn-outline-light">
+    <div class="d-flex flex-wrap gap-2 mt-3 mt-md-0 teacher-panel-header-btns">
+      <a href="{% url 'assignment_create_person' %}" class="btn btn-outline-light text-decoration-none">
         <i class="bi bi-plus-circle"></i> Ödev Oluştur
       </a>
-      <a href="{% url 'create_course' %}" class="btn btn-outline-light">
+      <a href="{% url 'create_course' %}" class="btn btn-outline-light text-decoration-none">
         <i class="bi bi-plus-circle"></i> Yeni Ders Oluştur
       </a>
-      <a href="{% url 'bulk_create_courses' %}" class="btn btn-outline-light">
+      <a href="{% url 'bulk_create_courses' %}" class="btn btn-outline-light text-decoration-none">
         <i class="bi bi-upload"></i> Toplu Ders Ekle
       </a>
-      <a href="{% url 'bulk_announcement' %}" class="btn btn-outline-light">
+      <a href="{% url 'bulk_announcement' %}" class="btn btn-outline-light text-decoration-none">
         <i class="bi bi-megaphone"></i> Toplu Duyuru
       </a>
-      <a href="{% url 'create_exam' %}" class="btn btn-outline-light">
+      <a href="{% url 'create_exam' %}" class="btn btn-outline-light text-decoration-none">
         <i class="bi bi-journal-plus"></i> Sınav Oluştur
       </a>
     </div>
@@ -137,23 +151,21 @@
             <i class="bi bi-x-circle"></i> Temizle
           </a>
         </div>
+        <div class="col-12 mt-2">
+          <label for="q" class="form-label"><i class="bi bi-search"></i> Derslerde ara (ad, kod, fakülte, bölüm, sınıf, saat)</label>
+          <div class="input-group" style="max-width: 420px;">
+            <input type="text" name="q" id="q" class="form-control" placeholder="Metin girin..." value="{{ search_query|default:'' }}" autocomplete="off">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Ara</button>
+            {% if search_query %}
+            <a href="?faculty={{ faculty_filter }}&department={{ department_filter }}&grade={{ grade_filter }}&date={{ date_filter }}&time={{ time_filter }}" class="btn btn-outline-secondary">Aramayı temizle</a>
+            {% endif %}
+          </div>
+        </div>
       </div>
     </form>
     
     {# Dersler Tablo Görünümü #}
     {% if courses_page.object_list %}
-      {# Arama Çubuğu #}
-      <div class="mb-3">
-        <div class="input-group">
-          <span class="input-group-text input-group-text-minimal">
-            <i class="bi bi-search"></i>
-          </span>
-          <input type="text" id="searchTeacherCourses" class="form-control" placeholder="Derslerde ara (ad, kod, fakülte, bölüm, sınıf, tarih, saat...)">
-          <button class="btn btn-outline-secondary" type="button" onclick="clearSearch('searchTeacherCourses', 'teacherCoursesTable')">
-            <i class="bi bi-x-circle"></i> Temizle
-          </button>
-        </div>
-      </div>
       <div class="table-responsive">
         <table id="teacherCoursesTable" class="table table-hover align-middle table-header-minimal">
           <thead>
@@ -176,12 +188,12 @@
               {% with course=item.course %}
                 {% now "Y-m-d" as today %}
                 <tr {% if course.course_date and course|is_course_time_passed or course.is_finished %}class="table-danger" style="background-color: rgba(220, 53, 69, 0.1) !important;"{% endif %}>
-                  <td>
-                    <strong>{{ course.name }}</strong>
-                  </td>
-                  <td>
+                <td>
+                    <a href="{% url 'course_detail' course.id %}" class="text-decoration-none text-dark"><strong>{{ course.name }}</strong></a>
+                </td>
+                <td>
                     <code class="bg-light px-2 py-1 rounded">{{ course.code }}</code>
-                  </td>
+                </td>
                   <td>{{ course.get_allowed_faculty_display|safe }}</td>
                   <td>{{ course.allowed_department }}</td>
                   <td>
@@ -217,7 +229,7 @@
                         <span class="badge bg-warning text-dark">{{ item.pending_students }} Bekleyen</span>
                       </div>
                       <div>
-                        <a href="{% url 'course_enrolled_list' course.id %}" class="text-decoration-none" title="Derse kayıtlı kişileri listele" target="_blank" rel="noopener noreferrer">
+                        <a href="{% url 'course_enrolled_list' course.id %}" class="text-decoration-none" title="Derse kayıtlı kişileri listele">
                           <small class="text-muted">Kayıtlı: <strong>{{ item.total_students }}</strong> <i class="bi bi-box-arrow-up-right small"></i></small>
                         </a>
                       </div>
@@ -225,19 +237,19 @@
                   </td>
                   <td>
                     {% if course.is_finished %}
-                      <span class="badge bg-danger">
+                      <span class="badge bg-danger text-white" style="font-weight: 600; padding: 0.45em 0.7em;">
                         <i class="bi bi-x-circle"></i> Bitirildi
                       </span>
                     {% elif course|is_course_time_passed %}
-                      <span class="badge bg-warning">
+                      <span class="badge bg-warning text-dark" style="font-weight: 600; padding: 0.45em 0.7em;">
                         <i class="bi bi-clock-history"></i> Zamanı Geçti
                       </span>
                     {% elif course.is_live %}
-                      <span class="badge bg-success">
+                      <span class="badge bg-success text-white" style="font-weight: 600; padding: 0.45em 0.7em;">
                         <i class="bi bi-check-circle"></i> Canlı
                       </span>
                     {% else %}
-                      <span class="badge bg-secondary">
+                      <span class="badge bg-info text-dark" style="font-weight: 600; padding: 0.45em 0.7em;">
                         <i class="bi bi-pause-circle"></i> Pasif
                       </span>
                     {% endif %}
@@ -251,11 +263,11 @@
                           </a>
                         {% else %}
                           {% if course.schedule %}
-                            <button class="btn btn-sm btn-secondary" disabled title="Ders saati gelmeden başlatılamaz" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;">
+                            <button class="btn btn-sm btn-info text-dark" disabled title="Ders saati gelmeden başlatılamaz" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px; opacity: 0.9;">
                               <i class="bi bi-clock-history"></i> Saat Gelince Başlat
                             </button>
                           {% else %}
-                            <button class="btn btn-sm btn-secondary" disabled title="Ders saati belirtilmemiş" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;">
+                            <button class="btn btn-sm btn-info text-dark" disabled title="Ders saati belirtilmemiş" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px; opacity: 0.9;">
                               <i class="bi bi-play-circle"></i> Başlat
                             </button>
                           {% endif %}
@@ -268,12 +280,8 @@
                           <i class="bi bi-stop-circle"></i> Bitir
                         </button>
                       {% elif course.is_finished %}
-                        <button class="btn btn-sm btn-secondary" disabled title="Ders bitirilmiştir" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;">
+                        <button class="btn btn-sm btn-danger" disabled title="Ders bitirilmiştir" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px; opacity: 0.9;">
                           <i class="bi bi-x-circle"></i> Bitirildi
-                        </button>
-                      {% elif course|is_course_time_passed %}
-                        <button class="btn btn-sm btn-secondary" disabled title="Ders zamanı geçmiştir" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 120px;">
-                          <i class="bi bi-clock-history"></i> Zamanı Geçti
                         </button>
                       {% endif %}
                       {% if not course.is_live and not course|is_course_start_time_reached and not course|is_course_time_passed %}
@@ -281,16 +289,16 @@
                           <i class="bi bi-pencil"></i> Düzenle
                         </a>
                       {% endif %}
-                      <a href="{% url 'course_announcements' course.id %}" class="btn btn-sm btn-outline-secondary" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 90px;" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
+                      <a href="{% url 'course_announcements' course.id %}" class="btn btn-sm btn-primary" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 90px;">
                         <i class="bi bi-megaphone"></i> Duyurular
                       </a>
-                      <a href="{% url 'course_attendance' course.id %}" class="btn btn-sm btn-primary" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 100px;" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
+                      <a href="{% url 'course_attendance' course.id %}" class="btn btn-sm btn-primary" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 100px;">
                         <i class="bi bi-clipboard-check"></i> Yoklama
                       </a>
-                      <a href="{% url 'course_materials' course.id %}" class="btn btn-sm btn-info" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 100px;" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
+                      <a href="{% url 'course_materials' course.id %}" class="btn btn-sm btn-primary" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 100px;">
                         <i class="bi bi-file-earmark"></i> Materyal
                       </a>
-                      <a href="{% url 'assignment_list_course' course.id %}" class="btn btn-sm btn-outline-secondary" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 100px;" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
+                      <a href="{% url 'assignment_list_course' course.id %}" class="btn btn-sm btn-primary" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 100px;">
                         <i class="bi bi-journal-text"></i> Ödevler
                       </a>
                     </div>
@@ -308,12 +316,12 @@
         <ul class="pagination justify-content-center">
           {% if courses_page.has_previous %}
             <li class="page-item">
-              <a class="page-link" href="?page=1{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}">
+              <a class="page-link" href="?page=1{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}">
                 <i class="bi bi-chevron-double-left"></i>
               </a>
             </li>
             <li class="page-item">
-              <a class="page-link" href="?page={{ courses_page.previous_page_number }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}">
+              <a class="page-link" href="?page={{ courses_page.previous_page_number }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}">
                 <i class="bi bi-chevron-left"></i>
               </a>
             </li>
@@ -333,19 +341,19 @@
               </li>
             {% elif num > courses_page.number|add:'-3' and num < courses_page.number|add:'3' %}
               <li class="page-item">
-                <a class="page-link" href="?page={{ num }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}">{{ num }}</a>
+                <a class="page-link" href="?page={{ num }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}">{{ num }}</a>
               </li>
             {% endif %}
           {% endfor %}
           
           {% if courses_page.has_next %}
             <li class="page-item">
-              <a class="page-link" href="?page={{ courses_page.next_page_number }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}">
+              <a class="page-link" href="?page={{ courses_page.next_page_number }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}">
                 <i class="bi bi-chevron-right"></i>
               </a>
             </li>
             <li class="page-item">
-              <a class="page-link" href="?page={{ courses_page.paginator.num_pages }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}">
+              <a class="page-link" href="?page={{ courses_page.paginator.num_pages }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}">
                 <i class="bi bi-chevron-double-right"></i>
               </a>
             </li>
@@ -555,15 +563,20 @@ document.addEventListener('DOMContentLoaded', function() {
         <input type="hidden" name="action" id="bulkEnrollmentAction" value="">
       </form>
       {# Arama + Toplu işlem butonları #}
-      <div class="mb-3 d-flex flex-wrap align-items-center gap-2">
+      <form method="get" class="mb-3 d-flex flex-wrap align-items-center gap-2">
+        <input type="hidden" name="faculty" value="{{ faculty_filter }}">
+        <input type="hidden" name="department" value="{{ department_filter }}">
+        <input type="hidden" name="grade" value="{{ grade_filter }}">
+        <input type="hidden" name="date" value="{{ date_filter }}">
+        <input type="hidden" name="time" value="{{ time_filter }}">
+        <input type="hidden" name="q" value="{{ search_query }}">
         <div class="input-group flex-grow-1" style="min-width: 220px;">
-          <span class="input-group-text input-group-text-minimal">
-            <i class="bi bi-search"></i>
-          </span>
-          <input type="text" id="searchEnrollments" class="form-control" placeholder="Kayıtlarda ara (öğrenci, ders, kod...)">
-          <button class="btn btn-outline-secondary" type="button" onclick="clearSearch('searchEnrollments', 'enrollmentsTable')">
-            <i class="bi bi-x-circle"></i> Temizle
-          </button>
+          <span class="input-group-text input-group-text-minimal"><i class="bi bi-search"></i></span>
+          <input type="text" name="q_enroll" class="form-control" placeholder="Öğrenci ad/soyad, e-posta, ders adı veya kod..." value="{{ search_enroll|default:'' }}" autocomplete="off">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Ara</button>
+          {% if search_enroll %}
+          <a href="?faculty={{ faculty_filter }}&department={{ department_filter }}&grade={{ grade_filter }}&date={{ date_filter }}&time={{ time_filter }}&q={{ search_query }}" class="btn btn-outline-secondary">Temizle</a>
+          {% endif %}
         </div>
         <div class="d-flex gap-2 flex-wrap">
           <button type="button" class="btn btn-success btn-sm" onclick="submitBulkEnrollment('approve')">
@@ -573,7 +586,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <i class="bi bi-x-circle"></i> Seçilenleri reddet
           </button>
         </div>
-      </div>
+      </form>
       <div class="table-responsive">
         <table id="enrollmentsTable" class="table table-hover align-middle table-header-minimal">
           <thead>
@@ -657,12 +670,12 @@ document.addEventListener('DOMContentLoaded', function() {
         <ul class="pagination justify-content-center">
           {% if enrollments_page.has_previous %}
             <li class="page-item">
-              <a class="page-link" href="?page_enrollments=1{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">
+              <a class="page-link" href="?page_enrollments=1{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">
                 <i class="bi bi-chevron-double-left"></i>
               </a>
             </li>
             <li class="page-item">
-              <a class="page-link" href="?page_enrollments={{ enrollments_page.previous_page_number }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">
+              <a class="page-link" href="?page_enrollments={{ enrollments_page.previous_page_number }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">
                 <i class="bi bi-chevron-left"></i>
               </a>
             </li>
@@ -682,19 +695,19 @@ document.addEventListener('DOMContentLoaded', function() {
               </li>
             {% elif num > enrollments_page.number|add:'-3' and num < enrollments_page.number|add:'3' %}
               <li class="page-item">
-                <a class="page-link" href="?page_enrollments={{ num }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">{{ num }}</a>
+                <a class="page-link" href="?page_enrollments={{ num }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">{{ num }}</a>
               </li>
             {% endif %}
           {% endfor %}
           
           {% if enrollments_page.has_next %}
             <li class="page-item">
-              <a class="page-link" href="?page_enrollments={{ enrollments_page.next_page_number }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">
+              <a class="page-link" href="?page_enrollments={{ enrollments_page.next_page_number }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">
                 <i class="bi bi-chevron-right"></i>
               </a>
             </li>
             <li class="page-item">
-              <a class="page-link" href="?page_enrollments={{ enrollments_page.paginator.num_pages }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">
+              <a class="page-link" href="?page_enrollments={{ enrollments_page.paginator.num_pages }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">
                 <i class="bi bi-chevron-double-right"></i>
               </a>
             </li>
@@ -946,23 +959,7 @@ function filterTable(searchInputId, tableId) {
   }
 }
 
-// Arama çubuğu event listener'ları
-document.addEventListener('DOMContentLoaded', function() {
-  const searchTeacherCourses = document.getElementById('searchTeacherCourses');
-  const searchEnrollments = document.getElementById('searchEnrollments');
-  
-  if (searchTeacherCourses) {
-    searchTeacherCourses.addEventListener('keyup', function() {
-      filterTable('searchTeacherCourses', 'teacherCoursesTable');
-    });
-  }
-  
-  if (searchEnrollments) {
-    searchEnrollments.addEventListener('keyup', function() {
-      filterTable('searchEnrollments', 'enrollmentsTable');
-    });
-  }
-});
+// Arama: dersler ve kayıt talepleri form ile sunucu tarafında yapılıyor (q, q_enroll)
 
 // Özel uyarı mesajı (tarayıcı alert yerine)
 function showWarningMessage(text) {
