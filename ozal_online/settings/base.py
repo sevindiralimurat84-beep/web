@@ -8,6 +8,7 @@ import os
 # base.py ozal_online/settings/ içinde; proje kökü bir üst iki dizin
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
+# Production'da mutlaka .env ile DEBUG=False ve SECRET_KEY set edin.
 SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-ls!n*ihf$!^_-su$jwdl+e8%2+wnybnx1+o#jo=!qqn#57x*et')
 DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 
@@ -89,6 +90,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'ozal_online.context_processors.admin_stats',
                 'ozal_online.context_processors.site_settings',
+                'ozal_online.context_processors.panel_tab_preferences',
                 'courses.context_processors.notifications',
             ],
         },
@@ -161,6 +163,16 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10485760
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10485760
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 1000
+
+# İsteğe bağlı: dosya türü/s boyut sınırları (courses.file_validators vb. kullanabilir)
+ALLOWED_FILE_EXTENSIONS = {
+    'video': ['.mp4', '.avi', '.mov', '.mkv', '.webm'],
+    'pdf': ['.pdf'],
+}
+MAX_FILE_SIZE = {
+    'video': 500 * 1024 * 1024,   # 500MB
+    'pdf': 50 * 1024 * 1024,      # 50MB
+}
 
 if not DEBUG:
     DATABASES['default']['CONN_MAX_AGE'] = 600

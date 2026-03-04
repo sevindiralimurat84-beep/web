@@ -7,7 +7,7 @@
       <h2 class="mb-2"><i class="bi bi-people-fill"></i> {{ course.name }} - Derse Kayıtlılar</h2>
       <p class="mb-0 opacity-75">Bu derse kayıtlı öğrenciler ve talep edenler</p>
     </div>
-    <a href="{% url 'teacher_panel' %}" class="btn btn-light mt-3 mt-md-0">
+    <a href="{% url 'teacher_panel' %}?tab={{ preferred_teacher_tab|default:'dersler' }}#{{ preferred_teacher_tab|default:'dersler' }}" class="btn btn-light mt-3 mt-md-0">
       <i class="bi bi-arrow-left"></i> Panele Dön
     </a>
   </div>
@@ -20,6 +20,66 @@
   </div>
 </div>
 
+{# Kişi ekle: arama + sonuçlar #}
+<div class="card mb-4">
+  <div class="card-header card-header-minimal">
+    <span><i class="bi bi-person-plus"></i> Derse Kişi Ekle</span>
+  </div>
+  <div class="card-body">
+    <p class="text-muted small mb-3">İsim veya e-posta ile arayıp akademisyen veya öğrenci olarak ekleyebilirsiniz. Eşleşen tüm kayıtlı kullanıcılar listelenir. Eklenen kişiye bildirim gider.</p>
+    <div class="row align-items-end">
+      <div class="col-md-8 col-lg-6 mb-2">
+        <label for="searchUsersInput" class="form-label">Kullanıcı ara</label>
+        <div class="input-group">
+          <input type="text" id="searchUsersInput" class="form-control" placeholder="Ad, soyad veya e-posta yazın..." autocomplete="off">
+          <button type="button" id="searchUsersBtn" class="btn btn-primary" title="Ara"><i class="bi bi-search"></i> Ara</button>
+        </div>
+      </div>
+    </div>
+    <div id="searchUsersResults" class="mt-3" style="display: none;">
+      <p class="small text-muted mb-2">Sonuçlar:</p>
+      <ul id="searchUsersList" class="list-group list-group-flush"></ul>
+      <p id="searchUsersEmpty" class="small text-muted mb-0" style="display: none;">Sonuç bulunamadı.</p>
+    </div>
+    <p id="searchUsersLoading" class="small text-muted mb-0 mt-2" style="display: none;">Aranıyor...</p>
+  </div>
+</div>
+
+{% if co_teachers %}
+<div class="card mb-4">
+  <div class="card-header card-header-minimal">
+    <span><i class="bi bi-person-badge"></i> Ek Akademisyenler</span>
+  </div>
+  <div class="card-body p-0">
+    <ul class="list-group list-group-flush">
+      {% for ct in co_teachers %}
+      <li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>{{ ct.user.get_full_name|default:ct.user.email }}</span>
+        <span class="d-flex align-items-center gap-2">
+          <span class="text-muted small">{{ ct.user.email|default:"—" }} · {{ ct.added_at|date:"d.m.Y H:i" }}</span>
+          <form method="post" action="{% url 'course_remove_person' course.id %}" class="d-inline" data-confirm="Bu akademisyeni dersten kaldırmak istediğinize emin misiniz?">
+            {% csrf_token %}
+            <input type="hidden" name="user_id" value="{{ ct.user.id }}">
+            <input type="hidden" name="remove_type" value="teacher">
+            <button type="submit" class="btn btn-sm btn-outline-danger" title="Dersten kaldır"><i class="bi bi-person-dash"></i> Kaldır</button>
+          </form>
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+<form method="get" class="mb-3">
+  <div class="input-group" style="max-width: 400px;">
+    <span class="input-group-text"><i class="bi bi-search"></i></span>
+    <input type="text" name="q" class="form-control" placeholder="Anahtar kelime ile ara (ad, soyad, e-posta...)" value="{{ search_q|default:'' }}" autocomplete="off">
+    <button type="submit" class="btn btn-primary">Ara</button>
+    {% if search_q %}<a href="{% url 'course_enrolled_list' course.id %}" class="btn btn-outline-secondary">Temizle</a>{% endif %}
+  </div>
+</form>
+
 <div class="card">
   <div class="card-body p-0">
     <div class="table-responsive">
@@ -31,6 +91,7 @@
             <th><i class="bi bi-envelope"></i> E-posta</th>
             <th><i class="bi bi-info-circle"></i> Durum</th>
             <th><i class="bi bi-calendar"></i> Kayıt Tarihi</th>
+            <th class="text-end"><i class="bi bi-gear"></i> İşlem</th>
           </tr>
         </thead>
         <tbody>
@@ -49,10 +110,18 @@
               {% endif %}
             </td>
             <td>{{ enrollment.created_at|date:"d.m.Y H:i" }}</td>
+            <td class="text-end">
+              <form method="post" action="{% url 'course_remove_person' course.id %}" class="d-inline" data-confirm="Bu kişiyi dersten kaldırmak istediğinize emin misiniz?">
+                {% csrf_token %}
+                <input type="hidden" name="user_id" value="{{ enrollment.user.id }}">
+                <input type="hidden" name="remove_type" value="student">
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Dersten kaldır"><i class="bi bi-person-dash"></i> Kaldır</button>
+              </form>
+            </td>
           </tr>
           {% empty %}
           <tr>
-            <td colspan="5" class="text-center text-muted py-4">Henüz kayıtlı kimse yok.</td>
+            <td colspan="6" class="text-center text-muted py-4">Henüz kayıtlı kimse yok.</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -66,10 +135,10 @@
   <ul class="pagination justify-content-center">
     {% if enrollments_page.has_previous %}
       <li class="page-item">
-        <a class="page-link" href="?page=1">İlk</a>
+        <a class="page-link" href="?page=1{% if search_q %}&q={{ search_q }}{% endif %}">İlk</a>
       </li>
       <li class="page-item">
-        <a class="page-link" href="?page={{ enrollments_page.previous_page_number }}">Önceki</a>
+        <a class="page-link" href="?page={{ enrollments_page.previous_page_number }}{% if search_q %}&q={{ search_q }}{% endif %}">Önceki</a>
       </li>
     {% endif %}
     <li class="page-item disabled">
@@ -77,13 +146,119 @@
     </li>
     {% if enrollments_page.has_next %}
       <li class="page-item">
-        <a class="page-link" href="?page={{ enrollments_page.next_page_number }}">Sonraki</a>
+        <a class="page-link" href="?page={{ enrollments_page.next_page_number }}{% if search_q %}&q={{ search_q }}{% endif %}">Sonraki</a>
       </li>
       <li class="page-item">
-        <a class="page-link" href="?page={{ enrollments_page.paginator.num_pages }}">Son</a>
+        <a class="page-link" href="?page={{ enrollments_page.paginator.num_pages }}{% if search_q %}&q={{ search_q }}{% endif %}">Son</a>
       </li>
     {% endif %}
   </ul>
 </nav>
 {% endif %}
-{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  var courseId = {{ course.id }};
+  var searchUrl = "{% url 'course_search_users' course.id %}";
+  var addUrl = "{% url 'course_add_person' course.id %}";
+  var csrfToken = "{{ csrf_token }}";
+  var input = document.getElementById('searchUsersInput');
+  var resultsDiv = document.getElementById('searchUsersResults');
+  var listEl = document.getElementById('searchUsersList');
+  var emptyEl = document.getElementById('searchUsersEmpty');
+  var loadingEl = document.getElementById('searchUsersLoading');
+  var debounceTimer = null;
+
+  function showLoading(show) {
+    loadingEl.style.display = show ? 'block' : 'none';
+  }
+  function showEmpty(show) {
+    emptyEl.style.display = show ? 'block' : 'none';
+  }
+  function showResults(show) {
+    resultsDiv.style.display = show ? 'block' : 'none';
+  }
+
+  function doSearch() {
+    var q = (input.value || '').trim();
+    if (!q) {
+      showResults(false);
+      showLoading(false);
+      return;
+    }
+    showLoading(true);
+    showResults(true);
+    listEl.innerHTML = '';
+    showEmpty(false);
+    fetch(searchUrl + '?q=' + encodeURIComponent(q), { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function(r) {
+        return r.json().then(function(data) {
+          if (!r.ok) {
+            throw new Error(data.error || 'Arama yapılamadı.');
+          }
+          return data;
+        });
+      })
+      .then(function(data) {
+        showLoading(false);
+        if (data.error) {
+          listEl.innerHTML = '<li class="list-group-item text-danger"><i class="bi bi-exclamation-triangle me-2"></i>' + (data.error || 'Hata') + '</li>';
+          showEmpty(false);
+          return;
+        }
+        var users = data.users || [];
+        if (users.length === 0) {
+          showEmpty(true);
+          listEl.innerHTML = '';
+          return;
+        }
+        showEmpty(false);
+        users.forEach(function(u) {
+          var li = document.createElement('li');
+          li.className = 'list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2';
+          var isTeacher = u.role === 'teacher';
+          var addAs = isTeacher ? 'teacher' : 'student';
+          var btnLabel = isTeacher ? 'Akademisyen olarak ekle' : 'Öğrenci olarak ekle';
+          var btnClass = isTeacher ? 'btn-outline-info btn-sm' : 'btn-outline-success btn-sm';
+          li.innerHTML =
+            '<div><strong>' + (u.name || u.email || '—') + '</strong><br><small class="text-muted">' + (u.email || '') + ' · ' + (u.role_display || u.role) + '</small></div>' +
+            '<form method="post" action="' + addUrl + '" class="d-inline">' +
+            '<input type="hidden" name="csrfmiddlewaretoken" value="' + csrfToken + '">' +
+            '<input type="hidden" name="user_id" value="' + u.id + '">' +
+            '<input type="hidden" name="add_as" value="' + addAs + '">' +
+            '<button type="submit" class="btn ' + btnClass + '">' + btnLabel + '</button>' +
+            '</form>';
+          listEl.appendChild(li);
+        });
+      })
+      .catch(function(err) {
+        showLoading(false);
+        listEl.innerHTML = '<li class="list-group-item text-danger"><i class="bi bi-exclamation-triangle me-2"></i>' + (err.message || 'Arama yapılamadı. Sayfayı yenileyip tekrar deneyin.') + '</li>';
+        showEmpty(false);
+      });
+  }
+
+  input.addEventListener('input', function() {
+    var q = (input.value || '').trim();
+    clearTimeout(debounceTimer);
+    if (!q) {
+      showResults(false);
+      showLoading(false);
+      return;
+    }
+    debounceTimer = setTimeout(doSearch, 350);
+  });
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      clearTimeout(debounceTimer);
+      doSearch();
+    }
+  });
+  var searchBtn = document.getElementById('searchUsersBtn');
+  if (searchBtn) searchBtn.addEventListener('click', function() { clearTimeout(debounceTimer); doSearch(); });
+})();
+</script>
+{% endblock extra_js %}
+{% endblock content %}

@@ -1,6 +1,4 @@
-import os
 from django import forms
-from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, SetPasswordForm
 from .models import User, StudentProfile, PasswordResetCode, RegisterCode
 from courses.forms import CourseCreateForm
@@ -245,10 +243,6 @@ class RegisterForm(forms.Form):
         if not code or code == '':
             return ''
         
-        # 515546 özel kod - DEBUG (geliştirme) veya ALLOW_BYPASS_CODE=true iken geçerli
-        if code == '515546' and (settings.DEBUG or os.environ.get('ALLOW_BYPASS_CODE', '').lower() == 'true'):
-            return code
-
         if not email:
             raise forms.ValidationError('Geçersiz işlem.')
         
@@ -397,10 +391,6 @@ class PasswordResetCodeForm(forms.Form):
         code = self.cleaned_data.get('code')
         if not self.user:
             raise forms.ValidationError('Geçersiz işlem.')
-
-        # 515546 özel kod - DEBUG (geliştirme) veya ALLOW_BYPASS_CODE=true iken geçerli
-        if code == '515546' and (settings.DEBUG or os.environ.get('ALLOW_BYPASS_CODE', '').lower() == 'true'):
-            return code
 
         try:
             reset_code = PasswordResetCode.objects.get(

@@ -2,8 +2,17 @@
 {% block title %}{{ course.name }} – Yeni Duyuru{% endblock %}
 {% block content %}
 <div class="page-header">
-  <h2 class="mb-0"><i class="bi bi-megaphone"></i> Yeni Duyuru</h2>
-  <p class="text-muted mb-0">{{ course.name }}</p>
+  <div class="d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2 class="mb-1"><i class="bi bi-megaphone"></i> Yeni Duyuru</h2>
+      <p class="text-muted mb-0">{{ course.name }}</p>
+    </div>
+    <div class="mt-2 mt-md-0">
+      <a href="{% url 'course_detail' course.id %}" class="btn btn-outline-primary text-decoration-none">
+        <i class="bi bi-arrow-left"></i> Derse Dön
+      </a>
+    </div>
+  </div>
 </div>
 
 <div class="row justify-content-center">

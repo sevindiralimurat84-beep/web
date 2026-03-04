@@ -60,12 +60,12 @@
       }
       
       .btn-primary {
-        background: {{ button_color|default:'#0c2d5a' }};
-        border: none;
+        background: var(--mtu-button);
+        color: #fff !important;
       }
-      
       .btn-primary:hover {
-        background: {{ secondary_color|default:'#0ea6c6' }};
+        background: var(--mtu-blue);
+        color: #fff !important;
       }
       
       .navbar .nav-link, .navbar .navbar-brand {
@@ -104,17 +104,14 @@
       
       .btn-primary {
         background: var(--mtu-blue);
-        border: none;
-        padding: 0.6rem 1.5rem;
-        font-weight: 600;
-        border-radius: 8px;
-        box-shadow: 0 4px 15px rgba(14, 166, 198, 0.3);
-        transition: all 0.3s ease;
+        padding: 0.5rem 1.25rem;
+        font-weight: 500;
+        border-radius: 10px;
+        border: 1px solid rgba(255,255,255,0.35);
+        transition: all 0.25s ease;
       }
-      
       .btn-primary:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(14, 166, 198, 0.4);
+        transform: translateY(-1px);
         background: #0d8fa8;
       }
       
@@ -176,10 +173,41 @@
       .navbar-toggler {
         border: 2px solid rgba(255,255,255,0.8);
         border-radius: 8px;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0.5rem;
       }
       
       .navbar-toggler-icon {
         background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 1%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+      }
+      
+      /* Mobil: hamburger menü ve bildirim dropdown – dokunma alanı, taşma önleme */
+      @media (max-width: 991.98px) {
+        #navbarMenuDropdown {
+          min-height: 44px;
+          padding: 0.6rem 1rem;
+        }
+        #navbarMenuDropdownMenu {
+          min-width: min(300px, calc(100vw - 1.5rem)) !important;
+          max-width: calc(100vw - 1rem) !important;
+          max-height: min(75vh, 500px);
+          overflow-y: auto;
+          -webkit-overflow-scrolling: touch;
+        }
+        #navbarMenuDropdownMenu .dropdown-item {
+          min-height: 44px;
+          padding: 0.65rem 1rem;
+        }
+        .navbar [aria-labelledby="notificationDropdownBtn"] {
+          min-width: min(320px, calc(100vw - 1.5rem)) !important;
+          max-width: calc(100vw - 1rem) !important;
+          max-height: min(70vh, 450px);
+        }
+        .navbar [aria-labelledby="notificationDropdownBtn"] .btn-sm {
+          min-height: 44px;
+          padding: 0.5rem 0.75rem;
+        }
       }
       
       .card {
@@ -280,6 +308,51 @@
         }
       }
       
+      /* Dinamik uyarı toast - sağ üst, kayarak giriş */
+      .toast-messages-wrap {
+        position: fixed;
+        top: 1rem;
+        right: 1rem;
+        z-index: 9999;
+        max-width: min(92vw, 420px);
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+      .toast-message {
+        animation: toastSlideIn 0.35s ease;
+        border-radius: 12px;
+        border: none;
+        border-left: 4px solid;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+        padding: 1rem 1.25rem;
+        font-size: 0.95rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        background: #fff;
+      }
+      .toast-message.toast-success { border-left-color: #198754; background: linear-gradient(135deg, #fff 0%, #d4edda 100%); }
+      .toast-message.toast-error, .toast-message.toast-danger { border-left-color: #dc3545; background: linear-gradient(135deg, #fff 0%, #f8d7da 100%); }
+      .toast-message.toast-warning { border-left-color: #ffc107; background: linear-gradient(135deg, #fff 0%, #fff3cd 100%); }
+      .toast-message.toast-info { border-left-color: #0ea6c6; background: linear-gradient(135deg, #fff 0%, #e6f7fb 100%); }
+      @keyframes toastSlideIn {
+        from { opacity: 0; transform: translateX(100%); }
+        to { opacity: 1; transform: translateX(0); }
+      }
+      .toast-message.toast-hide {
+        animation: toastSlideOut 0.3s ease forwards;
+      }
+      @keyframes toastSlideOut {
+        to { opacity: 0; transform: translateX(100%); }
+      }
+      
+      /* Onay modalı */
+      #confirmModal .modal-content { border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,0.2); }
+      #confirmModal .modal-header { border-bottom: 1px solid rgba(0,0,0,0.08); padding: 1rem 1.25rem; }
+      #confirmModal .modal-body { padding: 1.25rem; font-size: 1rem; }
+      #confirmModal .modal-footer { border-top: 1px solid rgba(0,0,0,0.08); padding: 1rem 1.25rem; gap: 0.5rem; }
+      
       .badge {
         padding: 0.5rem 0.75rem;
         border-radius: 8px;
@@ -332,6 +405,14 @@
         color: rgba(255,255,255,0.9);
         font-size: 0.8125rem;
       }
+      /* Başlık altı metin (ders adı vb.) mavi zemin üzerinde okunaklı */
+      .page-header .text-muted,
+      .page-header p.text-muted,
+      .page-header .mb-0.text-muted {
+        color: rgba(255,255,255,0.95) !important;
+        font-size: 0.9375rem;
+        font-weight: 500;
+      }
       
       .page-header .btn-light {
         background: #fff;
@@ -377,58 +458,149 @@
         border: 1px solid rgba(255,255,255,0.2);
       }
       
+      /* ========== Tek tip buton formatı (tüm proje) ========== */
+      .btn {
+        border-radius: 10px;
+        padding: 0.5rem 1.25rem;
+        font-weight: 500;
+        border: 1px solid transparent;
+        transition: all 0.25s ease;
+      }
+      a.btn { text-decoration: none !important; }
       .btn-group .btn {
         margin: 0 0.25rem;
-        border-radius: 8px;
+        border-radius: 10px;
       }
       
       .btn-sm {
-        padding: 0.4rem 0.8rem;
+        padding: 0.4rem 0.9rem;
         font-size: 0.875rem;
+        border-radius: 10px;
+      }
+      
+      .btn-primary {
+        background: var(--mtu-blue);
+        color: #fff !important;
+        border: 1px solid rgba(255,255,255,0.35);
+        box-shadow: 0 2px 8px rgba(14, 166, 198, 0.25);
+      }
+      .btn-primary:hover {
+        background: #0d8fa8;
+        color: #fff !important;
+        border-color: rgba(255,255,255,0.5);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(14, 166, 198, 0.35);
+      }
+      
+      .btn-outline-primary {
+        background: transparent;
+        color: var(--mtu-blue);
+        border: 1px solid var(--mtu-blue);
+        border-radius: 10px;
+      }
+      .btn-outline-primary:hover {
+        background: var(--mtu-blue);
+        color: #fff !important;
+        border-color: var(--mtu-blue);
+        transform: translateY(-1px);
       }
       
       .btn-success {
         background: #28a745;
-        border: none;
-        box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+        color: #fff !important;
+        border: 1px solid rgba(255,255,255,0.35);
+        box-shadow: 0 2px 8px rgba(40, 167, 69, 0.25);
       }
       
       .btn-success:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
+        background: #218838;
+        color: #fff !important;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(40, 167, 69, 0.35);
       }
       
       .btn-info {
         background: #17a2b8;
-        border: none;
-        box-shadow: 0 4px 15px rgba(23, 162, 184, 0.3);
+        color: #fff !important;
+        border: 1px solid rgba(255,255,255,0.35);
+        box-shadow: 0 2px 8px rgba(23, 162, 184, 0.25);
       }
       
       .btn-info:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(23, 162, 184, 0.4);
+        background: #138496;
+        color: #fff !important;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(23, 162, 184, 0.35);
       }
       
       .btn-danger {
         background: #dc3545;
-        border: none;
-        box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);
+        color: #fff !important;
+        border: 1px solid rgba(255,255,255,0.35);
+        box-shadow: 0 2px 8px rgba(220, 53, 69, 0.25);
       }
       
       .btn-danger:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(220, 53, 69, 0.4);
+        background: #c82333;
+        color: #fff !important;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(220, 53, 69, 0.35);
       }
       
       .btn-secondary {
         background: #6c757d;
-        border: none;
-        box-shadow: 0 4px 15px rgba(108, 117, 125, 0.3);
+        color: #fff !important;
+        border: 1px solid rgba(255,255,255,0.35);
+        box-shadow: 0 2px 8px rgba(108, 117, 125, 0.25);
       }
       
       .btn-secondary:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(108, 117, 125, 0.4);
+        background: #5a6268;
+        color: #fff !important;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(108, 117, 125, 0.35);
+      }
+      
+      .page-header .btn-primary,
+      .page-header .btn-success,
+      .page-header .btn-outline-primary {
+        border-radius: 10px;
+        border: 1px solid rgba(255,255,255,0.4);
+      }
+      .page-header .btn-outline-primary {
+        color: #fff;
+        border-color: rgba(255,255,255,0.7);
+      }
+      .page-header .btn-outline-primary:hover {
+        background: rgba(255,255,255,0.2);
+        color: #fff;
+        border-color: #fff;
+      }
+      
+      .btn-light {
+        border-radius: 10px;
+        border: 1px solid #dee2e6;
+        font-weight: 500;
+      }
+      .btn-light:hover {
+        border-color: #adb5bd;
+        transform: translateY(-1px);
+      }
+      .btn-outline-secondary {
+        border-radius: 10px;
+        border: 1px solid #6c757d;
+        font-weight: 500;
+      }
+      .btn-outline-secondary:hover {
+        transform: translateY(-1px);
+      }
+      .btn-outline-success, .btn-outline-danger, .btn-outline-info {
+        border-radius: 10px;
+        font-weight: 500;
+        border-width: 1px;
+      }
+      .btn-outline-success:hover, .btn-outline-danger:hover, .btn-outline-info:hover {
+        transform: translateY(-1px);
       }
       
       a {
@@ -463,8 +635,12 @@
 
       @media (max-width: 991.98px) {
         .navbar .container-fluid { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
-        .navbar-collapse { margin-top: 0.5rem; }
-        .navbar .d-flex.gap-2 { gap: 0.5rem !important; }
+        .navbar-collapse { margin-top: 0.5rem; padding-bottom: 0.5rem; }
+        .navbar .d-flex.gap-2 { gap: 0.5rem !important; flex-direction: column; align-items: stretch !important; }
+        .navbar .d-flex.gap-2 .dropdown-wrapper { width: 100%; }
+        .navbar .d-flex.gap-2 .dropdown-wrapper .btn { width: 100%; justify-content: center; min-height: 44px; }
+        .navbar .d-flex.gap-2 .dropdown { width: 100%; }
+        .navbar .d-flex.gap-2 .dropdown > .btn { width: 100%; justify-content: center; min-height: 44px; }
         .container { padding-left: 0.75rem; padding-right: 0.75rem; }
         .page-header { padding: 0.75rem 0.85rem; margin-bottom: 1.25rem; }
         .page-header h1 { font-size: 1.25rem; }
@@ -473,7 +649,7 @@
         .card-body { padding: 1rem; }
         .card-header { padding: 0.75rem 1rem; }
         .btn { padding: 0.5rem 0.75rem; font-size: 0.875rem; }
-        .dropdown-menu[style*="min-width"] { min-width: min(350px, 100vw - 2rem) !important; max-width: 100vw !important; }
+        .dropdown-menu[style*="min-width"] { min-width: min(350px, 100vw - 2rem) !important; max-width: calc(100vw - 1rem) !important; }
       }
 
       @media (max-width: 767.98px) {
@@ -505,7 +681,9 @@
         .navbar-brand img { width: 40px; height: 40px; }
         .page-header h1 { font-size: 1.05rem; }
         .page-header h2 { font-size: 0.95rem; }
+        .page-header .btn { min-height: 44px; }
         .btn-sm { padding: 0.35rem 0.6rem; font-size: 0.8rem; }
+        .page-header .btn-sm, .card-header .btn-sm { min-height: 44px; }
         .badge { font-size: 0.7rem; padding: 0.35rem 0.5rem; }
         .pagination { flex-wrap: wrap; justify-content: center; gap: 0.25rem; }
         .pagination .page-link { padding: 0.35rem 0.5rem; font-size: 0.875rem; }
@@ -659,7 +837,7 @@
                   {# Akademisyen Menüsü #}
                   {% if request.user.role == 'teacher' %}
                     <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person"></i> Profilim</a></li>
-                    <li><a class="dropdown-item" href="{% url 'teacher_panel' %}"><i class="bi bi-book"></i> Derslerim</a></li>
+                    <li><a class="dropdown-item" href="{% url 'teacher_panel' %}?tab={{ preferred_teacher_tab|default:'dersler' }}#{{ preferred_teacher_tab|default:'dersler' }}"><i class="bi bi-book"></i> Derslerim</a></li>
                     <li><hr class="dropdown-divider"></li>
                     <li><a class="dropdown-item" href="{% url 'exam_list' %}"><i class="bi bi-file-earmark-text"></i> Sınavlarım</a></li>
                     <li><a class="dropdown-item" href="{% url 'create_exam' %}"><i class="bi bi-plus-circle"></i> Sınav Oluştur</a></li>
@@ -668,7 +846,7 @@
                   {# Öğrenci Menüsü #}
                   {% elif request.user.role == 'student' %}
                     <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person"></i> Profilim</a></li>
-                    <li><a class="dropdown-item" href="{% url 'my_courses' %}"><i class="bi bi-book"></i> Derslerim</a></li>
+                    <li><a class="dropdown-item" href="{% url 'my_courses' %}?tab={{ preferred_my_courses_tab|default:'dersler' }}#{{ preferred_my_courses_tab|default:'dersler' }}"><i class="bi bi-book"></i> Derslerim</a></li>
                     <li><hr class="dropdown-divider"></li>
                     <li><a class="dropdown-item" href="{% url 'student_exam_list' %}"><i class="bi bi-file-earmark-text"></i> Sınavlarım</a></li>
                     <li><a class="dropdown-item" href="{% url 'assignment_list_student' %}"><i class="bi bi-journal-text"></i> Ödevlerim</a></li>
@@ -676,13 +854,13 @@
                   {# Misafir Öğrenci Menüsü #}
                   {% elif request.user.role == 'guest' %}
                     <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person"></i> Profilim</a></li>
-                    <li><a class="dropdown-item" href="{% url 'my_courses' %}"><i class="bi bi-book"></i> Derslerim</a></li>
+                    <li><a class="dropdown-item" href="{% url 'my_courses' %}?tab={{ preferred_my_courses_tab|default:'dersler' }}#{{ preferred_my_courses_tab|default:'dersler' }}"><i class="bi bi-book"></i> Derslerim</a></li>
                     <li><a class="dropdown-item" href="{% url 'assignment_list_student' %}"><i class="bi bi-journal-text"></i> Ödevlerim</a></li>
                   
                   {# Diğer Roller #}
                   {% else %}
                     <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person"></i> Profilim</a></li>
-                    <li><a class="dropdown-item" href="{% url 'my_courses' %}"><i class="bi bi-book"></i> Derslerim</a></li>
+                    <li><a class="dropdown-item" href="{% url 'my_courses' %}?tab={{ preferred_my_courses_tab|default:'dersler' }}#{{ preferred_my_courses_tab|default:'dersler' }}"><i class="bi bi-book"></i> Derslerim</a></li>
                   {% endif %}
                   
                   <li><hr class="dropdown-divider"></li>
@@ -783,14 +961,18 @@
     </div>
     
     {% if request.resolver_match.url_name != 'login' and request.resolver_match.url_name != 'register' and request.resolver_match.url_name != 'password_reset_request' and request.resolver_match.url_name != 'password_reset_code' and request.resolver_match.url_name != 'password_reset_confirm' %}
-    <div class="container mt-4 mb-5">
-      {% for message in messages %}
-      <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-        <span class="alert-icon-wrap flex-shrink-0"><i class="bi bi-{% if message.tags == 'success' %}check-circle-fill{% elif message.tags == 'error' or message.tags == 'danger' %}exclamation-triangle-fill{% else %}info-circle-fill{% endif %}"></i></span>
-        <span class="alert-message-wrap flex-grow-1">{{ message }}</span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+      {% if messages %}
+      <div class="toast-messages-wrap" aria-live="polite">
+        {% for message in messages %}
+        <div class="toast-message toast-{{ message.tags|default:'info' }}" data-toast role="alert">
+          <span class="flex-shrink-0"><i class="bi bi-{% if message.tags == 'success' %}check-circle-fill text-success{% elif message.tags == 'error' or message.tags == 'danger' %}exclamation-triangle-fill text-danger{% elif message.tags == 'warning' %}exclamation-triangle-fill text-warning{% else %}info-circle-fill text-info{% endif %}"></i></span>
+          <span class="flex-grow-1">{{ message }}</span>
+          <button type="button" class="btn-close toast-close" aria-label="Kapat"></button>
+        </div>
+        {% endfor %}
       </div>
-      {% endfor %}
+      {% endif %}
+    <div class="container mt-4 mb-5">
     {% else %}
       {% for message in messages %}
       <div class="alert alert-{{ message.tags }} alert-dismissible fade show position-fixed auth-page-alert" role="alert" style="z-index: 9999; max-width: min(92vw, 560px); font-size: 0.95rem; line-height: 1.55; padding: 1rem 1.25rem;">
@@ -801,6 +983,23 @@
       {% endfor %}
     {% endif %}
     
+    <!-- Onay modalı (form submit öncesi) -->
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="confirmModalLabel"><i class="bi bi-question-circle text-primary me-2"></i>Onay</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+          </div>
+          <div class="modal-body" id="confirmModalBody">Bu işlemi yapmak istediğinize emin misiniz?</div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+            <button type="button" class="btn btn-primary" id="confirmModalOk">Evet, onaylıyorum</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    
     {% block content %}{% endblock %}
     
     {% if request.resolver_match.url_name != 'login' and request.resolver_match.url_name != 'register' and request.resolver_match.url_name != 'password_reset_request' and request.resolver_match.url_name != 'password_reset_code' and request.resolver_match.url_name != 'password_reset_confirm' %}
@@ -808,6 +1007,38 @@
     {% endif %}
     
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      (function(){
+        // Toast mesajları: otomatik kapanma ve kapat butonu
+        document.querySelectorAll('[data-toast]').forEach(function(el){
+          var t = setTimeout(function(){ el.classList.add('toast-hide'); setTimeout(function(){ el.remove(); }, 300); }, 6000);
+          el.querySelectorAll('.toast-close').forEach(function(btn){
+            btn.addEventListener('click', function(){ clearTimeout(t); el.classList.add('toast-hide'); setTimeout(function(){ el.remove(); }, 300); });
+          });
+        });
+        // Onay modalı: data-confirm olan formları yakala
+        var confirmModal = document.getElementById('confirmModal');
+        var confirmBody = document.getElementById('confirmModalBody');
+        var confirmOk = document.getElementById('confirmModalOk');
+        var pendingForm = null;
+        if (confirmModal && confirmBody && confirmOk) {
+          var modal = new bootstrap.Modal(confirmModal);
+          document.querySelectorAll('form[data-confirm]').forEach(function(form){
+            form.addEventListener('submit', function(e){
+              e.preventDefault();
+              var msg = form.getAttribute('data-confirm') || 'Bu işlemi yapmak istediğinize emin misiniz?';
+              confirmBody.textContent = msg;
+              pendingForm = form;
+              modal.show();
+            });
+          });
+          confirmOk.addEventListener('click', function(){
+            if (pendingForm) { pendingForm.removeAttribute('data-confirm'); pendingForm.submit(); pendingForm = null; }
+            modal.hide();
+          });
+        }
+      })();
+    </script>
     <script>
       (function(){
         function enhancePasswordFields(){

@@ -1,12 +1,18 @@
 {% extends 'base.html' %}
 {% load date_filters %}
+{% load course_filters %}
 {% block title %}Ders Detayı{% endblock %}
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-lg-10">
     <div class="card">
-      <div class="card-header">
+      <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
         <h4 class="mb-0"><i class="bi bi-bookmark"></i> {{ course.name }}</h4>
+        {% if request.user.role == 'teacher' %}
+          <a href="{% url 'teacher_panel' %}?tab={{ preferred_teacher_tab|default:'dersler' }}#{{ preferred_teacher_tab|default:'dersler' }}" class="btn btn-sm btn-primary text-decoration-none"><i class="bi bi-arrow-left"></i> Geri Dön</a>
+        {% else %}
+          <a href="{% url 'my_courses' %}?tab={{ preferred_my_courses_tab|default:'dersler' }}#{{ preferred_my_courses_tab|default:'dersler' }}" class="btn btn-sm btn-primary text-decoration-none"><i class="bi bi-arrow-left"></i> Geri Dön</a>
+        {% endif %}
       </div>
       <div class="card-body">
         <div class="row mb-4">
@@ -63,9 +69,15 @@
                 </ul>
                 <hr class="my-3">
                 <div class="d-flex flex-column gap-2">
-                  <div>
+                  <div class="d-flex flex-wrap align-items-center gap-2">
                     <strong><i class="bi bi-people-fill text-primary"></i> Bu derste kayıtlı:</strong>
-                    <span class="badge bg-primary ms-2 fs-6">{{ total_enrolled_students }} kişi</span>
+                    {% if request.user.role == 'teacher' and course|user_is_course_teacher:request.user %}
+                      <a href="{% url 'course_enrolled_list' course.id %}" class="btn btn-primary rounded-pill px-3 py-1 fw-bold" style="font-size: 0.95rem;">
+                        {{ total_enrolled_students }} kişi
+                      </a>
+                    {% else %}
+                      <span class="badge bg-primary ms-2 fs-6">{{ total_enrolled_students }} kişi</span>
+                    {% endif %}
                   </div>
                   {% if pending_students_count > 0 %}
                     <div>
@@ -78,6 +90,93 @@
             </div>
           </div>
         </div>
+
+        {% if request.user.role == 'teacher' and course|user_is_course_teacher:request.user %}
+        <div class="mb-4">
+          <h6 class="text-muted mb-3"><i class="bi bi-lightning"></i> Ders İşlemleri</h6>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            {% if not course_time_passed %}
+              {% if not course.is_live and course_start_time_reached %}
+                <a href="{% url 'start_course' course.id %}?next={% url 'course_detail' course.id %}" class="btn btn-success" style="min-height: 38px; min-width: 110px;">
+                  <i class="bi bi-play-circle-fill"></i> Başlat
+                </a>
+              {% elif not course.is_live %}
+                <button class="btn btn-secondary" disabled style="min-height: 38px; min-width: 110px;" title="Ders saati gelmeden başlatılamaz">
+                  <i class="bi bi-play-circle"></i> Başlat
+                </button>
+              {% elif course.is_live and course.meet_link %}
+                <a href="{{ course.meet_link }}" target="_blank" rel="noopener noreferrer" class="btn btn-success" style="min-height: 38px; min-width: 110px;">
+                  <i class="bi bi-camera-video"></i> Katıl
+                </a>
+                <button type="button" class="btn btn-danger" style="min-height: 38px; min-width: 110px;" onclick="showStopCourseModal({{ course.id }}, '{{ course.name|escapejs }}', '{% url 'stop_course' course.id %}?next={% url 'course_detail' course.id %}')" title="Dersi Bitir">
+                  <i class="bi bi-stop-circle"></i> Bitir
+                </button>
+              {% elif course.is_live %}
+                <button class="btn btn-success" disabled style="min-height: 38px; min-width: 110px;" title="Google Meet linki oluşturuluyor...">
+                  <i class="bi bi-camera-video"></i> Katıl
+                </button>
+              {% endif %}
+            {% elif course.is_finished %}
+              <button class="btn btn-secondary" disabled style="min-height: 38px; min-width: 110px;" title="Ders bitirilmiştir">
+                <i class="bi bi-x-circle"></i> Bitirildi
+              </button>
+            {% endif %}
+            <a href="{% url 'course_announcements' course.id %}" class="btn btn-primary text-decoration-none" style="min-height: 38px; min-width: 100px;">
+              <i class="bi bi-megaphone"></i> Duyurular
+            </a>
+            <a href="{% url 'course_attendance' course.id %}" class="btn btn-primary text-decoration-none" style="min-height: 38px; min-width: 100px;">
+              <i class="bi bi-clipboard-check"></i> Yoklama
+            </a>
+            <a href="{% url 'course_materials' course.id %}" class="btn btn-primary text-decoration-none" style="min-height: 38px; min-width: 100px;">
+              <i class="bi bi-file-earmark"></i> Materyal
+            </a>
+            <a href="{% url 'assignment_list_course' course.id %}" class="btn btn-primary text-decoration-none" style="min-height: 38px; min-width: 100px;">
+              <i class="bi bi-journal-text"></i> Ödevler
+            </a>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if request.user.role != 'teacher' and can_view_materials %}
+        <div class="mb-4">
+          <h6 class="text-muted mb-3"><i class="bi bi-lightning"></i> İşlemler</h6>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            {% if course.is_live and course.meet_link and not course_time_passed and course_start_time_reached %}
+              <a href="{% url 'join_meet_and_mark_attendance' course.id %}" target="_blank" rel="noopener noreferrer" class="btn btn-success text-decoration-none" style="min-height: 38px; min-width: 110px;">
+                <i class="bi bi-camera-video"></i> Derse Katıl
+              </a>
+            {% elif course.is_live and not course.meet_link and not course_time_passed and course_start_time_reached %}
+              <button class="btn btn-secondary" disabled style="min-height: 38px; min-width: 110px;" title="Google Meet linki oluşturuluyor...">
+                <i class="bi bi-camera-video"></i> Derse Katıl
+              </button>
+            {% elif not course.is_live and not course_time_passed %}
+              <button class="btn btn-secondary" disabled style="min-height: 38px; min-width: 110px;" title="Ders henüz başlamadı">
+                <i class="bi bi-play-circle"></i> Derse Katıl
+              </button>
+            {% elif course.is_live and not course_start_time_reached and not course_time_passed %}
+              <button class="btn btn-secondary" disabled style="min-height: 38px; min-width: 110px;" title="Ders saati gelmeden katılınamaz">
+                <i class="bi bi-play-circle"></i> Derse Katıl
+              </button>
+            {% elif course_time_passed %}
+              <button class="btn btn-secondary" disabled style="min-height: 38px; min-width: 110px;" title="Ders zamanı geçti">
+                <i class="bi bi-clock-history"></i> Derse Katıl
+              </button>
+            {% endif %}
+            <a href="{% url 'course_announcements' course.id %}" class="btn btn-primary text-decoration-none" style="min-height: 38px; min-width: 100px;">
+              <i class="bi bi-megaphone"></i> Duyurular
+            </a>
+            <a href="{% url 'course_attendance' course.id %}" class="btn btn-primary text-decoration-none" style="min-height: 38px; min-width: 100px;">
+              <i class="bi bi-clipboard-check"></i> Yoklama
+            </a>
+            <a href="{% url 'course_materials' course.id %}" class="btn btn-primary text-decoration-none" style="min-height: 38px; min-width: 100px;">
+              <i class="bi bi-file-earmark"></i> Materyal
+            </a>
+            <a href="{% url 'assignment_list_student' %}" class="btn btn-primary text-decoration-none" style="min-height: 38px; min-width: 100px;">
+              <i class="bi bi-journal-text"></i> Ödevler
+            </a>
+          </div>
+        </div>
+        {% endif %}
         
         {% if course_time_passed %}
           <div class="alert alert-warning">
@@ -85,145 +184,121 @@
           </div>
         {% endif %}
         
-        {% if can_view_materials and materials %}
-          <hr class="my-4">
-          <h5 class="mb-4"><i class="bi bi-file-earmark"></i> Ders Materyalleri</h5>
-          <div class="row g-3">
-            {% for material in materials %}
-              <div class="col-12 col-sm-6 col-md-6 col-lg-4">
-                <div class="card h-100">
-                  <div class="card-body">
-                    <h6 class="card-title d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                      <span class="flex-grow-1" style="min-width: 0; word-wrap: break-word;">{{ material.title }}</span>
-                      <span class="badge bg-{% if material.material_type == 'video' %}primary{% elif material.material_type == 'pdf' %}danger{% elif material.material_type == 'slides' %}info{% elif material.material_type == 'document' %}secondary{% elif material.material_type == 'image' %}success{% else %}dark{% endif %} flex-shrink-0">
-                        {{ material.get_material_type_display }}
-                      </span>
-                    </h6>
-                    {% if material.description %}
-                      <p class="card-text text-muted small mb-2" style="word-wrap: break-word;">{{ material.description }}</p>
-                    {% endif %}
-                    <a href="{% url 'view_material' material.id %}" class="btn btn-sm btn-primary w-100 mt-2" target="_blank" rel="noopener noreferrer">
-                      <i class="bi bi-{% if material.material_type == 'pdf' %}file-earmark-pdf{% elif material.material_type == 'video' %}play-circle{% elif material.material_type == 'slides' %}file-earmark-ppt{% elif material.material_type == 'document' %}file-earmark-word{% elif material.material_type == 'image' %}image{% else %}file-earmark{% endif %}"></i> Görüntüle
-                    </a>
+        {% if can_view_materials %}
+        <hr class="my-4">
+        <div class="row g-4">
+          <div class="col-lg-6">
+            <h5 class="mb-3"><i class="bi bi-file-earmark"></i> Ders Materyalleri</h5>
+            {% if materials %}
+              <div class="row g-3">
+                {% for material in materials %}
+                  <div class="col-12">
+                    <div class="card h-100">
+                      <div class="card-body">
+                        <h6 class="card-title d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                          <span class="flex-grow-1" style="min-width: 0; word-wrap: break-word;">{{ material.title }}</span>
+                          <span class="badge bg-{% if material.material_type == 'video' %}primary{% elif material.material_type == 'pdf' %}danger{% elif material.material_type == 'slides' %}info{% elif material.material_type == 'document' %}secondary{% elif material.material_type == 'image' %}success{% else %}dark{% endif %} flex-shrink-0">
+                            {{ material.get_material_type_display }}
+                          </span>
+                        </h6>
+                        {% if material.description %}
+                          <p class="card-text text-muted small mb-2" style="word-wrap: break-word;">{{ material.description }}</p>
+                        {% endif %}
+                        <a href="{% url 'view_material' material.id %}" class="btn btn-sm btn-primary mt-2" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
+                          <i class="bi bi-{% if material.material_type == 'pdf' %}file-earmark-pdf{% elif material.material_type == 'video' %}play-circle{% elif material.material_type == 'slides' %}file-earmark-ppt{% elif material.material_type == 'document' %}file-earmark-word{% elif material.material_type == 'image' %}image{% else %}file-earmark{% endif %}"></i> Görüntüle
+                        </a>
+                        <a href="{% url 'view_material' material.id %}?download=1" class="btn btn-sm btn-outline-secondary mt-2" title="İndir"><i class="bi bi-download"></i> İndir</a>
+                      </div>
+                    </div>
                   </div>
-                </div>
+                {% endfor %}
               </div>
-            {% endfor %}
+            {% else %}
+              <p class="text-muted mb-0"><i class="bi bi-info-circle"></i> Henüz materyal yüklenmemiş.</p>
+            {% endif %}
           </div>
-        {% elif can_view_materials %}
-          <hr class="my-4">
-          <div class="alert alert-info">
-            <i class="bi bi-info-circle"></i> Henüz materyal yüklenmemiş.
+          <div class="col-lg-6" id="duyurular">
+            <h5 class="mb-3"><i class="bi bi-megaphone"></i> Duyurular</h5>
+            {% if announcements %}
+              <div class="list-group list-group-flush">
+                {% for ann in announcements %}
+                  <div class="list-group-item px-0">
+                    <h6 class="mb-1">{{ ann.title }}</h6>
+                    <p class="text-muted small mb-1">{{ ann.message|linebreaks }}</p>
+                    <small class="text-muted">{{ ann.created_by.get_full_name }} · {{ ann.created_at|date:"d.m.Y H:i" }}</small>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-muted mb-0">Henüz duyuru yok.</p>
+            {% endif %}
           </div>
+        </div>
         {% endif %}
 
-        {% if can_view_materials %}
-          <hr class="my-4" id="duyurular">
-          <h5 class="mb-3"><i class="bi bi-megaphone"></i> Duyurular</h5>
-          {% if announcements %}
-            <div class="list-group list-group-flush mb-3">
-              {% for ann in announcements %}
-                <div class="list-group-item px-0">
-                  <h6 class="mb-1">{{ ann.title }}</h6>
-                  <p class="text-muted small mb-1">{{ ann.message|linebreaks }}</p>
-                  <small class="text-muted">{{ ann.created_by.get_full_name }} · {{ ann.created_at|date:"d.m.Y H:i" }}</small>
+        {% if can_view_materials and recordings or can_view_materials and request.user.role == 'teacher' and course|user_is_course_teacher:request.user %}
+          <hr class="my-4">
+          <h5 class="mb-3"><i class="bi bi-camera-video"></i> Ders Kayıtları</h5>
+          {% if recordings %}
+            <div class="row g-3">
+              {% for rec in recordings %}
+                <div class="col-12 col-sm-6 col-md-6 col-lg-4">
+                  <div class="card h-100">
+                    <div class="card-body">
+                      <h6 class="card-title">{{ rec.title }}</h6>
+                      {% if rec.description %}
+                        <p class="card-text text-muted small mb-2">{{ rec.description }}</p>
+                      {% endif %}
+                      <a href="{% url 'view_recording' rec.id %}" class="btn btn-sm btn-primary w-100" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
+                        <i class="bi bi-play-circle"></i> İzle
+                      </a>
+                    </div>
+                  </div>
                 </div>
               {% endfor %}
             </div>
-            <a href="{% url 'course_announcements' course.id %}" class="btn btn-sm btn-outline-primary">Tüm duyurular</a>
-            {% if course.teacher == request.user %}
-              <a href="{% url 'course_announcement_create' course.id %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-circle"></i> Yeni duyuru</a>
-            {% endif %}
           {% else %}
-            <p class="text-muted mb-2">Henüz duyuru yok.</p>
-            <a href="{% url 'course_announcements' course.id %}" class="btn btn-sm btn-outline-primary">Duyurular sayfası</a>
-            {% if course.teacher == request.user %}
-              <a href="{% url 'course_announcement_create' course.id %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-circle"></i> Yeni duyuru</a>
-            {% endif %}
+            <p class="text-muted mb-0">Henüz kayıt yok. Akademisyenler "Ders İşlemleri"nden materyal/kayıt sayfasına gidebilir.</p>
           {% endif %}
         {% endif %}
-
-        {% if can_view_materials and recordings %}
-          <hr class="my-4">
-          <h5 class="mb-3"><i class="bi bi-camera-video"></i> Ders Kayıtları</h5>
-          <div class="row g-3 mb-4">
-            {% for rec in recordings %}
-              <div class="col-12 col-sm-6 col-md-6 col-lg-4">
-                <div class="card h-100">
-                  <div class="card-body">
-                    <h6 class="card-title">{{ rec.title }}</h6>
-                    {% if rec.description %}
-                      <p class="card-text text-muted small mb-2">{{ rec.description }}</p>
-                    {% endif %}
-                    <a href="{% url 'view_recording' rec.id %}" class="btn btn-sm btn-primary w-100" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
-                      <i class="bi bi-play-circle"></i> İzle
-                    </a>
-                  </div>
-                </div>
-              </div>
-            {% endfor %}
-          </div>
-        {% endif %}
-        {% if can_view_materials and request.user.role == 'teacher' and course.teacher == request.user %}
-          <div class="mb-4">
-            <a href="{% url 'recording_list' course.id %}" class="btn btn-outline-primary btn-sm">
-              <i class="bi bi-camera-video"></i> Ders kayıtlarını yönet / kayıt yükle
-            </a>
-          </div>
-        {% endif %}
-        
-        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4 pt-4 border-top">
-          <a href="{% url 'my_courses' %}" class="btn btn-secondary">
-            <i class="bi bi-arrow-left"></i> Geri Dön
-          </a>
-          {% if can_view_materials and course.is_live and course.meet_link and not course_time_passed and course_start_time_reached %}
-            {# Kayıtlı öğrenci, ders başlamış, saat gelmiş ve zamanı geçmemişse #}
-            <a href="{% url 'join_meet_and_mark_attendance' course.id %}" target="_blank" class="btn btn-success">
-              <i class="bi bi-play-circle"></i> Derse Katıl
-            </a>
-          {% elif can_view_materials and course.is_live and not course.meet_link and not course_time_passed and course_start_time_reached %}
-            {# Kayıtlı öğrenci ve ders başlamış ama link yoksa #}
-            <button class="btn btn-success" disabled title="Google Meet linki oluşturuluyor...">
-              <i class="bi bi-play-circle"></i> Derse Katıl
-            </button>
-          {% elif can_view_materials and not course.is_live %}
-            {# Kayıtlı öğrenci ama ders henüz başlamamışsa #}
-            <button class="btn btn-success" disabled title="Ders henüz başlamadı">
-              <i class="bi bi-play-circle"></i> Derse Katıl
-            </button>
-          {% elif can_view_materials and course.is_live and not course_start_time_reached %}
-            {# Ders saati gelmeden katılım yok #}
-            <button class="btn btn-success" disabled title="Ders saati gelmeden katılınamaz">
-              <i class="bi bi-play-circle"></i> Derse Katıl
-            </button>
-          {% elif not can_view_materials and not course_time_passed and request.user.role != 'teacher' %}
-            {# Kayıtlı olmayan öğrenci için katılma talebi - sadece zamanı geçmemiş dersler için #}
-            <form method="post" action="{% url 'join_by_code' %}" class="d-inline">
-              {% csrf_token %}
-              <input type="hidden" name="code" value="{{ course.code }}">
-              <button type="submit" class="btn btn-primary">
-                <i class="bi bi-plus-circle"></i> Derse Katıl
-              </button>
-            </form>
-          {% elif course_time_passed and request.user.role != 'teacher' %}
-            {# Zamanı geçen dersler için katılma butonu gösterilmez #}
-            <button class="btn btn-secondary" disabled title="Ders zamanı geçmiştir">
-              <i class="bi bi-clock-history"></i> Zamanı Geçti
-            </button>
-          {% endif %}
-          {% if request.user.role == 'teacher' and course.teacher == request.user %}
-            <a href="{% url 'course_attendance' course.id %}" class="btn btn-primary" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
-              <i class="bi bi-clipboard-check"></i> Yoklama
-            </a>
-          {% elif can_view_materials and request.user.role != 'teacher' %}
-            {# Öğrenci için yoklama butonu - zamanı geçen derslerde de aktif #}
-            <a href="{% url 'course_attendance' course.id %}" class="btn btn-primary" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
-              <i class="bi bi-clipboard-check"></i> Yoklama
-            </a>
-          {% endif %}
-        </div>
       </div>
     </div>
   </div>
 </div>
+
+{% if request.user.role == 'teacher' and course|user_is_course_teacher:request.user %}
+<!-- Dersi Bitir Modal -->
+<div class="modal fade" id="stopCourseModal" tabindex="-1" aria-labelledby="stopCourseModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="stopCourseModalLabel">
+          <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i> Dersi Bitir
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-2"><strong id="stopCourseName"></strong> dersini bitirmek istediğinizden emin misiniz?</p>
+        <p class="text-muted small mb-0">Ders bitirildikten sonra başlatılamaz ve öğrenciler katılamaz. Sadece yoklama ve materyal işlemleri yapılabilir.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><i class="bi bi-x-circle me-2"></i>İptal</button>
+        <button type="button" id="confirmStopCourseBtn" class="btn btn-danger" onclick="if(this.getAttribute('data-href')) window.location.href = this.getAttribute('data-href');"><i class="bi bi-check-circle me-2"></i>Evet, Bitir</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function showStopCourseModal(courseId, courseName, courseUrl) {
+  const modal = new bootstrap.Modal(document.getElementById('stopCourseModal'));
+  document.getElementById('stopCourseName').textContent = courseName;
+  document.getElementById('confirmStopCourseBtn').setAttribute('data-href', courseUrl);
+  modal.show();
+}
+document.addEventListener('DOMContentLoaded', function() {
+  const m = document.getElementById('stopCourseModal');
+  if (m) m.addEventListener('hidden.bs.modal', function() { document.getElementById('confirmStopCourseBtn').removeAttribute('data-href'); });
+});
+</script>
+{% endif %}
 {% endblock %}

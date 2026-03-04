@@ -11,7 +11,7 @@
       <a href="{% url 'create_exam' %}" class="btn btn-primary">
         <i class="bi bi-plus-circle"></i> Yeni Sınav Oluştur
       </a>
-      <a href="{% url 'teacher_panel' %}" class="btn btn-light">
+      <a href="{% url 'teacher_panel' %}?tab={{ preferred_teacher_tab|default:'dersler' }}#{{ preferred_teacher_tab|default:'dersler' }}" class="btn btn-light">
         <i class="bi bi-arrow-left"></i> Geri Dön
       </a>
     </div>
@@ -24,7 +24,7 @@
     <form method="get" action="{% url 'exam_list' %}" class="row g-2 align-items-end mb-0">
       <div class="col-md-8 col-lg-6">
         <label for="search-input" class="form-label visually-hidden">Ara</label>
-        <input type="search" name="q" id="search-input" class="form-control form-control-sm" placeholder="Sınav adı veya ders adıyla ara..." value="{{ search_query|default:'' }}">
+        <input type="search" name="q" id="search-input" class="form-control form-control-sm" placeholder="Sınav adı, ders adı veya ders koduyla ara..." value="{{ search_query|default:'' }}">
       </div>
       <div class="col-auto">
         <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i> Ara</button>
@@ -96,7 +96,7 @@
     <form method="get" action="{% url 'exam_list' %}" class="row g-2 align-items-end mb-0">
       <div class="col-md-8 col-lg-6">
         <label for="search-input" class="form-label visually-hidden">Ara</label>
-        <input type="search" name="q" id="search-input" class="form-control form-control-sm" placeholder="Sınav adı veya ders adıyla ara..." value="{{ search_query|default:'' }}">
+        <input type="search" name="q" id="search-input" class="form-control form-control-sm" placeholder="Sınav adı, ders adı veya ders koduyla ara..." value="{{ search_query|default:'' }}">
       </div>
       <div class="col-auto">
         <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i> Ara</button>

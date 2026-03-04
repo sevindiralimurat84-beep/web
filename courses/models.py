@@ -206,6 +206,14 @@ class Course(models.Model):
             and profile.grade == self.allowed_grade
         )
 
+    def is_teacher(self, user):
+        """Kullanıcı bu dersin ana akademisyeni veya ek akademisyeni mi?"""
+        if not user or not getattr(user, 'is_authenticated', False):
+            return False
+        if self.teacher_id == user.id:
+            return True
+        return self.co_teachers.filter(user=user).exists()
+
     def __str__(self) -> str:
         return f"{self.name}"
     class Meta:
@@ -238,6 +246,34 @@ class Enrollment(models.Model):
             models.Index(fields=['user', 'status']),
             models.Index(fields=['course', 'status']),
             models.Index(fields=['created_at']),
+        ]
+
+
+class CourseCoTeacher(models.Model):
+    """Derse eklenen ek akademisyen (ana akademisyen dışında)."""
+    course = models.ForeignKey(
+        Course,
+        verbose_name=_('Ders'),
+        on_delete=models.CASCADE,
+        related_name='co_teachers'
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_('Akademisyen'),
+        on_delete=models.CASCADE,
+        related_name='co_taught_courses',
+        limit_choices_to={'role': 'teacher'},
+    )
+    added_at = models.DateTimeField(_('Eklenme'), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _('Derse Eklenen Akademisyen')
+        verbose_name_plural = _('Derse Eklenen Akademisyenler')
+        ordering = ['added_at']
+        unique_together = ('course', 'user')
+        indexes = [
+            models.Index(fields=['course']),
+            models.Index(fields=['user']),
         ]
 
 

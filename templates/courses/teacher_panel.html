@@ -47,15 +47,237 @@
   @media (max-width: 767.98px) {
     .page-header .d-flex { align-items: stretch !important; }
     .page-header .gap-2 { gap: 0.5rem !important; }
+    .teacher-panel-header-btns { width: 100%; }
+    .teacher-panel-header-btns .btn { min-height: 44px; flex: 1 1 auto; min-width: 140px; }
     .table .btn { font-size: 0.8rem; padding: 0.35rem 0.5rem; }
     .table td .d-flex.gap-2 { flex-wrap: wrap; gap: 0.35rem !important; }
+    form.get .input-group { max-width: 100% !important; }
+    .card-body form.get .d-flex { flex-wrap: wrap; }
+    .nav-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+    .nav-tabs .nav-link { white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
   }
   @media (max-width: 575.98px) {
     .page-header h2 { font-size: 1.15rem; }
     form.get .row .col-md-2 { flex: 0 0 100%; max-width: 100%; }
     form.get .d-flex.align-items-end { justify-content: stretch; }
-    form.get .d-flex.align-items-end .btn { flex: 1; }
+    form.get .d-flex.align-items-end .btn { flex: 1; min-height: 44px; }
   }
+  /* Takvim - resim 1: yatay mavi–teal gradient, beyaz metin */
+    /* Takvim - Gri/Beyaz Tema Güncellemesi */
+    .teacher-calendar-wrap {
+        margin-bottom: 1.5rem;
+    }
+
+    .teacher-calendar {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 3px;
+        background: #f4f4f4; /* Takvimin genel arka planı açık gri */
+        border-radius: 12px;
+        padding: 10px;
+        border: 1px solid #cccccc;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    }
+
+        .teacher-calendar .cal-weekday {
+            text-align: center;
+            padding: 0.5rem 0.25rem;
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: #555555; /* PZT, SAL gibi gün isimleri koyu gri */
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: transparent;
+        }
+
+        .teacher-calendar .cal-day {
+            min-height: 72px;
+            padding: 8px;
+            background: #ffffff; /* Gün kutucukları bembeyaz */
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            border: 1px solid #e0e0e0; /* İnce açık gri çerçeve */
+        }
+
+            .teacher-calendar .cal-day:hover {
+                background: #eaeaea; /* Üzerine gelince hafif grileşme */
+                border-color: #cccccc;
+                transform: scale(1.02);
+                box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+            }
+
+            .teacher-calendar .cal-day.other-month {
+                opacity: 0.4;
+            }
+
+            .teacher-calendar .cal-day.today {
+                border-color: #999999;
+                background: #f9f9f9;
+                box-shadow: 0 0 0 2px #cccccc, 0 4px 16px rgba(0,0,0,0.08);
+            }
+
+            .teacher-calendar .cal-day.selected {
+                background: #666666; /* Tıklanan/seçili gün koyu gri */
+                border: 2px solid #444444;
+                box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+                transform: scale(1.03);
+            }
+
+            .teacher-calendar .cal-day .day-num {
+                font-weight: 700;
+                font-size: 1rem;
+                color: #333333; /* Normal gün rakamları siyah/koyu gri */
+            }
+
+            .teacher-calendar .cal-day.selected .day-num {
+                color: #ffffff; /* Seçili günün rakamı beyaz olsun ki okunsun */
+            }
+
+            .teacher-calendar .cal-day .day-badges {
+                margin-top: 4px;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 3px;
+                justify-content: center;
+            }
+
+                .teacher-calendar .cal-day .day-badges .ev-dot {
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 50%;
+                }
+
+                    .teacher-calendar .cal-day .day-badges .ev-dot.course {
+                        background: #6c757d;
+                    }
+                    /* Gri nokta */
+                    .teacher-calendar .cal-day .day-badges .ev-dot.exam {
+                        background: #ffc107;
+                    }
+                    /* Sarı nokta (Sınav) */
+                    .teacher-calendar .cal-day .day-badges .ev-dot.assignment {
+                        background: #28a745;
+                    }
+    /* Yeşil nokta (Ödev) */
+  /* Gün kartı: güne tıklanınca büyüyen kart */
+  .teacher-day-detail {
+    display: none;
+    margin-top: 1rem;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(12, 45, 90, 0.4), 0 4px 12px rgba(0,0,0,0.15);
+    border: 1px solid rgba(14, 166, 198, 0.3);
+  }
+  .teacher-day-detail.expanded { display: block; animation: dayCardExpand 0.35s ease; }
+  @keyframes dayCardExpand {
+    from { opacity: 0; transform: scale(0.97) translateY(-8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .teacher-day-detail .day-detail-card-header {
+    background: linear-gradient(to right, #0c2d5a 0%, #0a5270 40%, #0d7a8c 75%, #0ea6c6 100%);
+    color: #fff;
+    padding: 0.85rem 1.25rem;
+    font-weight: 700;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .teacher-day-detail .day-detail-card-body {
+    background: linear-gradient(180deg, #f8fafb 0%, #fff 100%);
+    padding: 1rem 1.25rem;
+    color: #333;
+  }
+  .teacher-day-detail .day-event-list { list-style: none; padding: 0; margin: 0; }
+  .teacher-day-detail .day-event-list li {
+    margin-bottom: 0.4rem;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .teacher-day-detail .day-event-list a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.9rem;
+    color: #0c2d5a;
+    text-decoration: none;
+    transition: all 0.2s;
+    border-left: 3px solid #0ea6c6;
+    background: rgba(14, 166, 198, 0.08);
+  }
+  .teacher-day-detail .day-event-list a:hover {
+    background: rgba(14, 166, 198, 0.15);
+    color: #0a5270;
+  }
+  .teacher-day-detail .day-event-list .ev-label {
+    flex-shrink: 0;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+  }
+  .teacher-day-detail .day-event-list .ev-label.course { background: rgba(14, 166, 198, 0.35); color: #fff; }
+  .teacher-day-detail .day-event-list .ev-label.exam { background: rgba(255, 193, 7, 0.5); color: #1a1a1a; }
+  .teacher-day-detail .day-event-list .ev-label.assignment { background: rgba(40, 167, 69, 0.5); color: #fff; }
+  .teacher-day-detail .day-detail-empty {
+    color: #5a6c7d;
+    font-size: 0.95rem;
+    padding: 0.75rem 0;
+    text-align: center;
+  }
+  .cal-nav-teacher {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .cal-nav-teacher h5 {
+    margin: 0;
+    color: #0c2d5a;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  .cal-nav-teacher .btn-group .btn {
+    background: linear-gradient(to right, #0c2d5a 0%, #0a5270 50%, #0ea6c6 100%);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: #fff;
+    font-weight: 600;
+  }
+  .cal-nav-teacher .btn-group .btn:hover {
+    background: linear-gradient(to right, #0a5270 0%, #0ea6c6 100%);
+    border-color: rgba(255,255,255,0.4);
+    color: #fff;
+  }
+  /* Sekmeli yapı: bir konu bir sayfa — koyu başlıkta okunaklı */
+  .teacher-courses-tabs .nav-tabs { border-bottom: 2px solid rgba(255,255,255,0.35); }
+  .teacher-courses-tabs .nav-tabs .nav-link {
+    color: rgba(255,255,255,0.9);
+    font-weight: 600;
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    padding: 0.5rem 1rem;
+  }
+  .teacher-courses-tabs .nav-tabs .nav-link:hover {
+    color: #fff;
+    border-color: transparent;
+    background: rgba(255,255,255,0.08);
+  }
+  .teacher-courses-tabs .nav-tabs .nav-link.active {
+    background: transparent;
+    color: #fff;
+    border-bottom-color: #fff;
+  }
+  .teacher-courses-tabs .nav-tabs .nav-link .bi { opacity: 0.95; }
+  .teacher-courses-tabs .tab-pane { display: none; }
+  .teacher-courses-tabs .tab-pane.active { display: block; }
 </style>
 {% endblock %}
 {% block content %}
@@ -85,7 +307,7 @@
   </div>
 </div>
 
-<div class="card">
+<div class="card teacher-courses-tabs">
   <div class="card-header card-header-minimal">
     <div class="d-flex justify-content-between align-items-center flex-wrap">
       <h5 class="mb-0"><i class="bi bi-book"></i> Derslerim</h5>
@@ -97,74 +319,27 @@
         {% endif %}
       </div>
     </div>
+    <ul class="nav nav-tabs mt-2" role="tablist">
+      <li class="nav-item" role="presentation">
+        <a class="nav-link {% if active_teacher_tab == 'dersler' %}active{% endif %}" id="teacher-tab-dersler" href="{% url 'teacher_panel' %}?tab=dersler{% if search_q %}&q={{ search_q }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}#dersler" data-tab="dersler" role="tab" aria-selected="{% if active_teacher_tab == 'dersler' %}true{% else %}false{% endif %}"><i class="bi bi-list-ul"></i> Dersler</a>
+      </li>
+      <li class="nav-item" role="presentation">
+        <a class="nav-link {% if active_teacher_tab == 'takvim' %}active{% endif %}" id="teacher-tab-takvim" href="{% url 'teacher_panel' %}?tab=takvim{% if search_q %}&q={{ search_q }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}#takvim" data-tab="takvim" role="tab" aria-selected="{% if active_teacher_tab == 'takvim' %}true{% else %}false{% endif %}"><i class="bi bi-calendar3"></i> Takvim</a>
+      </li>
+    </ul>
   </div>
   <div class="card-body">
-    {# Filtreleme Formu #}
-    <form method="get" class="mb-4">
-      <div class="row g-3">
-        <div class="col-md-2">
-          <label for="date" class="form-label"><i class="bi bi-calendar"></i> Tarih</label>
-          <input type="date" name="date" id="date" class="form-control" value="{{ date_filter }}">
-        </div>
-        <div class="col-md-2">
-          <label for="time" class="form-label"><i class="bi bi-clock"></i> Saat</label>
-          <input type="time" name="time" id="time" class="form-control" value="{{ time_filter }}">
-        </div>
-        <div class="col-md-2">
-          <label for="faculty" class="form-label"><i class="bi bi-building"></i> Fakülte</label>
-          <select name="faculty" id="faculty" class="form-select">
-            <option value="">Tümü</option>
-            {% for faculty_code, faculty_name in faculty_options %}
-              <option value="{{ faculty_code }}" {% if faculty_filter == faculty_code %}selected{% endif %}>
-                {{ faculty_name }}
-              </option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="col-md-2">
-          <label for="department" class="form-label"><i class="bi bi-diagram-3"></i> Bölüm</label>
-          <select name="department" id="department" class="form-select">
-            <option value="">Tümü</option>
-            {% for dept in all_departments %}
-              <option value="{{ dept }}" {% if department_filter == dept %}selected{% endif %}>
-                {{ dept }}
-              </option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="col-md-2">
-          <label for="grade" class="form-label"><i class="bi bi-people"></i> Sınıf</label>
-          <select name="grade" id="grade" class="form-select">
-            <option value="">Tümü</option>
-            {% for grade in all_grades %}
-              <option value="{{ grade }}" {% if grade_filter == grade|stringformat:"s" %}selected{% endif %}>
-                {{ grade }}. Sınıf
-              </option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="col-md-2 d-flex align-items-end gap-2">
-          <button type="submit" class="btn btn-primary">
-            <i class="bi bi-funnel"></i> Filtrele
-          </button>
-          <a href="{% url 'teacher_panel' %}" class="btn btn-secondary">
-            <i class="bi bi-x-circle"></i> Temizle
-          </a>
-        </div>
-        <div class="col-12 mt-2">
-          <label for="q" class="form-label"><i class="bi bi-search"></i> Derslerde ara (ad, kod, fakülte, bölüm, sınıf, saat)</label>
-          <div class="input-group" style="max-width: 420px;">
-            <input type="text" name="q" id="q" class="form-control" placeholder="Metin girin..." value="{{ search_query|default:'' }}" autocomplete="off">
-            <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Ara</button>
-            {% if search_query %}
-            <a href="?faculty={{ faculty_filter }}&department={{ department_filter }}&grade={{ grade_filter }}&date={{ date_filter }}&time={{ time_filter }}" class="btn btn-outline-secondary">Aramayı temizle</a>
-            {% endif %}
-          </div>
-        </div>
+    <div class="tab-content">
+      <div class="tab-pane {% if active_teacher_tab == 'dersler' %}active{% endif %}" id="teacher-panel-dersler" role="tabpanel">
+    <form method="get" class="mb-3">
+      <div class="input-group" style="max-width: 400px;">
+        <input type="hidden" name="tab" value="{{ active_teacher_tab }}">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="text" name="q" class="form-control" placeholder="Anahtar kelime ile ara (ders adı, kod, akademisyen...)" value="{{ search_q|default:'' }}" autocomplete="off">
+        <button type="submit" class="btn btn-primary">Ara</button>
+        {% if search_q %}<a href="{% url 'teacher_panel' %}?tab={{ active_teacher_tab }}#{{ active_teacher_tab }}" class="btn btn-outline-secondary">Temizle</a>{% endif %}
       </div>
     </form>
-    
-    {# Dersler Tablo Görünümü #}
     {% if courses_page.object_list %}
       <div class="table-responsive">
         <table id="teacherCoursesTable" class="table table-hover align-middle table-header-minimal">
@@ -285,7 +460,7 @@
                         </button>
                       {% endif %}
                       {% if not course.is_live and not course|is_course_start_time_reached and not course|is_course_time_passed %}
-                        <a href="{% url 'edit_course' course.id %}" class="btn btn-sm btn-outline-warning" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 90px;">
+                        <a href="{% url 'edit_course' course.id %}" class="btn btn-sm btn-warning text-dark text-decoration-none" title="Dersi Düzenle" style="display: inline-flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; min-width: 90px;">
                           <i class="bi bi-pencil"></i> Düzenle
                         </a>
                       {% endif %}
@@ -316,12 +491,12 @@
         <ul class="pagination justify-content-center">
           {% if courses_page.has_previous %}
             <li class="page-item">
-              <a class="page-link" href="?page=1{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}">
+              <a class="page-link" href="?page=1{% if search_q %}&q={{ search_q }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}&tab={{ active_teacher_tab }}">
                 <i class="bi bi-chevron-double-left"></i>
               </a>
             </li>
             <li class="page-item">
-              <a class="page-link" href="?page={{ courses_page.previous_page_number }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}">
+              <a class="page-link" href="?page={{ courses_page.previous_page_number }}{% if search_q %}&q={{ search_q }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}&tab={{ active_teacher_tab }}">
                 <i class="bi bi-chevron-left"></i>
               </a>
             </li>
@@ -341,19 +516,19 @@
               </li>
             {% elif num > courses_page.number|add:'-3' and num < courses_page.number|add:'3' %}
               <li class="page-item">
-                <a class="page-link" href="?page={{ num }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}">{{ num }}</a>
+                <a class="page-link" href="?page={{ num }}{% if search_q %}&q={{ search_q }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}&tab={{ active_teacher_tab }}">{{ num }}</a>
               </li>
             {% endif %}
           {% endfor %}
           
           {% if courses_page.has_next %}
             <li class="page-item">
-              <a class="page-link" href="?page={{ courses_page.next_page_number }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}">
+              <a class="page-link" href="?page={{ courses_page.next_page_number }}{% if search_q %}&q={{ search_q }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}&tab={{ active_teacher_tab }}">
                 <i class="bi bi-chevron-right"></i>
               </a>
             </li>
             <li class="page-item">
-              <a class="page-link" href="?page={{ courses_page.paginator.num_pages }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}">
+              <a class="page-link" href="?page={{ courses_page.paginator.num_pages }}{% if search_q %}&q={{ search_q }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}&tab={{ active_teacher_tab }}">
                 <i class="bi bi-chevron-double-right"></i>
               </a>
             </li>
@@ -386,19 +561,47 @@
     {% else %}
       <div class="empty-state text-center py-5">
         <i class="bi bi-book text-muted" style="font-size: 3rem;"></i>
-        <h4 class="text-muted mt-3">Filtre kriterlerine uygun ders bulunamadı</h4>
-        <p class="text-muted">Filtreleri değiştirerek tekrar deneyin veya yeni ders oluşturun</p>
+        <h4 class="text-muted mt-3">Henüz dersiniz yok</h4>
+        <p class="text-muted">Yeni ders oluşturmak için yukarıdaki "Yeni Ders Oluştur" butonunu kullanın</p>
         <a href="{% url 'create_course' %}" class="btn btn-primary mt-3">
           <i class="bi bi-plus-circle"></i> Yeni Ders Oluştur
         </a>
       </div>
     {% endif %}
+    </div>
+    {# Sekme: Takvim - sadece takvim (tam sayfa) #}
+    <div class="tab-pane {% if active_teacher_tab == 'takvim' %}active{% endif %}" id="teacher-panel-takvim" role="tabpanel">
+      <div class="teacher-calendar-wrap">
+        <h5 class="mb-2"><i class="bi bi-calendar3"></i> Takvim <small class="text-muted fw-normal">— Güne tıklayarak o günün ders, sınav ve ödevlerini görüntüleyin</small></h5>
+        <div class="cal-nav-teacher">
+          <h5 id="teacherCalMonthTitle">—</h5>
+          <div class="btn-group">
+            <button type="button" class="btn btn-sm btn-outline-primary" id="teacherCalPrev" aria-label="Önceki ay"><i class="bi bi-chevron-left"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="teacherCalNext" aria-label="Sonraki ay"><i class="bi bi-chevron-right"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="teacherCalToday" aria-label="Bu ay">Bugün</button>
+          </div>
+        </div>
+        <div class="teacher-calendar" id="teacherCalendar" aria-label="Akademisyen takvimi"></div>
+        <div class="teacher-day-detail" id="teacherDayDetail" role="region" aria-label="Seçili günün etkinlikleri">
+          <div class="day-detail-card-header">
+            <i class="bi bi-calendar-day"></i>
+            <span id="teacherDayDetailTitle">Günün etkinlikleri</span>
+          </div>
+          <div class="day-detail-card-body">
+            <ul class="day-event-list" id="teacherDayDetailList"></ul>
+            <p class="day-detail-empty" id="teacherDayDetailEmpty" style="display: none;"></p>
+          </div>
+        </div>
+      </div>
+      {{ calendar_events|json_script:"teacherCalendarEventsData" }}
+    </div>
+    </div>
   </div>
 </div>
 
 {# Bekleyen Kayıtlar #}
 {% if pending_enrollments %}
-  <div class="card mt-4">
+  <div class="card mt-2">
     <div class="card-header card-header-minimal">
       <h5 class="mb-0">
         <i class="bi bi-clock-history"></i> Bekleyen Kayıt Talepleri 
@@ -542,7 +745,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 {# Katılma Talepleri Bölümü #}
-<div class="card mt-4" id="enrollment-requests">
+<div class="card mt-2" id="enrollment-requests">
   <div class="card-header card-header-minimal">
     <div class="d-flex justify-content-between align-items-center flex-wrap">
       <h5 class="mb-0"><i class="bi bi-person-check"></i> Katılma Talepleri</h5>
@@ -564,18 +767,12 @@ document.addEventListener('DOMContentLoaded', function() {
       </form>
       {# Arama + Toplu işlem butonları #}
       <form method="get" class="mb-3 d-flex flex-wrap align-items-center gap-2">
-        <input type="hidden" name="faculty" value="{{ faculty_filter }}">
-        <input type="hidden" name="department" value="{{ department_filter }}">
-        <input type="hidden" name="grade" value="{{ grade_filter }}">
-        <input type="hidden" name="date" value="{{ date_filter }}">
-        <input type="hidden" name="time" value="{{ time_filter }}">
-        <input type="hidden" name="q" value="{{ search_query }}">
         <div class="input-group flex-grow-1" style="min-width: 220px;">
           <span class="input-group-text input-group-text-minimal"><i class="bi bi-search"></i></span>
           <input type="text" name="q_enroll" class="form-control" placeholder="Öğrenci ad/soyad, e-posta, ders adı veya kod..." value="{{ search_enroll|default:'' }}" autocomplete="off">
           <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Ara</button>
           {% if search_enroll %}
-          <a href="?faculty={{ faculty_filter }}&department={{ department_filter }}&grade={{ grade_filter }}&date={{ date_filter }}&time={{ time_filter }}&q={{ search_query }}" class="btn btn-outline-secondary">Temizle</a>
+          <a href="{% url 'teacher_panel' %}?tab={{ active_teacher_tab }}#enrollment-requests" class="btn btn-outline-secondary">Temizle</a>
           {% endif %}
         </div>
         <div class="d-flex gap-2 flex-wrap">
@@ -670,12 +867,12 @@ document.addEventListener('DOMContentLoaded', function() {
         <ul class="pagination justify-content-center">
           {% if enrollments_page.has_previous %}
             <li class="page-item">
-              <a class="page-link" href="?page_enrollments=1{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">
+              <a class="page-link" href="?page_enrollments=1{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}">
                 <i class="bi bi-chevron-double-left"></i>
               </a>
             </li>
             <li class="page-item">
-              <a class="page-link" href="?page_enrollments={{ enrollments_page.previous_page_number }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">
+              <a class="page-link" href="?page_enrollments={{ enrollments_page.previous_page_number }}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}">
                 <i class="bi bi-chevron-left"></i>
               </a>
             </li>
@@ -695,19 +892,19 @@ document.addEventListener('DOMContentLoaded', function() {
               </li>
             {% elif num > enrollments_page.number|add:'-3' and num < enrollments_page.number|add:'3' %}
               <li class="page-item">
-                <a class="page-link" href="?page_enrollments={{ num }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">{{ num }}</a>
+                <a class="page-link" href="?page_enrollments={{ num }}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}">{{ num }}</a>
               </li>
             {% endif %}
           {% endfor %}
           
           {% if enrollments_page.has_next %}
             <li class="page-item">
-              <a class="page-link" href="?page_enrollments={{ enrollments_page.next_page_number }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">
+              <a class="page-link" href="?page_enrollments={{ enrollments_page.next_page_number }}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}">
                 <i class="bi bi-chevron-right"></i>
               </a>
             </li>
             <li class="page-item">
-              <a class="page-link" href="?page_enrollments={{ enrollments_page.paginator.num_pages }}{% if faculty_filter %}&faculty={{ faculty_filter }}{% endif %}{% if department_filter %}&department={{ department_filter }}{% endif %}{% if grade_filter %}&grade={{ grade_filter }}{% endif %}{% if date_filter %}&date={{ date_filter }}{% endif %}{% if time_filter %}&time={{ time_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}{% if courses_page.has_other_pages %}&page={{ courses_page.number }}{% endif %}">
+              <a class="page-link" href="?page_enrollments={{ enrollments_page.paginator.num_pages }}{% if search_enroll %}&q_enroll={{ search_enroll }}{% endif %}">
                 <i class="bi bi-chevron-double-right"></i>
               </a>
             </li>
@@ -960,6 +1157,195 @@ function filterTable(searchInputId, tableId) {
 }
 
 // Arama: dersler ve kayıt talepleri form ile sunucu tarafında yapılıyor (q, q_enroll)
+
+function initTeacherCalendar() {
+  var dataEl = document.getElementById('teacherCalendarEventsData');
+  if (!dataEl) return;
+  var events = JSON.parse(dataEl.textContent || '[]');
+  var eventsByDate = {};
+  events.forEach(function(ev) {
+    if (!ev.date) return;
+    if (!eventsByDate[ev.date]) eventsByDate[ev.date] = [];
+    eventsByDate[ev.date].push(ev);
+  });
+  var calEl = document.getElementById('teacherCalendar');
+  var dayDetailEl = document.getElementById('teacherDayDetail');
+  var dayDetailTitle = document.getElementById('teacherDayDetailTitle');
+  var dayDetailList = document.getElementById('teacherDayDetailList');
+  var monthTitleEl = document.getElementById('teacherCalMonthTitle');
+  if (!calEl || !dayDetailEl) return;
+  var WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  var MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  var state = { year: new Date().getFullYear(), month: new Date().getMonth(), selectedDate: null };
+  function escapeHtml(s) {
+    if (!s) return '';
+    var div = document.createElement('div');
+    div.textContent = s;
+    return div.innerHTML;
+  }
+  function toYMD(d) {
+    var y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
+    return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+  }
+  function render() {
+    var y = state.year, m = state.month;
+    monthTitleEl.textContent = MONTHS[m] + ' ' + y;
+    var first = new Date(y, m, 1);
+    var last = new Date(y, m + 1, 0);
+    var startOffset = (first.getDay() + 6) % 7;
+    var daysInMonth = last.getDate();
+    var prevLast = new Date(y, m, 0);
+    var prevDays = prevLast.getDate();
+    var todayYMD = toYMD(new Date());
+    var html = '';
+    for (var i = 0; i < 7; i++) html += '<span class="cal-weekday">' + WEEKDAYS[i] + '</span>';
+    var totalCells = startOffset + daysInMonth;
+    var rows = Math.ceil(totalCells / 7) || 1;
+    if (rows < 6) rows = 6;
+    var nextCount = rows * 7 - startOffset - daysInMonth;
+    for (var i = 0; i < startOffset; i++) {
+      var d = prevDays - startOffset + i + 1;
+      var date = new Date(y, m - 1, d);
+      var ymd = toYMD(date);
+      var dayEvents = eventsByDate[ymd] || [];
+      var other = ' other-month';
+      var sel = state.selectedDate === ymd ? ' selected' : '';
+      var todayClass = ymd === todayYMD ? ' today' : '';
+      var badges = '';
+      var hasCourse = dayEvents.some(function(e) { return e.type === 'course'; });
+      var hasExam = dayEvents.some(function(e) { return e.type === 'exam'; });
+      var hasAssign = dayEvents.some(function(e) { return e.type === 'assignment'; });
+      if (hasCourse) badges += '<span class="ev-dot course" title="Ders"></span>';
+      if (hasExam) badges += '<span class="ev-dot exam" title="Sınav"></span>';
+      if (hasAssign) badges += '<span class="ev-dot assignment" title="Ödev"></span>';
+      if (!badges) badges = '<span class="ev-dot" style="opacity:0;"></span>';
+      html += '<div class="cal-day' + other + sel + todayClass + '" data-date="' + ymd + '" role="button" tabindex="0"><span class="day-num">' + d + '</span><div class="day-badges">' + badges + '</div></div>';
+    }
+    for (var d = 1; d <= daysInMonth; d++) {
+      var ymd = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      var dayEvents = eventsByDate[ymd] || [];
+      var other = '';
+      var sel = state.selectedDate === ymd ? ' selected' : '';
+      var todayClass = ymd === todayYMD ? ' today' : '';
+      var badges = '';
+      var hasCourse = dayEvents.some(function(e) { return e.type === 'course'; });
+      var hasExam = dayEvents.some(function(e) { return e.type === 'exam'; });
+      var hasAssign = dayEvents.some(function(e) { return e.type === 'assignment'; });
+      if (hasCourse) badges += '<span class="ev-dot course" title="Ders"></span>';
+      if (hasExam) badges += '<span class="ev-dot exam" title="Sınav"></span>';
+      if (hasAssign) badges += '<span class="ev-dot assignment" title="Ödev"></span>';
+      if (!badges) badges = '<span class="ev-dot" style="opacity:0;"></span>';
+      html += '<div class="cal-day' + other + sel + todayClass + '" data-date="' + ymd + '" role="button" tabindex="0"><span class="day-num">' + d + '</span><div class="day-badges">' + badges + '</div></div>';
+    }
+    for (var i = 0; i < nextCount; i++) {
+      var nextD = i + 1;
+      var date = new Date(y, m + 1, nextD);
+      var ymd = toYMD(date);
+      var dayEvents = eventsByDate[ymd] || [];
+      var other = ' other-month';
+      var sel = state.selectedDate === ymd ? ' selected' : '';
+      var todayClass = ymd === todayYMD ? ' today' : '';
+      var badges = '';
+      var hasCourse = dayEvents.some(function(e) { return e.type === 'course'; });
+      var hasExam = dayEvents.some(function(e) { return e.type === 'exam'; });
+      var hasAssign = dayEvents.some(function(e) { return e.type === 'assignment'; });
+      if (hasCourse) badges += '<span class="ev-dot course" title="Ders"></span>';
+      if (hasExam) badges += '<span class="ev-dot exam" title="Sınav"></span>';
+      if (hasAssign) badges += '<span class="ev-dot assignment" title="Ödev"></span>';
+      if (!badges) badges = '<span class="ev-dot" style="opacity:0;"></span>';
+      html += '<div class="cal-day' + other + sel + todayClass + '" data-date="' + ymd + '" role="button" tabindex="0"><span class="day-num">' + nextD + '</span><div class="day-badges">' + badges + '</div></div>';
+    }
+    calEl.innerHTML = html;
+    calEl.querySelectorAll('.cal-day').forEach(function(cell) {
+      cell.addEventListener('click', function() {
+        var date = cell.getAttribute('data-date');
+        state.selectedDate = date;
+        render();
+        var dayEvents = eventsByDate[date] || [];
+        var parts = date.split('-');
+        var cardTitle = parts.length === 3
+          ? (parts[2] + ' ' + MONTHS[parseInt(parts[1], 10) - 1] + ' ' + parts[0])
+          : 'Günün etkinlikleri';
+        dayDetailTitle.textContent = cardTitle;
+        dayDetailList.innerHTML = '';
+        var emptyEl = document.getElementById('teacherDayDetailEmpty');
+        if (emptyEl) emptyEl.style.display = 'none';
+        if (dayEvents.length) {
+          dayEvents.forEach(function(ev) {
+            var li = document.createElement('li');
+            var a = document.createElement('a');
+            a.href = ev.url;
+            var labelClass = ev.type === 'course' ? 'course' : ev.type === 'exam' ? 'exam' : 'assignment';
+            var extra = ev.schedule ? ' (' + ev.schedule + ')' : (ev.course_name ? ' — ' + ev.course_name : '');
+            a.innerHTML = '<span class="ev-label ' + labelClass + '">' + escapeHtml(ev.label || ev.type) + '</span>' + escapeHtml(ev.title) + (extra ? ' <small class="text-muted">' + escapeHtml(extra) + '</small>' : '');
+            li.appendChild(a);
+            dayDetailList.appendChild(li);
+          });
+          dayDetailEl.classList.add('expanded');
+          dayDetailEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } else {
+          if (emptyEl) {
+            emptyEl.textContent = 'Bu tarihte etkinlik bulunmuyor.';
+            emptyEl.style.display = 'block';
+          }
+          dayDetailEl.classList.add('expanded');
+          dayDetailEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+      cell.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cell.click(); }
+      });
+    });
+  }
+  document.getElementById('teacherCalPrev').addEventListener('click', function() {
+    state.month--;
+    if (state.month < 0) { state.month = 11; state.year--; }
+    render();
+  });
+  document.getElementById('teacherCalNext').addEventListener('click', function() {
+    state.month++;
+    if (state.month > 11) { state.month = 0; state.year++; }
+    render();
+  });
+  document.getElementById('teacherCalToday').addEventListener('click', function() {
+    var now = new Date();
+    state.year = now.getFullYear();
+    state.month = now.getMonth();
+    state.selectedDate = null;
+    render();
+    dayDetailEl.classList.remove('expanded');
+  });
+  render();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  initTeacherCalendar();
+  var tabDersler = document.getElementById('teacher-tab-dersler');
+  var tabTakvim = document.getElementById('teacher-tab-takvim');
+  var panelDersler = document.getElementById('teacher-panel-dersler');
+  var panelTakvim = document.getElementById('teacher-panel-takvim');
+  function showPanel(name) {
+    if (name === 'takvim') {
+      if (panelDersler) panelDersler.classList.remove('active');
+      if (panelTakvim) panelTakvim.classList.add('active');
+      if (tabDersler) tabDersler.classList.remove('active');
+      if (tabTakvim) tabTakvim.classList.add('active');
+      window.location.hash = 'takvim';
+    } else {
+      if (panelTakvim) panelTakvim.classList.remove('active');
+      if (panelDersler) panelDersler.classList.add('active');
+      if (tabTakvim) tabTakvim.classList.remove('active');
+      if (tabDersler) tabDersler.classList.add('active');
+      window.location.hash = 'dersler';
+    }
+  }
+  if (tabDersler) tabDersler.addEventListener('click', function(e) { /* link ile sayfa yüklenecek, preventDefault yok */ });
+  if (tabTakvim) tabTakvim.addEventListener('click', function(e) { /* link ile sayfa yüklenecek, preventDefault yok */ });
+  var initialTab = '{{ active_teacher_tab|default:"dersler" }}';
+  if (initialTab === 'takvim') showPanel('takvim');
+  else if (window.location.hash === '#takvim') showPanel('takvim');
+  else if (window.location.hash === '#dersler') showPanel('dersler');
+});
 
 // Özel uyarı mesajı (tarayıcı alert yerine)
 function showWarningMessage(text) {

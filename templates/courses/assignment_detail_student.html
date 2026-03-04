@@ -46,10 +46,11 @@
         <p class="text-muted small mb-2">Hocanın paylaştığı dosyalar:</p>
         <ul class="list-unstyled mb-0">
           {% for mat in materials %}
-          <li class="mb-2">
+          <li class="mb-2 d-flex align-items-center flex-wrap gap-2">
             <a href="{% url 'assignment_download_material' mat.id %}" class="btn btn-sm btn-light border" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
-              <i class="bi bi-download"></i> {{ mat.title|default:mat.file.name }}
+              <i class="bi bi-file-earmark"></i> {{ mat.title|default:mat.file.name }}
             </a>
+            <a href="{% url 'assignment_download_material' mat.id %}?download=1" class="btn btn-sm btn-outline-secondary" title="İndir"><i class="bi bi-download"></i> İndir</a>
           </li>
           {% endfor %}
         </ul>

@@ -14,7 +14,7 @@
       <a href="{% url 'upload_material' course.id %}" class="btn btn-light">
         <i class="bi bi-upload"></i> Materyal Yükle
       </a>
-      <a href="{% url 'teacher_panel' %}" class="btn btn-light">
+      <a href="{% url 'teacher_panel' %}?tab={{ preferred_teacher_tab|default:'dersler' }}#{{ preferred_teacher_tab|default:'dersler' }}" class="btn btn-light">
         <i class="bi bi-arrow-left"></i> Geri Dön
       </a>
     </div>
@@ -51,10 +51,12 @@
                 </a>
               {% endif %}
             </p>
-            <a href="{% url 'view_material' material.id %}" class="btn btn-sm w-100 btn-primary" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
-              <i class="bi bi-eye"></i>
-              Materyali görüntüle
-            </a>
+            <div class="d-flex gap-2">
+              <a href="{% url 'view_material' material.id %}" class="btn btn-sm btn-primary flex-grow-1" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">
+                <i class="bi bi-eye"></i> Görüntüle
+              </a>
+              <a href="{% url 'view_material' material.id %}?download=1" class="btn btn-sm btn-outline-secondary" title="İndir"><i class="bi bi-download"></i> İndir</a>
+            </div>
           </div>
         </div>
       </div>

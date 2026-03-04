@@ -1,5 +1,0 @@
-# MTÜ müfredat çekme için ek paketler (import_mtu_curriculum komutu)
-# Kurulum: pip install -r requirements.txt -r requirements-mtu.txt
-requests==2.31.0
-beautifulsoup4==4.12.3
-

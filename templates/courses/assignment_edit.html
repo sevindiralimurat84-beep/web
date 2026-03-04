@@ -57,12 +57,15 @@
             <a href="{% url 'assignment_download_material' mat.id %}" class="text-decoration-none" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç">{{ mat.title|default:mat.file.name }}</a>
             <small class="text-muted d-block">{{ mat.uploaded_at|date:"d.m.Y H:i" }}</small>
           </div>
-          <form method="post" class="d-inline" onsubmit="return confirm('Bu materyali silmek istediğinize emin misiniz?');">
+          <span class="d-flex gap-1">
+            <a href="{% url 'assignment_download_material' mat.id %}?download=1" class="btn btn-sm btn-outline-secondary" title="İndir"><i class="bi bi-download"></i></a>
+            <form method="post" class="d-inline" data-confirm="Bu materyali silmek istediğinize emin misiniz?">
             {% csrf_token %}
             <input type="hidden" name="action" value="delete_material">
             <input type="hidden" name="material_id" value="{{ mat.id }}">
             <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
           </form>
+          </span>
         </div>
         {% empty %}
         <p class="text-muted mb-0">Henüz materyal yok.</p>

@@ -7,12 +7,12 @@
       <h2 class="mb-1"><i class="bi bi-megaphone"></i> Ders Duyuruları</h2>
       <p class="mb-0 text-muted">{{ course.name }}</p>
     </div>
-    <div class="mt-2 mt-md-0">
-      <a href="{% url 'course_detail' course.id %}" class="btn btn-outline-primary">
+    <div class="d-flex flex-wrap gap-2 mt-2 mt-md-0">
+      <a href="{% url 'course_detail' course.id %}" class="btn btn-light text-decoration-none">
         <i class="bi bi-arrow-left"></i> Derse Dön
       </a>
       {% if is_teacher %}
-        <a href="{% url 'course_announcement_create' course.id %}" class="btn btn-primary">
+        <a href="{% url 'course_announcement_create' course.id %}" class="btn btn-success text-decoration-none">
           <i class="bi bi-plus-circle"></i> Yeni Duyuru
         </a>
       {% endif %}
@@ -37,7 +37,7 @@
     {% else %}
       <p class="text-muted mb-0">Henüz duyuru yok.</p>
       {% if is_teacher %}
-        <a href="{% url 'course_announcement_create' course.id %}" class="btn btn-primary mt-3">
+        <a href="{% url 'course_announcement_create' course.id %}" class="btn btn-success mt-3 text-decoration-none">
           <i class="bi bi-plus-circle"></i> İlk Duyuruyu Oluştur
         </a>
       {% endif %}

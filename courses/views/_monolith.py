@@ -6,12 +6,12 @@ from django.contrib import messages
 from django.db.models import Count, Q
 from django.http import Http404
 from django.utils import timezone
-from courses.models import Course, Enrollment, Notification, Attendance, CourseMaterial, CourseAnnouncement, Semester, CurriculumCourse, AssignmentAnnouncement
+from courses.models import Course, CourseCoTeacher, Enrollment, Notification, Attendance, CourseMaterial, CourseAnnouncement, Semester, CurriculumCourse, AssignmentAnnouncement
 from courses.forms import CourseCreateForm, CourseMaterialForm, CourseMaterialEditForm, BulkCourseCreateForm
 from courses.file_validators import validate_file_extension, validate_file_size, validate_file_content
 from django.core.exceptions import ValidationError
 from accounts.models import User, StudentProfile
-from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.core.files.base import ContentFile
 from django.conf import settings
 from django.utils._os import safe_join
@@ -20,9 +20,11 @@ import io
 from datetime import datetime
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
-
+import logging
 
 from courses.views.common import _safe_int
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
@@ -32,40 +34,33 @@ def my_courses(request):
     from django.utils import timezone
     from courses.templatetags.date_filters import is_course_time_passed
     
-    # Filtreleme parametreleri
-    faculty_filter = request.GET.get('faculty', '')
-    department_filter = request.GET.get('department', '')
-    grade_filter = request.GET.get('grade', '')
-    date_filter = request.GET.get('date', '')
-    time_filter = request.GET.get('time', '')
+    # Sekme tercihi: GET'ten veya session'dan; kullanıcı seçimini session'da sakla
+    tab_param = request.GET.get('tab')
+    if tab_param in ('dersler', 'takvim'):
+        request.session['my_courses_tab'] = tab_param
+    active_my_courses_tab = request.session.get('my_courses_tab', 'dersler')
+    if active_my_courses_tab not in ('dersler', 'takvim'):
+        active_my_courses_tab = 'dersler'
     
+    # Filtreleme kaldırıldı
     today = timezone.now().date()
+    search_q = (request.GET.get('q') or '').strip()[:100]
+    search_q_all = (request.GET.get('q_all') or '').strip()[:100]
     
     # Misafir öğrenci için özel görünüm
     is_guest_student = request.user.role == User.Roles.GUEST_STUDENT
     
-    # Kabul edildiğim dersler (sadece APPROVED enrollments)
     approved_courses = Course.objects.filter(
         enrollments__user=request.user, 
         enrollments__status=Enrollment.Status.APPROVED
     ).distinct().select_related('teacher')
-    
-    # Filtreleme uygula (kabul edildiğim dersler için)
-    grade_int = _safe_int(grade_filter)
-    if faculty_filter:
-        approved_courses = approved_courses.filter(allowed_faculty=faculty_filter)
-    if department_filter:
+    if search_q:
         approved_courses = approved_courses.filter(
-            Q(allowed_department=department_filter) | Q(target_departments__contains=[department_filter])
+            Q(name__icontains=search_q) | Q(code__icontains=search_q) |
+            Q(teacher__first_name__icontains=search_q) | Q(teacher__last_name__icontains=search_q) |
+            Q(teacher__email__icontains=search_q) | Q(allowed_faculty__icontains=search_q) |
+            Q(allowed_department__icontains=search_q) | Q(schedule__icontains=search_q)
         )
-    if grade_int is not None:
-        approved_courses = approved_courses.filter(
-            Q(allowed_grade=grade_int) | Q(target_grades__contains=grade_int)
-        )
-    if date_filter:
-        approved_courses = approved_courses.filter(course_date=date_filter)
-    if time_filter:
-        approved_courses = approved_courses.filter(schedule__icontains=time_filter)
     
     # Misafir öğrenci için tüm dersler (kayıtlı olmayanlar dahil)
     all_available_courses = None
@@ -78,20 +73,13 @@ def my_courses(request):
             .filter(Q(course_date__gte=today) | Q(course_date__isnull=True))
             .select_related('teacher')
         )
-        if faculty_filter:
-            all_available_courses = all_available_courses.filter(allowed_faculty=faculty_filter)
-        if department_filter:
+        if search_q_all:
             all_available_courses = all_available_courses.filter(
-                Q(allowed_department=department_filter) | Q(target_departments__contains=[department_filter])
+                Q(name__icontains=search_q_all) | Q(code__icontains=search_q_all) |
+                Q(teacher__first_name__icontains=search_q_all) | Q(teacher__last_name__icontains=search_q_all) |
+                Q(teacher__email__icontains=search_q_all) | Q(allowed_faculty__icontains=search_q_all) |
+                Q(allowed_department__icontains=search_q_all) | Q(schedule__icontains=search_q_all)
             )
-        if grade_int is not None:
-            all_available_courses = all_available_courses.filter(
-                Q(allowed_grade=grade_int) | Q(target_grades__contains=grade_int)
-            )
-        if date_filter:
-            all_available_courses = all_available_courses.filter(course_date=date_filter)
-        if time_filter:
-            all_available_courses = all_available_courses.filter(schedule__icontains=time_filter)
         all_available_courses = all_available_courses.order_by('-course_date', 'name')[:500]
         courses_list_all = list(all_available_courses)
         filtered_courses = [
@@ -151,21 +139,6 @@ def my_courses(request):
     page_number = _safe_int(request.GET.get('page'), 1)
     courses_page = paginator.get_page(page_number)
     
-    faculty_options = Course.Faculty.choices
-    
-    if is_guest_student:
-        all_departments = Course.objects.all().values_list('allowed_department', flat=True).distinct().order_by('allowed_department')
-        all_grades = Course.objects.all().values_list('allowed_grade', flat=True).distinct().order_by('allowed_grade')
-    else:
-        all_departments = Course.objects.filter(
-            enrollments__user=request.user,
-            enrollments__status=Enrollment.Status.APPROVED
-        ).values_list('allowed_department', flat=True).distinct().order_by('allowed_department')
-        all_grades = Course.objects.filter(
-            enrollments__user=request.user,
-            enrollments__status=Enrollment.Status.APPROVED
-        ).values_list('allowed_grade', flat=True).distinct().order_by('allowed_grade')
-    
     notifications = request.user.notifications.order_by('-created_at')[:10]
     course_ids = []
     course_codes = []
@@ -207,20 +180,60 @@ def my_courses(request):
                 pass
         notifications_with_course.append({'notification': notification, 'course': course})
     
+    # Takvim görünümü için ders listesi (kabul edilen dersler, veri kaybı yok - aynı courses listesi)
+    # Takvim görünümü için ders listesi, sınavlar ve ödevler
+    from courses.models import Exam, Assignment
+    calendar_courses = []
+    enrolled_course_ids = [c.id for c in courses]
+
+    # 1. Dersleri Takvime Ekle
+    for c in courses:
+        calendar_courses.append({
+            'id': c.id,
+            'type': 'course',
+            'name': c.name,
+            'course_date': c.course_date.isoformat() if c.course_date else None,
+            'schedule': c.schedule or '',
+            'detail_url': reverse('course_detail', args=[c.id]),
+        })
+
+    # 2. Sınavları Takvime Ekle (Öğrencinin kayıtlı olduğu derslerin sınavları)
+    exams = Exam.objects.filter(course_id__in=enrolled_course_ids).select_related('course')
+    for exam in exams:
+        calendar_courses.append({
+            'id': exam.id,
+            'type': 'exam',
+            'name': exam.title,
+            'course_date': exam.start_date.date().isoformat() if exam.start_date else None,
+            'schedule': exam.start_date.strftime('%H:%M') if exam.start_date else '',
+            'detail_url': reverse('take_exam', args=[exam.id]),
+        })
+
+    # 3. Ödevleri Takvime Ekle (Öğrencinin görebileceği hedefli veya ders bazlı ödevler)
+    assignments_qs = Assignment.objects.filter(
+        Q(course_id__in=enrolled_course_ids) | Q(course__isnull=True)
+    ).select_related('course')
+    for assign in assignments_qs:
+        if _student_can_see_assignment(assign, request.user):
+            calendar_courses.append({
+                'id': assign.id,
+                'type': 'assignment',
+                'name': assign.title,
+                'course_date': assign.end_date.date().isoformat() if assign.end_date else None,
+                'schedule': assign.end_date.strftime('%H:%M') + ' Teslim',
+                'detail_url': reverse('assignment_detail_student', args=[assign.id]),
+            })
+    
     return render(request, 'courses/my_courses.html', {
         'courses_page': courses_page,
         'notifications_with_course': notifications_with_course,
-        'faculty_options': faculty_options,
-        'all_departments': all_departments,
-        'all_grades': all_grades,
-        'faculty_filter': faculty_filter,
-        'department_filter': department_filter,
-        'grade_filter': grade_filter,
-        'date_filter': date_filter,
-        'time_filter': time_filter,
         'is_guest_student': is_guest_student,
         'all_available_courses_page': all_available_courses_page,
         'pending_course_ids': pending_course_ids if is_guest_student else {},
+        'calendar_courses': calendar_courses,
+        'search_q': search_q,
+        'search_q_all': search_q_all,
+        'active_my_courses_tab': active_my_courses_tab,
     })
 
 
@@ -231,42 +244,39 @@ def teacher_panel(request):
     if request.user.role != User.Roles.TEACHER:
         return redirect('my_courses')
     
-    faculty_filter = request.GET.get('faculty', '')
-    department_filter = request.GET.get('department', '')
-    grade_filter = request.GET.get('grade', '')
-    date_filter = request.GET.get('date', '')
-    time_filter = request.GET.get('time', '')
+    # Sekme tercihi: GET'ten veya session'dan; kullanıcı seçimini session'da sakla
+    tab_param = request.GET.get('tab')
+    if tab_param in ('dersler', 'takvim'):
+        request.session['teacher_panel_tab'] = tab_param
+    active_teacher_tab = request.session.get('teacher_panel_tab', 'dersler')
+    if active_teacher_tab not in ('dersler', 'takvim'):
+        active_teacher_tab = 'dersler'
+    
+    search_enroll = (request.GET.get('q_enroll') or '').strip()[:100]
+    search_q = (request.GET.get('q') or '').strip()[:100]
     
     from django.db.models import Case, When, Value, IntegerField
     from django.utils import timezone
     from courses.templatetags.date_filters import is_course_time_passed
 
-    # Zamanı geçen derslerin katılım taleplerini akademisyen listesinden otomatik sil
-    teacher_courses = Course.objects.filter(teacher=request.user)
+    # Ana veya ek akademisyen olduğu dersler
+    teacher_courses_qs = Course.objects.filter(Q(teacher=request.user) | Q(co_teachers__user=request.user)).distinct()
+    teacher_courses = list(teacher_courses_qs)
     passed_course_ids = [c.id for c in teacher_courses if is_course_time_passed(c)]
     if passed_course_ids:
         Enrollment.objects.filter(course_id__in=passed_course_ids, status=Enrollment.Status.PENDING).delete()
 
     today = timezone.now().date()
 
-    courses = Course.objects.filter(teacher=request.user).select_related('semester', 'curriculum_course').prefetch_related('enrollments')
-    
-    grade_int = _safe_int(grade_filter)
-    if faculty_filter:
-        courses = courses.filter(allowed_faculty=faculty_filter)
-    if department_filter:
+    courses = teacher_courses_qs.select_related('semester', 'curriculum_course').prefetch_related('enrollments')
+    if search_q:
         courses = courses.filter(
-            Q(allowed_department=department_filter) | Q(target_departments__contains=[department_filter])
+            Q(name__icontains=search_q) | Q(code__icontains=search_q) |
+            Q(allowed_faculty__icontains=search_q) | Q(allowed_department__icontains=search_q) |
+            Q(schedule__icontains=search_q) |
+            Q(teacher__first_name__icontains=search_q) | Q(teacher__last_name__icontains=search_q) |
+            Q(teacher__email__icontains=search_q)
         )
-    if grade_int is not None:
-        courses = courses.filter(
-            Q(allowed_grade=grade_int) | Q(target_grades__contains=grade_int)
-        )
-    if date_filter:
-        courses = courses.filter(course_date=date_filter)
-    if time_filter:
-        courses = courses.filter(schedule__icontains=time_filter)
-
     courses_list = list(courses)
     
     courses_with_stats = []
@@ -306,31 +316,67 @@ def teacher_panel(request):
     paginator = Paginator(courses_with_stats, 10)
     page_number = _safe_int(request.GET.get('page'), 1)
     courses_page = paginator.get_page(page_number)
-    
-    faculty_options = Course.Faculty.choices
-    all_departments = Course.objects.filter(teacher=request.user).values_list('allowed_department', flat=True).distinct().order_by('allowed_department')
-    all_grades = Course.objects.filter(teacher=request.user).values_list('allowed_grade', flat=True).distinct().order_by('allowed_grade')
-    
+
     pending_enrollments = Enrollment.objects.filter(
-        course__teacher=request.user,
+        Q(course__teacher=request.user) | Q(course__co_teachers__user=request.user),
         status=Enrollment.Status.PENDING
-    ).select_related('course', 'user').order_by('-created_at')
+    ).select_related('course', 'user').order_by('-created_at').distinct()
+    if search_enroll:
+        pending_enrollments = pending_enrollments.filter(
+            Q(user__first_name__icontains=search_enroll) | Q(user__last_name__icontains=search_enroll) |
+            Q(user__email__icontains=search_enroll) | Q(course__name__icontains=search_enroll) |
+            Q(course__code__icontains=search_enroll)
+        )
     
-    paginator_enrollments = Paginator(pending_enrollments, 15)
+    paginator_enrollments = Paginator(pending_enrollments, 25)
     page_number_enrollments = _safe_int(request.GET.get('page_enrollments'), 1)
     enrollments_page = paginator_enrollments.get_page(page_number_enrollments)
-    
+
+    # Takvim: ders, sınav, ödev (tarihe göre tek listede)
+    from courses.models import Exam, Assignment
+    calendar_events = []
+    for item in courses_with_stats:
+        c = item['course']
+        if c.course_date:
+            calendar_events.append({
+                'type': 'course',
+                'date': c.course_date.isoformat(),
+                'title': c.name,
+                'url': reverse('course_detail', args=[c.id]),
+                'schedule': c.schedule or '',
+                'label': 'Ders',
+            })
+    teacher_course_ids = [c['course'].id for c in courses_with_stats]
+    exams = Exam.objects.filter(course_id__in=teacher_course_ids).select_related('course').order_by('start_date')
+    for exam in exams:
+        calendar_events.append({
+            'type': 'exam',
+            'date': exam.start_date.date().isoformat(),
+            'title': exam.title,
+            'url': reverse('exam_detail', args=[exam.id]),
+            'course_name': exam.course.name,
+            'label': 'Sınav',
+        })
+    assignments = Assignment.objects.filter(
+        Q(course_id__in=teacher_course_ids) | Q(created_by=request.user)
+    ).distinct().select_related('course').order_by('end_date')
+    for assign in assignments:
+        calendar_events.append({
+            'type': 'assignment',
+            'date': assign.end_date.date().isoformat(),
+            'title': assign.title,
+            'url': reverse('assignment_detail_teacher', args=[assign.id]),
+            'course_name': assign.course.name if assign.course else 'Kişi bazlı',
+            'label': 'Ödev (teslim)',
+        })
+
     return render(request, 'courses/teacher_panel.html', {
         'courses_page': courses_page,
-        'faculty_options': faculty_options,
-        'all_departments': all_departments,
-        'all_grades': all_grades,
-        'faculty_filter': faculty_filter,
-        'department_filter': department_filter,
-        'grade_filter': grade_filter,
-        'date_filter': date_filter,
-        'time_filter': time_filter,
+        'search_q': search_q,
+        'search_enroll': search_enroll,
         'enrollments_page': enrollments_page,
+        'calendar_events': calendar_events,
+        'active_teacher_tab': active_teacher_tab,
     })
 
 
@@ -457,11 +503,12 @@ def create_course(request):
 
 @login_required
 def edit_course(request, course_id):
-    """Ders düzenleme; sadece ders başlamadan önce. Ders başlangıç saati gelince düzenleme geçersiz olur."""
+    """Ders düzenleme; sadece ders başlamadan önce. Ders başlangıç saati gelince düzenleme geçersiz olur. Ana veya ek akademisyen düzenleyebilir."""
     from courses.templatetags.date_filters import is_course_time_passed, is_course_start_time_reached
-    course = get_object_or_404(Course, id=course_id, teacher=request.user)
-    if request.user.role != User.Roles.TEACHER:
-        return redirect('my_courses')
+    course = get_object_or_404(Course, id=course_id)
+    if request.user.role != User.Roles.TEACHER or not course.is_teacher(request.user):
+        messages.error(request, 'Bu dersi düzenleme yetkiniz yok.')
+        return redirect('teacher_panel')
     if course.is_live or is_course_start_time_reached(course) or is_course_time_passed(course):
         messages.error(request, 'Ders başladıktan veya başlangıç saati geçtikten sonra düzenleme yapılamaz.')
         return redirect('teacher_panel')
@@ -497,8 +544,9 @@ def edit_course(request, course_id):
                     'all_departments': all_departments,
                     'all_grades': all_grades,
                 })
+            original_teacher_id = course.teacher_id
             course = form.save(commit=False)
-            course.teacher = request.user
+            course.teacher_id = original_teacher_id
             course.target_departments = target_departments
             course.target_grades = target_grades
             if target_departments:
@@ -538,7 +586,7 @@ def edit_course(request, course_id):
 def course_announcements(request, course_id):
     """Ders duyuruları listesi (akademisyen: yönetim, öğrenci: görüntüleme)."""
     course = get_object_or_404(Course, id=course_id)
-    is_teacher = request.user.role == User.Roles.TEACHER and course.teacher == request.user
+    is_teacher = request.user.role == User.Roles.TEACHER and course.is_teacher(request.user)
     can_view = is_teacher or (
         request.user.role in [User.Roles.STUDENT, User.Roles.GUEST_STUDENT]
         and Enrollment.objects.filter(user=request.user, course=course, status=Enrollment.Status.APPROVED).exists()
@@ -643,7 +691,8 @@ def bulk_announcement(request):
             if grades:
                 qs = qs.filter(profile__grade__in=grades)
             users = list(qs.distinct())
-        except Exception:
+        except Exception as e:
+            logger.warning("Toplu duyuru hedef kitle filtresi hatası: %s", e, exc_info=True)
             users = []
         for u in users:
             Notification.objects.create(user=u, message=message[:250], url='/kurs/derslerim/')
@@ -764,7 +813,7 @@ def course_detail(request, course_id):
     can_view_materials = False
 
     if request.user.is_authenticated:
-        if request.user.role == User.Roles.TEACHER and course.teacher == request.user:
+        if request.user.role == User.Roles.TEACHER and course.is_teacher(request.user):
             # Zamanı geçen dersin katılım taleplerini otomatik sil (akademisyen görmez)
             if is_course_time_passed(course):
                 Enrollment.objects.filter(course=course, status=Enrollment.Status.PENDING).delete()
@@ -893,14 +942,21 @@ def bulk_approve_enrollments(request):
 
 @login_required
 def course_enrolled_list(request, course_id):
-    """Derse kayıtlı kişileri listele (akademisyen)."""
+    """Derse kayıtlı kişileri listele (akademisyen). Ana veya ek akademisyen erişebilir."""
     course = get_object_or_404(Course, id=course_id)
-    if request.user.role != User.Roles.TEACHER or course.teacher != request.user:
+    if request.user.role != User.Roles.TEACHER or not course.is_teacher(request.user):
         messages.error(request, 'Bu sayfaya erişim yetkiniz yok.')
         return redirect('teacher_panel')
     enrollments_qs = Enrollment.objects.filter(course=course).select_related('user').order_by(
         'status', 'user__first_name', 'user__last_name'
     )
+    search_q = (request.GET.get('q') or '').strip()[:100]
+    if search_q:
+        enrollments_qs = enrollments_qs.filter(
+            Q(user__first_name__icontains=search_q) | Q(user__last_name__icontains=search_q) |
+            Q(user__email__icontains=search_q)
+        )
+    co_teachers = list(course.co_teachers.select_related('user').order_by('added_at'))
     from django.core.paginator import Paginator
     per_page = getattr(settings, 'PAGINATION_ATTENDANCE_PER_PAGE', 50)
     paginator = Paginator(enrollments_qs, per_page)
@@ -911,7 +967,160 @@ def course_enrolled_list(request, course_id):
         'course': course,
         'enrollments_page': enrollments_page,
         'page_start': page_start,
+        'co_teachers': co_teachers,
+        'search_q': search_q,
     })
+
+
+@login_required
+def course_search_users(request, course_id):
+    """Derse eklenecek kişi ara (akademisyen veya öğrenci). Eşleşen tüm kayıtlı kullanıcıları döner."""
+    try:
+        course = get_object_or_404(Course, id=course_id)
+        if request.user.role != User.Roles.TEACHER or not course.is_teacher(request.user):
+            return JsonResponse({'error': 'Yetkiniz yok'}, status=403)
+        q = (request.GET.get('q') or '').strip()[:100]
+        if not q:
+            return JsonResponse({'users': []})
+        already_user_ids = set(
+            Enrollment.objects.filter(course=course).values_list('user_id', flat=True)
+        )
+        already_user_ids.add(course.teacher_id)
+        already_user_ids.update(course.co_teachers.values_list('user_id', flat=True))
+        qs = User.objects.filter(
+            Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(email__icontains=q)
+        ).exclude(id__in=already_user_ids).filter(
+            role__in=[User.Roles.TEACHER, User.Roles.STUDENT, User.Roles.GUEST_STUDENT]
+        ).order_by('first_name', 'last_name', 'email')[:50]
+        users = [
+            {
+                'id': u.id,
+                'name': u.get_full_name() or u.email or str(u.id),
+                'email': u.email or '',
+                'role': u.role,
+                'role_display': u.get_role_display(),
+            }
+            for u in qs
+        ]
+        return JsonResponse({'users': users})
+    except Exception as e:
+        logger.exception("course_search_users hatası: %s", e)
+        return JsonResponse({'error': 'Arama sırasında hata oluştu.', 'users': []}, status=500)
+
+
+@login_required
+def course_add_person(request, course_id):
+    """Derse akademisyen veya öğrenci ekle. POST: user_id, add_as (teacher|student)."""
+    course = get_object_or_404(Course, id=course_id)
+    if request.user.role != User.Roles.TEACHER or not course.is_teacher(request.user):
+        messages.error(request, 'Bu işlem için yetkiniz yok.')
+        return redirect('teacher_panel')
+    if request.method != 'POST':
+        return redirect('course_enrolled_list', course_id=course.id)
+    user_id = request.POST.get('user_id')
+    add_as = (request.POST.get('add_as') or '').strip().lower()
+    if not user_id or add_as not in ('teacher', 'student'):
+        messages.error(request, 'Geçersiz istek.')
+        return redirect('course_enrolled_list', course_id=course.id)
+    try:
+        target_user = User.objects.get(id=int(user_id))
+    except (ValueError, User.DoesNotExist):
+        messages.error(request, 'Kullanıcı bulunamadı.')
+        return redirect('course_enrolled_list', course_id=course.id)
+    if add_as == 'teacher':
+        if target_user.role != User.Roles.TEACHER:
+            messages.error(request, 'Sadece akademisyen rolündeki kullanıcılar derse akademisyen olarak eklenebilir.')
+            return redirect('course_enrolled_list', course_id=course.id)
+        if target_user.id == course.teacher_id:
+            messages.info(request, 'Bu kullanıcı zaten dersin ana akademisyeni.')
+            return redirect('course_enrolled_list', course_id=course.id)
+        _, created = CourseCoTeacher.objects.get_or_create(course=course, user=target_user)
+        if created:
+            Notification.objects.create(
+                user=target_user,
+                message=f'"{course.name}" dersine ek akademisyen olarak eklendiniz.',
+                url=reverse('course_detail', args=[course.id]),
+            )
+            messages.success(request, f'{target_user.get_full_name() or target_user.email} derse akademisyen olarak eklendi.')
+        else:
+            messages.info(request, 'Bu kişi zaten derse ek akademisyen olarak kayıtlı.')
+    else:
+        if target_user.role not in (User.Roles.STUDENT, User.Roles.GUEST_STUDENT):
+            messages.error(request, 'Sadece öğrenci rolündeki kullanıcılar derse öğrenci olarak eklenebilir.')
+            return redirect('course_enrolled_list', course_id=course.id)
+        _, created = Enrollment.objects.get_or_create(
+            course=course, user=target_user,
+            defaults={'status': Enrollment.Status.APPROVED}
+        )
+        if created:
+            Notification.objects.create(
+                user=target_user,
+                message=f'"{course.name}" dersine kaydınız yapıldı. Ders kodunu kullanarak derse erişebilirsiniz.',
+                url=reverse('course_detail', args=[course.id]),
+            )
+            messages.success(request, f'{target_user.get_full_name() or target_user.email} derse öğrenci olarak eklendi.')
+        else:
+            enr = Enrollment.objects.get(course=course, user=target_user)
+            if enr.status != Enrollment.Status.APPROVED:
+                enr.status = Enrollment.Status.APPROVED
+                enr.save(update_fields=['status'])
+                Notification.objects.create(
+                    user=target_user,
+                    message=f'"{course.name}" dersine kaydınız onaylandı.',
+                    url=reverse('course_detail', args=[course.id]),
+                )
+                messages.success(request, 'Kayıt onaylandı ve bildirim gönderildi.')
+            else:
+                messages.info(request, 'Bu kişi zaten derse kayıtlı.')
+    return redirect('course_enrolled_list', course_id=course.id)
+
+
+@login_required
+def course_remove_person(request, course_id):
+    """Derse kayıtlı bir öğrenciyi veya ek akademisyeni dersten kaldır."""
+    course = get_object_or_404(Course, id=course_id)
+    if request.user.role != User.Roles.TEACHER or not course.is_teacher(request.user):
+        messages.error(request, 'Bu işlem için yetkiniz yok.')
+        return redirect('teacher_panel')
+    if request.method != 'POST':
+        return redirect('course_enrolled_list', course_id=course.id)
+    user_id = request.POST.get('user_id')
+    remove_type = (request.POST.get('remove_type') or '').strip().lower()
+    if not user_id or remove_type not in ('student', 'teacher'):
+        messages.error(request, 'Geçersiz istek.')
+        return redirect('course_enrolled_list', course_id=course.id)
+    try:
+        target_user = User.objects.get(id=int(user_id))
+    except (ValueError, User.DoesNotExist):
+        messages.error(request, 'Kullanıcı bulunamadı.')
+        return redirect('course_enrolled_list', course_id=course.id)
+    if remove_type == 'teacher':
+        if target_user.id == course.teacher_id:
+            messages.error(request, 'Dersin ana akademisyeni dersten kaldırılamaz.')
+            return redirect('course_enrolled_list', course_id=course.id)
+        deleted = CourseCoTeacher.objects.filter(course=course, user=target_user).delete()
+        if deleted[0]:
+            Notification.objects.create(
+                user=target_user,
+                message=f'"{course.name}" dersinden ek akademisyen olarak çıkarıldınız.',
+                url=reverse('my_courses'),
+            )
+            messages.success(request, f'{target_user.get_full_name() or target_user.email} dersten kaldırıldı.')
+        else:
+            messages.info(request, 'Bu kişi zaten derste ek akademisyen değil.')
+    else:
+        enr = Enrollment.objects.filter(course=course, user=target_user).first()
+        if enr:
+            enr.delete()
+            Notification.objects.create(
+                user=target_user,
+                message=f'"{course.name}" dersinden kaydınız kaldırıldı.',
+                url=reverse('my_courses'),
+            )
+            messages.success(request, f'{target_user.get_full_name() or target_user.email} dersten kaldırıldı.')
+        else:
+            messages.info(request, 'Bu kişi derse kayıtlı değil.')
+    return redirect('course_enrolled_list', course_id=course.id)
 
 
 @login_required
@@ -920,7 +1129,7 @@ def course_attendance(request, course_id):
 
     course = get_object_or_404(Course, id=course_id)
     
-    is_teacher = request.user.role == User.Roles.TEACHER and course.teacher == request.user
+    is_teacher = request.user.role == User.Roles.TEACHER and course.is_teacher(request.user)
     
     is_student = request.user.role in [User.Roles.STUDENT, User.Roles.GUEST_STUDENT]
     can_student_view = False
@@ -1068,8 +1277,8 @@ def _docx_professional_table_response(filename, document_title, headers, rows, s
         elif logo_path and logo_path.lower().endswith('.svg'):
             # python-docx SVG desteklemez; PNG tercih edilir
             pass
-    except Exception:
-        pass
+    except Exception as e:
+        logger.debug("Docx logo eklenemedi: %s", e)
     # Üniversite / site adı
     try:
         from ozal_online.models import SiteSettings
@@ -1082,7 +1291,8 @@ def _docx_professional_table_response(filename, document_title, headers, rows, s
         p2 = doc.add_paragraph()
         p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p2.add_run(getattr(s, 'site_name', None) or 'Online Eğitim Platformu').font.size = Pt(11)
-    except Exception:
+    except Exception as e:
+        logger.debug("Docx SiteSettings kullanılamadı, varsayılan metin: %s", e)
         doc.add_paragraph('Malatya Turgut Özal Üniversitesi', style='Normal').alignment = WD_ALIGN_PARAGRAPH.CENTER
         doc.add_paragraph('Online Eğitim Platformu', style='Normal').alignment = WD_ALIGN_PARAGRAPH.CENTER
     doc.add_paragraph()  # boşluk
@@ -1133,7 +1343,7 @@ def _docx_table_response(filename, title, headers, rows):
 def course_attendance_download(request, course_id):
     """Akademisyen: Yoklama tablosunu CSV olarak indirir (tüm öğrenciler)."""
     course = get_object_or_404(Course, id=course_id)
-    if request.user.role != User.Roles.TEACHER or course.teacher != request.user:
+    if request.user.role != User.Roles.TEACHER or not course.is_teacher(request.user):
         return HttpResponseForbidden('Erişim yetkiniz yok.')
     enrollments = list(
         Enrollment.objects.filter(course=course, status=Enrollment.Status.APPROVED)
@@ -1222,7 +1432,7 @@ def edit_material(request, material_id):
     """Akademisyen: Materyal başlık, tür, açıklama ve isteğe bağlı dosya güncelleme."""
     material = get_object_or_404(CourseMaterial, id=material_id)
     course = material.course
-    if request.user.role != User.Roles.TEACHER or course.teacher != request.user:
+    if request.user.role != User.Roles.TEACHER or not course.is_teacher(request.user):
         return HttpResponseForbidden('Erişim yetkiniz yok.')
     if request.method == 'POST':
         form = CourseMaterialEditForm(request.POST, request.FILES, instance=material)
@@ -1269,7 +1479,7 @@ def material_download_logs(request, material_id):
     from courses.models import CourseMaterial, CourseMaterialDownload
     material = get_object_or_404(CourseMaterial, id=material_id)
     course = material.course
-    if request.user.role != User.Roles.TEACHER or course.teacher != request.user:
+    if request.user.role != User.Roles.TEACHER or not course.is_teacher(request.user):
         return HttpResponseForbidden('Erişim yetkiniz yok.')
     logs = CourseMaterialDownload.objects.filter(material=material).select_related('user').order_by('-downloaded_at')
     return render(request, 'courses/material_download_logs.html', {
@@ -1285,7 +1495,7 @@ def material_download_logs_download(request, material_id):
     from courses.models import CourseMaterial, CourseMaterialDownload
     material = get_object_or_404(CourseMaterial, id=material_id)
     course = material.course
-    if request.user.role != User.Roles.TEACHER or course.teacher != request.user:
+    if request.user.role != User.Roles.TEACHER or not course.is_teacher(request.user):
         return HttpResponseForbidden('Erişim yetkiniz yok.')
     logs = CourseMaterialDownload.objects.filter(material=material).select_related('user').order_by('-downloaded_at')
     # Log ekranı formatı: tarih mutlaka dahil; Excel’de doğru ayrışması için sütun sırası sabit
@@ -1315,11 +1525,14 @@ def material_download_logs_download(request, material_id):
 
 @login_required
 def recording_list(request, course_id):
-    """Ders kayıtları listesi (akademisyen)."""
+    """Ders kayıtları listesi (akademisyen; ana veya ek akademisyen)."""
     from courses.models import CourseRecording
     if request.user.role != User.Roles.TEACHER:
         return redirect('my_courses')
-    course = get_object_or_404(Course, id=course_id, teacher=request.user)
+    course = get_object_or_404(Course, id=course_id)
+    if not course.is_teacher(request.user):
+        messages.error(request, 'Bu sayfaya erişim yetkiniz yok.')
+        return redirect('course_detail', course_id=course.id)
     recordings = CourseRecording.objects.filter(course=course).select_related('uploaded_by').order_by('-uploaded_at')
     return render(request, 'courses/recording_list.html', {
         'course': course,
@@ -1329,11 +1542,14 @@ def recording_list(request, course_id):
 
 @login_required
 def recording_upload(request, course_id):
-    """Akademisyen: Ders kaydı (video) yükle."""
+    """Akademisyen: Ders kaydı (video) yükle (ana veya ek akademisyen)."""
     from courses.models import CourseRecording
     if request.user.role != User.Roles.TEACHER:
         return redirect('my_courses')
-    course = get_object_or_404(Course, id=course_id, teacher=request.user)
+    course = get_object_or_404(Course, id=course_id)
+    if not course.is_teacher(request.user):
+        messages.error(request, 'Bu işlem için yetkiniz yok.')
+        return redirect('course_detail', course_id=course.id)
     if request.method == 'POST':
         title = (request.POST.get('title') or '').strip()
         description = (request.POST.get('description') or '').strip()
@@ -1353,7 +1569,7 @@ def view_recording(request, recording_id):
     from courses.models import CourseRecording, CourseRecordingView
     recording = get_object_or_404(CourseRecording, id=recording_id)
     course = recording.course
-    is_teacher = request.user.role == User.Roles.TEACHER and course.teacher == request.user
+    is_teacher = request.user.role == User.Roles.TEACHER and course.is_teacher(request.user)
     if not is_teacher:
         enrollment = Enrollment.objects.filter(
             user=request.user,
@@ -1378,7 +1594,7 @@ def recording_view_logs(request, recording_id):
     from courses.models import CourseRecording, CourseRecordingView
     recording = get_object_or_404(CourseRecording, id=recording_id)
     course = recording.course
-    if request.user.role != User.Roles.TEACHER or course.teacher != request.user:
+    if request.user.role != User.Roles.TEACHER or not course.is_teacher(request.user):
         return HttpResponseForbidden('Erişim yetkiniz yok.')
     logs = CourseRecordingView.objects.filter(recording=recording).select_related('user').order_by('-viewed_at')
     return render(request, 'courses/recording_view_logs.html', {
@@ -1394,7 +1610,7 @@ def recording_view_logs_download(request, recording_id):
     from courses.models import CourseRecording, CourseRecordingView
     recording = get_object_or_404(CourseRecording, id=recording_id)
     course = recording.course
-    if request.user.role != User.Roles.TEACHER or course.teacher != request.user:
+    if request.user.role != User.Roles.TEACHER or not course.is_teacher(request.user):
         return HttpResponseForbidden('Erişim yetkiniz yok.')
     logs = CourseRecordingView.objects.filter(recording=recording).select_related('user').order_by('-viewed_at')
     headers = ['#', 'Öğrenci Adı', 'E-posta', 'İzleme Tarihi']
@@ -1423,7 +1639,7 @@ def recording_serve(request, recording_id):
     from courses.models import CourseRecording
     recording = get_object_or_404(CourseRecording, id=recording_id)
     course = recording.course
-    if request.user.role == User.Roles.TEACHER and course.teacher == request.user:
+    if request.user.role == User.Roles.TEACHER and course.is_teacher(request.user):
         return serve_file(recording.file)
     if request.user.role in [User.Roles.STUDENT, User.Roles.GUEST_STUDENT]:
         if Enrollment.objects.filter(user=request.user, course=course, status=Enrollment.Status.APPROVED).exists():
@@ -1434,7 +1650,7 @@ def recording_serve(request, recording_id):
 def _can_view_material(request, material):
     """Materyali görüntüleme yetkisi var mı."""
     course = material.course
-    if request.user.role == User.Roles.TEACHER and course.teacher == request.user:
+    if request.user.role == User.Roles.TEACHER and course.is_teacher(request.user):
         return True
     if request.user.role in [User.Roles.STUDENT, User.Roles.GUEST_STUDENT]:
         return Enrollment.objects.filter(
@@ -1461,8 +1677,8 @@ def view_material(request, material_id):
     material = get_object_or_404(CourseMaterial, id=material_id)
     course = material.course
 
-    if request.user.role == User.Roles.TEACHER and course.teacher == request.user:
-        return serve_file(material.file)
+    if request.user.role == User.Roles.TEACHER and course.is_teacher(request.user):
+        return serve_file(material.file, force_download=(request.GET.get('download') == '1'))
 
     if request.user.role in [User.Roles.STUDENT, User.Roles.GUEST_STUDENT]:
         enrollment = Enrollment.objects.filter(
@@ -1480,15 +1696,17 @@ def view_material(request, material_id):
             material=material, user=request.user,
             ip_address=ip, user_agent=user_agent
         )
-        return serve_file(material.file)
+        return serve_file(material.file, force_download=(request.GET.get('download') == '1'))
 
     return HttpResponseForbidden('Erişim yetkiniz yok.')
 
 
-def serve_file(file_field):
+def serve_file(file_field, force_download=None):
     """
-    Materyal dosyasını servis eder. Önce DB (binary) storage'dan okur;
-    yoksa disk (MEDIA_ROOT) üzerinden okur ve bir sonraki sefer DB'den sunulsun diye DB'ye yazar.
+    Materyal/teslim dosyasını sunar.
+    - force_download=True: her zaman indirme (attachment).
+    - force_download=False: her zaman tarayıcıda aç (inline).
+    - force_download=None: Word (.doc/.docx) hariç inline; Word indirilir (tarayıcıda açılmaz).
     """
     name = file_field.name
     if not name:
@@ -1498,7 +1716,8 @@ def serve_file(file_field):
     try:
         with file_field.storage.open(name, 'rb') as f:
             content = f.read()
-    except Exception:
+    except Exception as e:
+        logger.debug("Materyal storage.open hatası (disk fallback deneniyor): %s", e)
         # DB'de yoksa eski materyaller diskte olabilir
         try:
             full_path = safe_join(str(settings.MEDIA_ROOT), name)
@@ -1513,8 +1732,8 @@ def serve_file(file_field):
                 if isinstance(file_field.storage, DatabaseMediaStorage):
                     storage = DatabaseMediaStorage()
                     storage.save(name, ContentFile(content))
-            except Exception:
-                pass
+            except Exception as sync_err:
+                logger.warning("Materyal DB'ye senkronize edilemedi: %s", sync_err)
         else:
             raise Http404("Dosya bulunamadı.")
 
@@ -1539,8 +1758,14 @@ def serve_file(file_field):
     else:
         content_type = 'application/octet-stream'
 
+    # Word dosyaları hariç tarayıcıda aç (inline); Word veya ?download=1 ise indir
+    is_word = lower.endswith(('.doc', '.docx'))
+    if force_download is True or (force_download is None and is_word):
+        disposition = 'attachment'
+    else:
+        disposition = 'inline'
     response = FileResponse(io.BytesIO(content), content_type=content_type)
-    response['Content-Disposition'] = f'inline; filename="{file_name}"'
+    response['Content-Disposition'] = f'{disposition}; filename="{file_name}"'
     return response
 
 
@@ -1549,7 +1774,7 @@ def delete_material(request, material_id):
     material = get_object_or_404(CourseMaterial, id=material_id)
     course = material.course
     
-    if request.user.role != User.Roles.TEACHER or course.teacher != request.user:
+    if request.user.role != User.Roles.TEACHER or not course.is_teacher(request.user):
         messages.error(request, 'Bu işlem için yetkiniz yok.')
         return redirect('my_courses')
     
@@ -1772,19 +1997,18 @@ def start_course(request, course_id):
     from courses.templatetags.date_filters import is_course_time_passed, is_course_start_time_reached
     import re
 
-    course = get_object_or_404(Course, id=course_id, teacher=request.user)
-
-    if request.user.role != User.Roles.TEACHER:
+    course = get_object_or_404(Course, id=course_id)
+    if request.user.role != User.Roles.TEACHER or not course.is_teacher(request.user):
         messages.error(request, 'Bu işlem için yetkiniz yok.')
         return redirect('my_courses')
 
     if is_course_time_passed(course):
         messages.error(request, 'Zamanı geçen dersler başlatılamaz.')
-        return redirect('teacher_panel')
+        return redirect('course_detail', course_id=course.id)
 
     if not is_course_start_time_reached(course):
         messages.error(request, 'Ders saati gelmeden ders başlatılamaz. Lütfen ders başlangıç saatini bekleyin.')
-        return redirect('teacher_panel')
+        return redirect('course_detail', course_id=course.id)
 
     # Eğer mevcut link placeholder ise, temizleyip yeniden oluşturmaya çalış
     if course.meet_link and not course.google_event_id:
@@ -1812,38 +2036,40 @@ def start_course(request, course_id):
                     "Google Meet toplantısı oluşturulamadı. "
                     "Admin panelinden 'Google'a Bağlan' ile OAuth bağlantısını tamamlayın veya dersi manuel Meet linki ile başlatın."
                 )
-                return redirect('teacher_panel')
+                return redirect('course_detail', course_id=course.id)
         except Exception as e:
+            logger.exception("start_course Google Meet hatası: %s", e)
             messages.error(
                 request,
                 f"Google Meet linki oluşturulamadı: {str(e)}. "
                 "Admin panelinden 'Google'a Bağlan' ile OAuth bağlantısını tamamlayın."
             )
-            return redirect('teacher_panel')
+            return redirect('course_detail', course_id=course.id)
 
     course.is_live = True
     course.save()
-    return redirect('teacher_panel')
+    next_url = request.GET.get('next', reverse('course_detail', args=[course.id]))
+    return redirect(next_url)
 
 
 @login_required
 def stop_course(request, course_id):
-    course = get_object_or_404(Course, id=course_id, teacher=request.user)
-    
-    if request.user.role != User.Roles.TEACHER:
+    course = get_object_or_404(Course, id=course_id)
+    if request.user.role != User.Roles.TEACHER or not course.is_teacher(request.user):
         messages.error(request, 'Bu işlem için yetkiniz yok.')
         return redirect('my_courses')
-    
+
     if not course.is_live:
         messages.error(request, 'Sadece başlatılmış dersler bitirilebilir.')
-        return redirect('teacher_panel')
+        return redirect('course_detail', course_id=course.id)
     
     course.is_live = False
     course.is_finished = True
     course.save()
     messages.success(request, 'Ders başarıyla bitirildi.')
     
-    return redirect('teacher_panel')
+    next_url = request.GET.get('next', reverse('teacher_panel'))
+    return redirect(next_url)
 
 
 @login_required
@@ -1857,9 +2083,11 @@ def exam_list(request):
     exams = Exam.objects.filter(created_by=request.user).select_related('course').order_by('-created_at')
     q = (request.GET.get('q') or '').strip()
     if q:
-        exams = exams.filter(Q(title__icontains=q) | Q(course__name__icontains=q))
-    
-    paginator = Paginator(exams, 10)
+        exams = exams.filter(
+            Q(title__icontains=q) | Q(course__name__icontains=q) | Q(course__code__icontains=q)
+        )
+    per_page = 25 if q else 10
+    paginator = Paginator(exams, per_page)
     page_number = _safe_int(request.GET.get('page'), 1)
     page_obj = paginator.get_page(page_number)
     
@@ -2384,7 +2612,8 @@ def assignment_announcement(request):
             if grades:
                 qs = qs.filter(profile__grade__in=grades)
             users = list(qs.distinct())
-        except Exception:
+        except Exception as e:
+            logger.warning("assignment_announcement hedef kitle filtresi hatası: %s", e, exc_info=True)
             users = []
         # Kayıt: ödev duyurusu modeline yaz (adminde görünsün)
         AssignmentAnnouncement.objects.create(
@@ -2427,7 +2656,16 @@ def assignment_list(request, course_id=None):
             Q(course__teacher=request.user) | Q(course__isnull=True, created_by=request.user)
         ).select_related('course', 'created_by').order_by('-end_date')
 
-    per_page = getattr(settings, 'PAGINATION_RESULTS_PER_PAGE', 20)
+    q = (request.GET.get('q') or '').strip()[:100]
+    if q:
+        if course_id:
+            assignments_qs = assignments_qs.filter(title__icontains=q)
+        else:
+            assignments_qs = assignments_qs.filter(
+                Q(title__icontains=q) | Q(course__name__icontains=q) | Q(course__code__icontains=q)
+            )
+
+    per_page = 25 if q else getattr(settings, 'PAGINATION_RESULTS_PER_PAGE', 20)
     paginator = Paginator(assignments_qs, per_page)
     page_num = _safe_int(request.GET.get('page'), 1)
     page_obj = paginator.get_page(page_num)
@@ -2438,6 +2676,7 @@ def assignment_list(request, course_id=None):
         'assignments': page_obj.object_list,
         'page_obj': page_obj,
         'now': now,
+        'search_query': q,
     })
 
 
@@ -2559,7 +2798,7 @@ def assignment_edit(request, assignment_id):
     from courses.forms import AssignmentForm, AssignmentMaterialForm
 
     assignment = get_object_or_404(Assignment, id=assignment_id)
-    if assignment.course and assignment.course.teacher != request.user:
+    if assignment.course and not assignment.course.is_teacher(request.user):
         raise Http404
     if not assignment.course and assignment.created_by != request.user:
         raise Http404
@@ -2606,7 +2845,7 @@ def assignment_detail_teacher(request, assignment_id):
     from courses.models import Assignment, AssignmentSubmission
 
     assignment = get_object_or_404(Assignment, id=assignment_id)
-    if assignment.course and assignment.course.teacher != request.user:
+    if assignment.course and not assignment.course.is_teacher(request.user):
         raise Http404
     if not assignment.course and assignment.created_by != request.user:
         raise Http404
@@ -2656,7 +2895,15 @@ def assignment_list_student(request):
 
     list_all = list(assignments_qs)
     list_filtered = [a for a in list_all if _student_can_see_assignment(a, request.user)]
-    per_page = 15
+    q = (request.GET.get('q') or '').strip()[:100]
+    if q:
+        q_lower = q.lower()
+        list_filtered = [
+            a for a in list_filtered
+            if q_lower in (a.title or '').lower()
+            or (a.course and (q_lower in (a.course.name or '').lower() or q_lower in (a.course.code or '').lower()))
+        ]
+    per_page = 25 if q else 15
     paginator = Paginator(list_filtered, per_page)
     page_num = _safe_int(request.GET.get('page'), 1)
     page_obj = paginator.get_page(page_num)
@@ -2669,6 +2916,7 @@ def assignment_list_student(request):
         'assignments_with_sub': assignments_with_sub,
         'page_obj': page_obj,
         'now': now,
+        'search_query': q,
     })
 
 
@@ -2740,7 +2988,7 @@ def _assignment_material_can_download(request, material):
     assignment = material.assignment
     course = assignment.course
     if request.user.role == User.Roles.TEACHER:
-        if course and course.teacher == request.user:
+        if course and course.is_teacher(request.user):
             return True
         if not course and assignment.created_by_id == request.user.id:
             return True
@@ -2764,22 +3012,22 @@ def assignment_download_material(request, material_id):
     AssignmentMaterialDownload.objects.create(
         material=material, user=request.user, ip_address=ip, user_agent=user_agent
     )
-    return serve_file(material.file)
+    return serve_file(material.file, force_download=(request.GET.get('download') == '1'))
 
 
 @login_required
 def assignment_download_submission_file(request, file_id):
-    """Hoca: öğrenci teslim dosyasını indir (ders bazlı veya kişi bazlı ödev)."""
+    """Hoca: öğrenci teslim dosyasını görüntüle (yeni sekmede) veya ?download=1 ile indir."""
     from courses.models import AssignmentSubmissionFile
     subfile = get_object_or_404(AssignmentSubmissionFile, id=file_id)
     assignment = subfile.submission.assignment
     if request.user.role != User.Roles.TEACHER:
         return HttpResponseForbidden('Erişim yetkiniz yok.')
     course = assignment.course
-    is_owner = (course and course.teacher == request.user) or (not course and assignment.created_by_id == request.user.id)
+    is_owner = (course and course.is_teacher(request.user)) or (not course and assignment.created_by_id == request.user.id)
     if not is_owner:
         return HttpResponseForbidden('Erişim yetkiniz yok.')
-    return serve_file(subfile.file)
+    return serve_file(subfile.file, force_download=(request.GET.get('download') == '1'))
 
 
 def _assignment_material_teacher_can_manage(material, user):
@@ -2788,7 +3036,7 @@ def _assignment_material_teacher_can_manage(material, user):
         return False
     assignment = material.assignment
     course = assignment.course
-    return (course and course.teacher == user) or (not course and assignment.created_by_id == user.id)
+    return (course and course.is_teacher(user)) or (not course and assignment.created_by_id == user.id)
 
 
 @login_required
@@ -2866,9 +3114,10 @@ def student_exam_list(request):
     
     q = (request.GET.get('q') or '').strip()
     if q:
-        exams_qs = exams_qs.filter(Q(title__icontains=q) | Q(course__name__icontains=q))
-
-    per_page = 10
+        exams_qs = exams_qs.filter(
+            Q(title__icontains=q) | Q(course__name__icontains=q) | Q(course__code__icontains=q)
+        )
+    per_page = 25 if q else 10
     paginator_exams = Paginator(exams_qs, per_page)
     page_number = _safe_int(request.GET.get('page'), 1)
     exams_page = paginator_exams.get_page(page_number)
@@ -3245,7 +3494,8 @@ def _read_bulk_rows(uploaded_file):
         from io import TextIOWrapper
         try:
             content = TextIOWrapper(uploaded_file, encoding='utf-8-sig', errors='replace')
-        except Exception:
+        except Exception as e:
+            logger.debug("_read_bulk_rows utf-8-sig fallback: %s", e)
             uploaded_file.seek(0)
             content = TextIOWrapper(uploaded_file, encoding='utf-8', errors='replace')
         reader = csv.reader(content)
@@ -3385,6 +3635,7 @@ def bulk_create_courses(request):
                             course.save()
                             created_count += 1
                         except Exception as e:
+                            logger.warning("bulk_create_courses satır %s kayıt hatası: %s", row_idx, e)
                             errors.append(f'Satır {row_idx}: Kayıt hatası - {e}')
                     if created_count:
                         messages.success(request, f'{created_count} ders oluşturuldu.')

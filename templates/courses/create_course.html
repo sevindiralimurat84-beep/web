@@ -190,7 +190,7 @@
           </div>
           
           <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4 pt-4 border-top">
-            <a href="{% url 'teacher_panel' %}" class="btn btn-secondary">
+            <a href="{% url 'teacher_panel' %}?tab={{ preferred_teacher_tab|default:'dersler' }}#{{ preferred_teacher_tab|default:'dersler' }}" class="btn btn-secondary">
               <i class="bi bi-x-circle"></i> İptal
             </a>
             <button type="submit" class="btn btn-primary">

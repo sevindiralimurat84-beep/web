@@ -97,12 +97,19 @@
             box-shadow: 0 2px 8px rgba(0,0,0,0.06);
         }
         .panel-content .card-header { background: #f8f9fa; border-bottom: 1px solid var(--panel-card-border); color: var(--panel-text); font-weight: 600; }
-        .panel-content .btn-primary { background: var(--panel-accent); border-color: var(--panel-accent); color: #fff; }
-        .panel-content .btn-primary:hover { background: #0b8fa8; border-color: #0b8fa8; color: #fff; }
-        .panel-content .btn-outline-primary { color: var(--panel-accent); border-color: var(--panel-accent); }
-        .panel-content .btn-outline-primary:hover { background: rgba(14, 166, 198, 0.1); color: #0b8fa8; border-color: var(--panel-accent); }
-        .panel-content .btn-outline-secondary { color: var(--panel-text-muted); border-color: #dee2e6; }
-        .panel-content .btn-outline-secondary:hover { background: #f8f9fa; color: #212529; border-color: #adb5bd; }
+        .panel-content .btn { border-radius: 10px; font-weight: 500; transition: all 0.25s ease; }
+        .panel-content .btn-primary { background: var(--panel-accent); border: 1px solid rgba(255,255,255,0.35); color: #fff; }
+        .panel-content .btn-primary:hover { background: #0b8fa8; border-color: rgba(255,255,255,0.5); color: #fff; transform: translateY(-1px); }
+        .panel-content .btn-outline-primary { color: var(--panel-accent); border: 1px solid var(--panel-accent); border-radius: 10px; }
+        .panel-content .btn-outline-primary:hover { background: var(--panel-accent); color: #fff; border-color: var(--panel-accent); transform: translateY(-1px); }
+        .panel-content .btn-outline-secondary { color: var(--panel-text-muted); border: 1px solid #dee2e6; border-radius: 10px; }
+        .panel-content .btn-outline-secondary:hover { background: #f8f9fa; color: #212529; border-color: #adb5bd; transform: translateY(-1px); }
+        .panel-content .btn-secondary,
+        .panel-content .btn-success,
+        .panel-content .btn-danger { border-radius: 10px; font-weight: 500; border: 1px solid rgba(255,255,255,0.35); }
+        .panel-content .btn-secondary:hover,
+        .panel-content .btn-success:hover,
+        .panel-content .btn-danger:hover { transform: translateY(-1px); }
         .panel-content .table { color: var(--panel-text); }
         .panel-content .table thead th { border-color: #dee2e6; color: var(--panel-text-muted); font-weight: 600; background: #f8f9fa; }
         .panel-content .table td, .panel-content .table th { border-color: #dee2e6; }
@@ -156,6 +163,13 @@
         @media (max-width: 991.98px) {
             .panel-sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 1050; transform: translateX(-100%); transition: transform .25s; box-shadow: 4px 0 20px rgba(0,0,0,0.2); }
             .panel-wrapper.sidebar-open .panel-sidebar { transform: translateX(0); }
+            .panel-topbar { flex-wrap: wrap; padding: 0.6rem 0.75rem; gap: 0.5rem; }
+            .panel-topbar .search-wrap { max-width: 100%; order: 3; width: 100%; }
+            .panel-topbar .search-wrap input { width: 100%; }
+            .panel-content { padding: 0.75rem; }
+            #sidebarToggle { min-width: 44px; min-height: 44px; padding: 0.5rem; display: inline-flex !important; align-items: center; justify-content: center; }
+            .panel-topbar .user-menu .btn-link { min-height: 44px; padding: 0.5rem 0.75rem; display: inline-flex; align-items: center; }
+            .panel-topbar .dropdown-menu { max-width: min(280px, calc(100vw - 1rem)); }
         }
     </style>
     {% block extra_css %}{% endblock %}
@@ -216,7 +230,7 @@
                     <input type="text" class="form-control form-control-sm" placeholder="Ara..." id="panelSearch">
                 </div>
                 <div class="user-menu">
-                    <a href="{% url 'teacher_panel' %}" class="text-white-50 text-decoration-none small me-2"><i class="bi bi-house"></i> Site</a>
+                    <a href="{% url 'teacher_panel' %}?tab={{ preferred_teacher_tab|default:'dersler' }}#{{ preferred_teacher_tab|default:'dersler' }}" class="text-white-50 text-decoration-none small me-2"><i class="bi bi-house"></i> Site</a>
                     <div class="dropdown">
                         <button class="btn btn-link text-white text-decoration-none p-0 d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
                             <span class="user-avatar">{{ user.get_full_name|slice:":1"|upper|default:"A" }}</span>

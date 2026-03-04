@@ -4,7 +4,7 @@
 <div class="page-header">
   <div class="d-flex justify-content-between align-items-center flex-wrap">
     <h2 class="mb-0"><i class="bi bi-megaphone"></i> Toplu Duyuru</h2>
-    <a href="{% url 'teacher_panel' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Panele Dön</a>
+    <a href="{% url 'teacher_panel' %}?tab={{ preferred_teacher_tab|default:'dersler' }}#{{ preferred_teacher_tab|default:'dersler' }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Panele Dön</a>
   </div>
   <p class="text-muted mt-2 mb-0">Birden fazla bölüm ve sınıf seçerek seçilen öğrencilerin bildirimlerine duyuru düşer.</p>
 </div>
@@ -43,7 +43,7 @@
             <textarea name="message" id="message" class="form-control" rows="5" required placeholder="Duyuru içeriği (öğrenci bildirimlerine düşer)"></textarea>
           </div>
           <div class="d-flex gap-2 justify-content-end">
-            <a href="{% url 'teacher_panel' %}" class="btn btn-secondary">İptal</a>
+            <a href="{% url 'teacher_panel' %}?tab={{ preferred_teacher_tab|default:'dersler' }}#{{ preferred_teacher_tab|default:'dersler' }}" class="btn btn-secondary">İptal</a>
             <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Gönder</button>
           </div>
         </form>

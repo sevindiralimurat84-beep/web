@@ -1,5 +1,5 @@
-# courses.views paketi — view'lar _monolith üzerinden re-export edilir (ileride modüllere bölünebilir)
-from courses.views._monolith import (
+# courses.views paketi — view'lar konuya göre modüllere bölündü, _monolith'ten re-export
+from courses.views.course_views import (
     my_courses,
     teacher_panel,
     join_by_code,
@@ -15,6 +15,15 @@ from courses.views._monolith import (
     course_attendance,
     course_attendance_download,
     course_enrolled_list,
+    course_search_users,
+    course_add_person,
+    course_remove_person,
+    request_enrollment,
+    join_meet_and_mark_attendance,
+    start_course,
+    stop_course,
+)
+from courses.views.material_views import (
     upload_material,
     edit_material,
     course_materials,
@@ -23,21 +32,23 @@ from courses.views._monolith import (
     delete_material,
     material_download_logs,
     material_download_logs_download,
+)
+from courses.views.recording_views import (
     recording_list,
     recording_upload,
     view_recording,
     recording_view_logs,
     recording_view_logs_download,
     recording_serve,
+)
+from courses.views.notification_views import (
     mark_notification_read,
     delete_notification,
     get_notifications,
     mark_all_notifications_read,
     delete_all_notifications,
-    request_enrollment,
-    join_meet_and_mark_attendance,
-    start_course,
-    stop_course,
+)
+from courses.views.exam_views import (
     exam_list,
     create_exam,
     exam_edit,
@@ -49,6 +60,8 @@ from courses.views._monolith import (
     student_exam_list,
     take_exam,
     exam_result_view,
+)
+from courses.views.assignment_views import (
     assignment_list,
     assignment_create,
     assignment_create_person,
@@ -61,6 +74,8 @@ from courses.views._monolith import (
     assignment_download_submission_file,
     assignment_material_download_logs,
     assignment_material_download_logs_download,
+)
+from courses.views.bulk_views import (
     filter_curriculum_courses,
     bulk_create_courses,
     send_course_notifications,
@@ -82,6 +97,9 @@ __all__ = [
     'course_attendance',
     'course_attendance_download',
     'course_enrolled_list',
+    'course_search_users',
+    'course_add_person',
+    'course_remove_person',
     'upload_material',
     'edit_material',
     'course_materials',

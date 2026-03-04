@@ -17,14 +17,6 @@ from .forms import (
 from .models import StudentProfile, User, PasswordResetCode, RegisterCode
 from courses.models import Course, Enrollment
 from django.db import transaction
-import os
-
-
-def _bypass_code_allowed():
-    """Özel doğrulama kodu (515546) geliştirme aşamasında kullanılır.
-    DEBUG=True veya ALLOW_BYPASS_CODE=true iken kabul edilir.
-    Production'da ALLOW_BYPASS_CODE set edilmezse 515546 devre dışı kalır."""
-    return settings.DEBUG or os.environ.get('ALLOW_BYPASS_CODE', '').lower() == 'true'
 
 
 def home(request):
@@ -260,9 +252,33 @@ Malatya Turgut Özal Üniversitesi
                     })
             else:
                 # Kod gönderilmiş, doğrula ve kayıt yap
-                # 515546 özel kod - sadece ALLOW_BYPASS_CODE=true iken (geliştirme/test)
-                if _bypass_code_allowed() and code == '515546':
-                    # Özel kod - şifre kontrolü
+                try:
+                    register_code = RegisterCode.objects.get(
+                        email=email,
+                        code=code,
+                        is_used=False
+                    )
+                    if not register_code.is_valid():
+                        messages.error(request, 'Bu kodun süresi dolmuş. Lütfen yeni bir kod isteyin.')
+                        request.session['register_email'] = email
+                        request.session['register_first_name'] = first_name
+                        request.session['register_last_name'] = last_name
+                        request.session['register_role'] = role
+                        request.session.pop('code_verified', None)
+                        return render(request, 'accounts/register.html', {
+                            'form': form,
+                            'code_sent': True,
+                            'register_email': email,
+                            'register_first_name': first_name,
+                            'register_last_name': last_name,
+                            'register_role': role
+                        })
+                    
+                    # Kodu kullanıldı olarak işaretle
+                    register_code.is_used = True
+                    register_code.save()
+                    
+                    # Şifre kontrolü - eğer şifre yoksa şifre alanlarını göster
                     if not password:
                         request.session['register_email'] = email
                         request.session['register_first_name'] = first_name
@@ -287,6 +303,7 @@ Malatya Turgut Özal Üniversitesi
                         role=role,
                         password=password
                     )
+                    
                     # Session'ı temizle
                     request.session.pop('register_email', None)
                     request.session.pop('register_first_name', None)
@@ -299,87 +316,21 @@ Malatya Turgut Özal Üniversitesi
                     cache.delete(f'rate_limit_{get_client_ip(request)}')
                     messages.success(request, 'Kayıt başarılı! Giriş yapabilirsiniz.')
                     return redirect('login')
-                else:
-                    # Normal kod kontrolü
-                    try:
-                        register_code = RegisterCode.objects.get(
-                            email=email,
-                            code=code,
-                            is_used=False
-                        )
-                        if not register_code.is_valid():
-                            messages.error(request, 'Bu kodun süresi dolmuş. Lütfen yeni bir kod isteyin.')
-                            request.session['register_email'] = email
-                            request.session['register_first_name'] = first_name
-                            request.session['register_last_name'] = last_name
-                            request.session['register_role'] = role
-                            request.session.pop('code_verified', None)
-                            return render(request, 'accounts/register.html', {
-                                'form': form,
-                                'code_sent': True,
-                                'register_email': email,
-                                'register_first_name': first_name,
-                                'register_last_name': last_name,
-                                'register_role': role
-                            })
-                        
-                        # Kodu kullanıldı olarak işaretle
-                        register_code.is_used = True
-                        register_code.save()
-                        
-                        # Şifre kontrolü - eğer şifre yoksa şifre alanlarını göster
-                        if not password:
-                            request.session['register_email'] = email
-                            request.session['register_first_name'] = first_name
-                            request.session['register_last_name'] = last_name
-                            request.session['register_role'] = role
-                            request.session['code_verified'] = True
-                            return render(request, 'accounts/register.html', {
-                                'form': form,
-                                'code_sent': True,
-                                'code_verified': True,
-                                'register_email': email,
-                                'register_first_name': first_name,
-                                'register_last_name': last_name,
-                                'register_role': role
-                            })
-                        
-                        # Şifre varsa kullanıcıyı oluştur
-                        user = User.objects.create_user(
-                            email=email,
-                            first_name=first_name,
-                            last_name=last_name,
-                            role=role,
-                            password=password
-                        )
-                        
-                        # Session'ı temizle
-                        request.session.pop('register_email', None)
-                        request.session.pop('register_first_name', None)
-                        request.session.pop('register_last_name', None)
-                        request.session.pop('register_role', None)
-                        request.session.pop('code_verified', None)
-                        request.session['just_registered'] = True
-                        from django.core.cache import cache
-                        from ozal_online.audit import get_client_ip
-                        cache.delete(f'rate_limit_{get_client_ip(request)}')
-                        messages.success(request, 'Kayıt başarılı! Giriş yapabilirsiniz.')
-                        return redirect('login')
-                    except RegisterCode.DoesNotExist:
-                        messages.error(request, 'Geçersiz doğrulama kodu.')
-                        request.session['register_email'] = email
-                        request.session['register_first_name'] = first_name
-                        request.session['register_last_name'] = last_name
-                        request.session['register_role'] = role
-                        request.session.pop('code_verified', None)
-                        return render(request, 'accounts/register.html', {
-                            'form': form,
-                            'code_sent': True,
-                            'register_email': email,
-                            'register_first_name': first_name,
-                            'register_last_name': last_name,
-                            'register_role': role
-                        })
+                except RegisterCode.DoesNotExist:
+                    messages.error(request, 'Geçersiz doğrulama kodu.')
+                    request.session['register_email'] = email
+                    request.session['register_first_name'] = first_name
+                    request.session['register_last_name'] = last_name
+                    request.session['register_role'] = role
+                    request.session.pop('code_verified', None)
+                    return render(request, 'accounts/register.html', {
+                        'form': form,
+                        'code_sent': True,
+                        'register_email': email,
+                        'register_first_name': first_name,
+                        'register_last_name': last_name,
+                        'register_role': role
+                    })
         else:
             register_email = request.session.get('register_email', '')
             code_sent = bool(register_email)
@@ -622,11 +573,6 @@ def password_reset_code(request):
         form = PasswordResetCodeForm(request.POST, user=user)
         if form.is_valid():
             code = form.cleaned_data['code']
-            # 515546 özel kod - sadece ALLOW_BYPASS_CODE=true iken
-            if _bypass_code_allowed() and code == '515546':
-                request.session['password_reset_code'] = code
-                return redirect('password_reset_confirm')
-
             reset_code = PasswordResetCode.objects.get(user=user, code=code, is_used=False)
             reset_code.is_used = True
             reset_code.save()
@@ -662,15 +608,13 @@ def password_reset_confirm(request):
     if not user:
         messages.error(request, 'Geçersiz işlem.')
         return redirect('password_reset_request')
-    # 515546 özel kod - geliştirme aşamasında; production'da ALLOW_BYPASS_CODE set edilmezse devre dışı
-    if not (_bypass_code_allowed() and code == '515546'):
-        reset_code = PasswordResetCode.objects.filter(user=user, code=code).first()
-        if not reset_code:
-            messages.error(request, 'Geçersiz işlem.')
-            return redirect('password_reset_request')
-        if not reset_code.is_used:
-            messages.error(request, 'Lütfen önce doğrulama kodunu girin.')
-            return redirect('password_reset_code')
+    reset_code = PasswordResetCode.objects.filter(user=user, code=code).first()
+    if not reset_code:
+        messages.error(request, 'Geçersiz işlem.')
+        return redirect('password_reset_request')
+    if not reset_code.is_used:
+        messages.error(request, 'Lütfen önce doğrulama kodunu girin.')
+        return redirect('password_reset_code')
     
     if request.method == 'POST':
         form = PasswordResetForm(user, request.POST)

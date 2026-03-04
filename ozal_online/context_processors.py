@@ -84,3 +84,15 @@ def site_settings(request):
             'font_family': "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
         }
 
+
+def panel_tab_preferences(request):
+    """Kullanıcının son seçtiği panel sekmesini (Dersler/Takvim) tüm şablonlarda kullanmak için session'dan oku."""
+    out = {}
+    if hasattr(request, 'session'):
+        out['preferred_teacher_tab'] = request.session.get('teacher_panel_tab', 'dersler')
+        out['preferred_my_courses_tab'] = request.session.get('my_courses_tab', 'dersler')
+    else:
+        out['preferred_teacher_tab'] = 'dersler'
+        out['preferred_my_courses_tab'] = 'dersler'
+    return out
+

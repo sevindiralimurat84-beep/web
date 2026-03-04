@@ -24,9 +24,9 @@ from ozal_online.views import admin_stats_api, media_file, google_oauth_start, o
 
 urlpatterns = [
     path('', home, name='home'),
-    path('yonetim/', include('ozal_online.panel_urls')),
     path('yonetim/api/stats/', admin_stats_api, name='admin_stats_api'),
     path('yonetim/api/logs/latest/', admin_logs_latest_api, name='admin_logs_latest_api'),
+    path('yonetim/', include('ozal_online.panel_urls')),
     path('admin/', RedirectView.as_view(url='/yonetim/', permanent=False)),
     path('admin/login/', RedirectView.as_view(url='/hesap/giris/?next=/yonetim/', permanent=False)),
     path('admin/logout/', panel_views.panel_logout, name='admin_logout_redirect'),

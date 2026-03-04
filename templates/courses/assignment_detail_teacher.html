@@ -57,7 +57,8 @@
     <ul class="list-unstyled mb-0">
       {% for mat in materials %}
       <li class="mb-2 d-flex align-items-center flex-wrap gap-2">
-        <a href="{% url 'assignment_download_material' mat.id %}" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç"><i class="bi bi-download"></i> {{ mat.title|default:mat.file.name }}</a>
+        <a href="{% url 'assignment_download_material' mat.id %}" target="_blank" rel="noopener noreferrer" title="Yeni sekmede aç"><i class="bi bi-file-earmark"></i> {{ mat.title|default:mat.file.name }}</a>
+        <a href="{% url 'assignment_download_material' mat.id %}?download=1" class="btn btn-sm btn-outline-secondary" title="İndir"><i class="bi bi-download"></i> İndir</a>
         <a href="{% url 'assignment_material_download_logs' mat.id %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-people"></i> İndirenler</a>
       </li>
       {% endfor %}
@@ -98,7 +99,10 @@
             <td>{% if sub.submitted_at %}{{ sub.submitted_at|date:"d.m.Y H:i" }}{% else %}—{% endif %}</td>
             <td>
               {% for f in sub.files.all %}
-              <a href="{% url 'assignment_download_submission_file' f.id %}" class="btn btn-sm btn-outline-secondary me-1">{{ f.file.name|slice:":20" }}...</a>
+              <span class="d-inline-flex align-items-center gap-1 flex-wrap">
+                <a href="{% url 'assignment_download_submission_file' f.id %}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary me-1" title="Yeni sekmede aç"><i class="bi bi-file-earmark"></i> {{ f.file.name|truncatechars:25 }}</a>
+                <a href="{% url 'assignment_download_submission_file' f.id %}?download=1" class="btn btn-sm btn-outline-secondary" title="İndir"><i class="bi bi-download"></i></a>
+              </span>
               {% empty %}
               <span class="text-muted">—</span>
               {% endfor %}

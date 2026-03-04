@@ -1,0 +1,46 @@
+# CI: Test ve migrate (veri kaybı yok; sadece doğrulama)
+name: Django CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.10', '3.12']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          if [ -f requirements-mtu.txt ]; then pip install -r requirements-mtu.txt; fi
+
+      - name: Run migrations
+        env:
+          DJANGO_SETTINGS_MODULE: ozal_online.settings
+          SECRET_KEY: ci-secret-key-min-50-characters-for-testing-only
+          DEBUG: 'True'
+          ALLOWED_HOSTS: localhost,127.0.0.1
+        run: python manage.py migrate --noinput
+
+      - name: Run tests
+        env:
+          DJANGO_SETTINGS_MODULE: ozal_online.settings
+          SECRET_KEY: ci-secret-key-min-50-characters-for-testing-only
+          DEBUG: 'True'
+          ALLOWED_HOSTS: localhost,127.0.0.1
+        run: python manage.py test --noinput -v 1

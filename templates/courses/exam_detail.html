@@ -156,7 +156,7 @@
                     <a href="{% url 'exam_question_edit' exam.id question.id %}" class="btn btn-sm btn-outline-primary" title="Düzenle">
                       <i class="bi bi-pencil"></i>
                     </a>
-                    <form method="post" action="{% url 'exam_detail' exam.id %}" class="d-inline" onsubmit="return confirm('Bu soruyu silmek istediğinize emin misiniz?');">
+                    <form method="post" action="{% url 'exam_detail' exam.id %}" class="d-inline" data-confirm="Bu soruyu silmek istediğinize emin misiniz?">
                       {% csrf_token %}
                       <input type="hidden" name="action" value="delete_question">
                       <input type="hidden" name="question_id" value="{{ question.id }}">

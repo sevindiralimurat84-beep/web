@@ -29,6 +29,9 @@ PANEL_MENU = [
             {'label': 'Ödev Duyuruları', 'app_label': 'courses', 'model_name': 'AssignmentAnnouncement'},
             {'label': 'Ödev Materyalleri', 'app_label': 'courses', 'model_name': 'AssignmentMaterial'},
             {'label': 'Ödev Teslimleri', 'app_label': 'courses', 'model_name': 'AssignmentSubmission'},
+            {'label': 'Ödev Teslim Dosyaları', 'app_label': 'courses', 'model_name': 'AssignmentSubmissionFile'},
+            {'label': 'Materyal İndirme Kayıtları', 'app_label': 'courses', 'model_name': 'CourseMaterialDownload'},
+            {'label': 'Ödev Materyali İndirme Kayıtları', 'app_label': 'courses', 'model_name': 'AssignmentMaterialDownload'},
         ],
     },
     {
@@ -95,6 +98,9 @@ PANEL_LIST_DISPLAY = {
     ('courses', 'AssignmentAnnouncement'): ['created_by', 'title', 'message', 'target_departments', 'target_grades', 'created_at'],
     ('courses', 'AssignmentMaterial'): ['assignment', 'title', 'uploaded_by', 'uploaded_at'],
     ('courses', 'AssignmentSubmission'): ['assignment', 'student', 'status', 'submitted_at', 'created_at'],
+    ('courses', 'AssignmentSubmissionFile'): ['submission', 'file', 'uploaded_at'],
+    ('courses', 'CourseMaterialDownload'): ['material', 'user', 'downloaded_at', 'ip_address'],
+    ('courses', 'AssignmentMaterialDownload'): ['material', 'user', 'downloaded_at', 'ip_address'],
     ('courses', 'Exam'): ['title', 'course', 'total_questions', 'duration', 'passing_score', 'start_date', 'end_date', 'is_active'],
     ('courses', 'Question'): ['exam', 'order', 'points'],
     ('courses', 'Answer'): ['question', 'order', 'answer_text', 'is_correct'],
@@ -132,6 +138,8 @@ PANEL_READONLY_MODELS = {
 # Silme butonu gösterilmesin (log kayıtları silinmez)
 PANEL_NO_DELETE_MODELS = {
     ('ozal_online', 'LogEntry'),
+    ('courses', 'CourseMaterialDownload'),
+    ('courses', 'AssignmentMaterialDownload'),
 }
 
 # Tek kayıt (singleton) - Ekle butonu gösterilmez, list direkt change'e gider

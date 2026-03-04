@@ -47,6 +47,11 @@
                             </div>
                             {% endif %}
                         {% endfor %}
+                        {% if sec.key == 'email' %}
+                        <div class="mt-3 pt-3 border-top border-secondary">
+                            <p class="text-muted small mb-0">Kayıt ve şifre sıfırlama doğrulama kodları bu e-posta ayarları ile gönderilir. &quot;E-posta Aktif&quot; işaretleyin ve SMTP bilgilerini girin.</p>
+                        </div>
+                        {% endif %}
                         {% if sec.key == 'google_meet' %}
                         <div class="mt-3 pt-3 border-top border-secondary">
                             <p class="text-muted small mb-2">OAuth kullanıyorsanız (Otomatik bağlantı kapalı): tek seferlik yetkilendirme için</p>

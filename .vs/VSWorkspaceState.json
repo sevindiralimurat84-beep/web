@@ -1,8 +1,10 @@
 {
   "ExpandedNodes": [
     "",
+    "\\courses",
+    "\\courses\\views",
     "\\ozal_online"
   ],
-  "SelectedNode": "\\ozal_online\\settings.py",
+  "SelectedNode": "\\courses\\views\\_monolith.py",
   "PreviewInSolutionExplorer": false
 }

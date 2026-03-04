@@ -243,7 +243,7 @@ def model_list(request, app_label, model_name):
             pass
         qs = qs.filter(search_filters)
 
-    per_page = 15
+    per_page = 30 if search_q else 15
     paginator = Paginator(qs, per_page)
     page = _safe_int(request.GET.get('page'), 1)
     page_obj = paginator.get_page(page)

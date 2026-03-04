@@ -497,7 +497,7 @@
           {% endfor %}
           
           <div class="form-actions">
-            <a href="{% if request.user.role == 'teacher' %}{% url 'teacher_panel' %}{% else %}{% url 'my_courses' %}{% endif %}" class="btn btn-profile btn-profile-cancel">
+            <a href="{% if request.user.role == 'teacher' %}{% url 'teacher_panel' %}?tab={{ preferred_teacher_tab|default:'dersler' }}#{{ preferred_teacher_tab|default:'dersler' }}{% else %}{% url 'my_courses' %}?tab={{ preferred_my_courses_tab|default:'dersler' }}#{{ preferred_my_courses_tab|default:'dersler' }}{% endif %}" class="btn btn-profile btn-profile-cancel">
               <i class="bi bi-x-circle"></i> {% if request.user.profile and request.user.profile.is_completed or request.user.role == 'teacher' %}Geri Dön{% else %}İptal{% endif %}
             </a>
             {% if request.user.role == 'teacher' %}

@@ -4,9 +4,10 @@
 <div class="container-fluid py-3">
   <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
     <h5 class="mb-0"><i class="bi bi-file-earmark"></i> {{ material.title }}</h5>
-    <a href="{% url 'view_material' material.id %}" class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener">
-      <i class="bi bi-box-arrow-up-right"></i> Dosyayı doğrudan aç
-    </a>
+    <span class="d-flex gap-2">
+      <a href="{% url 'view_material' material.id %}" class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" title="Yeni sekmede aç"><i class="bi bi-box-arrow-up-right"></i> Görüntüle</a>
+      <a href="{% url 'view_material' material.id %}?download=1" class="btn btn-sm btn-outline-secondary" title="İndir"><i class="bi bi-download"></i> İndir</a>
+    </span>
   </div>
   <div class="card">
     <div class="card-body p-0">
