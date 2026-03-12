@@ -1,94 +1,91 @@
-# Online E?itim Platformu
+# Online Eğitim Platformu
 
-�niversite ve e?itim kurumlar? i�in ders y�netimi, canl? ders, materyal payla??m?, s?nav ve �dev takibini tek platformda toplayan bir web uygulamas?d?r.
-
----
-
-## Genel Ama�
-
-Bu proje, akademisyenlerin ders a�mas?, �?rencilerin derse kaydolmas?, canl? derse kat?lmas?, materyal ve �dev takibi yapmas? ile s?navlara girmesini sa?lamak amac?yla geli?tirilmi?tir. Y�netim paneli, site ayarlar? ve e-posta entegrasyonu ile kurumsal kullan?ma uygun tek bir �at? alt?nda �al???r.
+Üniversite ve eğitim kurumları için ders yönetimi, canlı ders, materyal paylaşımı, sınav ve ödev takibini tek platformda toplayan kapsamlı bir web uygulamasıdır.
 
 ---
 
-## ��z�len Problemler
+## Genel Amaç
 
-- **Da??n?k ara�lar:** Ders, duyuru, materyal, s?nav ve �dev farkl? sistemlerde tutulmak zorunda kal?yordu; hepsi tek uygulamada.
-- **Canl? ders linki:** Ders saati geldi?inde Google Meet linki otomatik veya manuel atanabilir; �?renci tek yerden kat?l?r.
-- **Yetki ve k?s?t:** Akademisyen sadece atand??? fak�lte/b�l�mlerde ders a�abilir; �?renci kay?tlar? onay s�reciyle y�netilir.
-- **?zlenebilirlik:** Yoklama, materyal indirme ve ders kayd? izleme loglar? tutulur; denetim ve raporlama kolayla??r.
-- **G�venlik:** Giri? tek sayfada toplan?r, istek s?n?r? ve g�venlik ba?l?klar? ile temel koruma sa?lan?r.
+Bu proje; akademisyenlerin ders açması, öğrencilerin derse kaydolması, canlı derse katılması, materyal ve ödev takibi yapması ile sınavlara girmesini sağlamak amacıyla geliştirilmiştir. Yönetim paneli, site ayarları ve e-posta entegrasyonu ile kurumsal kullanıma uygun, tek bir çatı altında çalışacak şekilde tasarlanmıştır.
 
 ---
 
-## Temel �zellikler
+## Çözülen Problemler
 
-### Roller ve eri?im
-- **�?renci:** Derse kat?l?m talebi, onayl? derslere eri?im, materyal indirme, �dev teslimi, s?nav, yoklama g�r�nt�leme.
-- **Akademisyen:** Ders olu?turma/d�zenleme, duyuru, materyal y�kleme, yoklama, �dev/s?nav olu?turma ve de?erlendirme, ders kayd? y�kleme.
-- **Ek akademisyen:** Ana akademisyenin davet etti?i derslerde ayn? y�netim yetkileri.
-- **Y�netici (personel/s�per kullan?c?):** Y�netim paneli, kullan?c? ve site ayarlar?, loglar, toplu ders ekleme.
-
-### Ders y�netimi
-- D�nem ve m�fredat dersi se�imi; fak�lte/b�l�m/s?n?f k?s?t? (�oklu b�l�m ve s?n?f destekli).
-- Ders kodu ile kat?l?m; onay bekleyen / onayl? kay?tlar.
-- Ders ba?latma/bitirme; ders saati gelmeden "Saat gelince ba?lat", saat gelince "Ba?lat" veya manuel Meet linki.
-
-### Canl? ders ve Google entegrasyonu
-- Google OAuth veya Hizmet Hesab? ile Takvim API; ders ba?lat?ld???nda otomatik Google Meet linki olu?turma.
-- ?ste?e ba?l? manuel Meet/toplant? linki giri?i.
-- �?rencinin "Derse kat?l" ile linke gidip yoklamaya i?aretlenmesi.
-
-### Materyal ve kay?tlar
-- Video, PDF, slayt, d�k�man, g�rsel y�kleme; indirme loglar? (IP, taray?c? bilgisi).
-- Ders kayd? (video) y�kleme ve izleme loglar?.
-
-### Duyurular ve bildirimler
-- Ders bazl? duyurular; toplu duyuru (b�l�m/s?n?f hedef kitle).
-- Bildirim sistemi (okundu/sil/hepsini oku).
-
-### S?nav
-- S?nav olu?turma, soru ekleme/d�zenleme.
-- �?rencinin s?nava girip cevaplar? g�ndermesi; akademisyenin puanlama ve sonu� indirme.
-
-### �dev
-- Ders veya ki?i (b�l�m/s?n?f) bazl? �dev; teslim tarihi, materyal ekleme.
-- �?renci dosya teslimi; akademisyen teslimleri g�r�nt�leme ve indirme.
-
-### Y�netim paneli
-- Tek giri? sayfas? (`/hesap/giris/`); `/admin/` y�nlendirmesi `/yonetim/`e.
-- Site ayarlar? (e-posta, Google API, log temizleme vb.), kullan?c? y�netimi, istatistik ve log API'leri.
+* **Dinamik Araçlar:** Ders, duyuru, materyal, sınav ve ödevlerin farklı sistemlerde tutulması zorunluluğu ortadan kaldırılarak hepsi tek uygulamada toplandı.
+* **Canlı Ders Linki:** Ders saati geldiğinde Google Meet linki otomatik veya manuel olarak atanabilir; öğrenci karmaşa yaşamadan tek yerden katılır.
+* **Yetki ve Kısıtlamalar:** Akademisyen sadece atandığı fakülte/bölümlerde ders açabilir; öğrenci kayıtları onay süreciyle güvenli bir şekilde yönetilir.
+* **İzlenebilirlik:** Yoklama, materyal indirme ve ders kaydı izleme logları tutulur; böylece denetim ve raporlama süreçleri kolaylaşır.
+* **Güvenlik:** Giriş işlemleri tek sayfada toplanır, istek sınırı (rate limiting) ve güvenlik başlıkları ile temel koruma sağlanır.
 
 ---
 
-## Kullan?lan Teknolojiler
+## Temel Özellikler
+
+### Roller ve Erişim
+* **Öğrenci:** Derse katılım talebi gönderme, onaylı derslere erişim, materyal indirme, ödev teslimi, sınav çözme, yoklama görüntüleme.
+* **Akademisyen:** Ders oluşturma/düzenleme, duyuru yayınlama, materyal yükleme, yoklama alma, ödev/sınav oluşturma ve değerlendirme, ders kaydı yükleme.
+* **Ek Akademisyen:** Ana akademisyenin davet ettiği derslerde aynı yönetim yetkilerine sahip olma.
+* **Yönetici (Personel/Süper Kullanıcı):** Yönetim paneline erişim, kullanıcı ve site ayarları yönetimi, log takibi, toplu ders ekleme işlemleri.
+
+### Ders Yönetimi
+* Dönem ve müfredat dersi seçimi; fakülte/bölüm/sınıf bazlı kısıtlamalar (çoklu bölüm ve sınıf desteği).
+* Ders kodu ile katılım; onay bekleyen ve onaylı kayıtların ayrıştırılması.
+* Ders başlatma/bitirme esnekliği: "Saat gelince başlat", manuel "Başlat" butonu veya özel Meet linki ekleme.
+
+### Canlı Ders ve Google Entegrasyonu
+* Google OAuth veya Hizmet Hesabı ile Takvim API entegrasyonu; ders başlatıldığında otomatik Google Meet linki oluşturma.
+* İsteğe bağlı olarak manuel Meet veya farklı toplantı linki girişi.
+* Öğrencinin "Derse katıl" butonu ile linke gidip yoklamaya otomatik olarak işlenmesi.
+
+### Materyaller ve Kayıtlar
+* Video, PDF, slayt, doküman ve görsel yükleme; indirme loglarının (IP, tarayıcı bilgisi) tutulması.
+* Geçmiş ders kayıtlarının (video) sisteme yüklenmesi ve izlenme loglarının takibi.
+
+### Duyurular ve Bildirimler
+* Ders bazlı özel duyurular veya toplu duyuru (bölüm/sınıf hedef kitle) gönderimi.
+* Detaylı bildirim sistemi (okundu işaretleme, silme, hepsini oku seçenekleri).
+
+### Sınav ve Ödev Modülleri
+* **Sınav:** Sınav oluşturma, soru ekleme/düzenleme. Öğrencinin sınava girip cevapları göndermesi; akademisyenin puanlaması ve sonuçları indirmesi.
+* **Ödev:** Ders veya kişi (bölüm/sınıf) bazlı ödev ataması; teslim tarihi belirleme ve materyal ekleme. Öğrencinin dosya teslimi yapması; akademisyenin teslimleri görüntülemesi ve indirmesi.
+
+### Yönetim Paneli
+* Tekil giriş sayfası (`/hesap/giris/`); `/admin/` rotasının güvenlik amacıyla `/yonetim/` adresine yönlendirilmesi.
+* Site ayarları (e-posta, Google API, log temizleme vb.), kullanıcı yönetimi, istatistikler ve log API'leri.
+
+---
+
+## Kullanılan Teknolojiler
 
 | Alan | Teknoloji |
-|------|-----------|
-| Sunucu taraf? | Python 3.10+ |
-| Web �at?s? | Django 5.x |
-| API (i� kullan?m) | Django REST Framework |
-| Veritaban? | SQLite (geli?tirme; canl? ortamda PostgreSQL vb. kullan?labilir) |
-| �n y�z / ?ablon | Django ?ablonlar?, Bootstrap 5, Crispy Forms |
-| Kimlik do?rulama | Django auth (e-posta ile giri?), Argon2/PBKDF2 |
-| Canl? ders / takvim | Google Takvim API, Google Meet (OAuth veya Hizmet Hesab?) |
-| E-posta | SMTP (Site Ayarlar? veya ortam de?i?kenleri) |
-| �nbellek | LocMemCache (varsay?lan); iste?e ba?l? Redis (canl? ortam) |
-| Canl? ortam sunucusu | Gunicorn (Docker kullan?lm?yor) |
+| :--- | :--- |
+| **Sunucu Tarafı** | Python 3.10+ |
+| **Web Çatısı (Framework)** | Django 5.x |
+| **API (İç Kullanım)** | Django REST Framework |
+| **Veritabanı** | SQLite (Geliştirme); PostgreSQL vb. (Canlı ortam için önerilen) |
+| **Ön Yüz / Şablon** | Django Templates, Bootstrap 5, Crispy Forms |
+| **Kimlik Doğrulama** | Django Auth (E-posta ile giriş), Argon2/PBKDF2 |
+| **Canlı Ders / Takvim** | Google Takvim API, Google Meet (OAuth veya Hizmet Hesabı) |
+| **E-posta** | SMTP (Site Ayarları üzerinden veya ortam değişkenleri ile) |
+| **Önbellek (Cache)** | LocMemCache (Varsayılan); Redis (Canlı ortam için önerilen) |
+| **Sunucu (Canlı Ortam)** | Gunicorn |
 
 ---
 
 ## Kurulum
 
 ### Gereksinimler
-- Python 3.10 veya 3.12
-- pip
+* Python 3.10 veya 3.12
+* `pip` paket yöneticisi
+ 
 
-### 1. Projeyi klonlay?n veya dizine girin
+### 1. Projeyi klonlayın ve dizine girin
 ```bash
 cd online-egitim-projesi
 ```
 
-### 2. Sanal ortam olu?turup etkinle?tirin
+### 2. Sanal ortam (virtual environment) oluşturup etkinleştirin
 **Windows (PowerShell):**
 ```powershell
 python -m venv .venv
@@ -107,14 +104,14 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Ba??ml?l?klar? y�kleyin
+### 3. Bağımlılıkları yükleyin
 ```bash
 pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 4. Ortam ayarlar?n? haz?rlay?n
-Proje k�k�nde `.env.example` dosyas?n? `.env` olarak kopyalay?n ve de?erleri kendi ortam?n?za g�re d�zenleyin (gizli bilgileri bu dosyada tutmay?n; sadece yerel/test i�in kullan?n).
+### 4. Ortam ayarlarını hazırlayın
+Proje kökünde `.env.example` dosyasını `.env` olarak kopyalayın ve degerleri kendi ortamınıza göre düzenleyin (gizli bilgileri bu dosyada tutmayın; sadece yerel/test için kullanın).
 
 **Windows:**
 ```cmd
@@ -126,91 +123,90 @@ copy .env.example .env
 cp .env.example .env
 ```
 
-`.env` i�inde en az ?unlar? ayarlay?n:
-- `SECRET_KEY` ? G��l�, rastgele bir anahtar (�r. 50+ karakter).
-- `DEBUG` ? Geli?tirme i�in `True`, canl? ortam i�in `False`.
-- `ALLOWED_HOSTS` ? Virg�lle ayr?lm?? izin verilen sunucu adlar? (�r. `localhost,127.0.0.1`).
+`.env` içinde en az şunları ayarlayın:
+- `SECRET_KEY`  google , rastgele bir anahtar (çr. 50+ karakter).
+- `DEBUG`  Geliştirme için `True`, canlı ortam için `False`.
+- `ALLOWED_HOSTS`  Virgülle ayrılmış izin verilen sunucu adları (ör. `localhost,127.0.0.1`).
 
-### 5. Veritaban? ta??malar?n? �al??t?r?n
+### 5. Veritabanı göçlerini (migrations) çalıştırın
 ```bash
 python manage.py migrate
 ```
 
-### 6. (?ste?e ba?l?) S�per kullan?c? olu?turun
+### 6. Süper kullanıcı (Admin) oluşturun
 ```bash
 python manage.py createsuperuser
 ```
-E-posta ve ?ifre ile giri? yap?l?r; kullan?c? ad? alan? kullan?lmaz.
+(Sisteme e-posta ve şifre ile giriş yapılır; varsayılan kullanıcı adı alanı kullanılmaz.)
 
-### 7. Statik dosyalar? toplay?n (canl? ortam i�in)
+### 7.Statik dosyaları toplayın (Yalnızca canlı ortam için)
 ```bash
 python manage.py collectstatic --noinput
 ```
-Geli?tirmede `DEBUG=True` iken gerekmez.
+Geliştirmede `DEBUG=True` iken gerekmez.
 
 ---
 
-## �al??t?rma
+## Çalıştırma
 
-### Geli?tirme sunucusu
+### Geliştirme Sunucusu
 ```bash
 python manage.py runserver
 ```
-Taray?c?da: **http://127.0.0.1:8000/**
+Tarayıcıda: **http://127.0.0.1:8000/**
 
 - Ana sayfa: `http://127.0.0.1:8000/`
-- Giri?: `http://127.0.0.1:8000/hesap/giris/`
-- Y�netim paneli: `http://127.0.0.1:8000/yonetim/` (personel kullan?c? gerekir)
+- Giriş: `http://127.0.0.1:8000/hesap/giris/`
+- Yönetim paneli: `http://127.0.0.1:8000/yonetim/` (Personel/Admin yetkisi gerekir)
 - Dersler: `http://127.0.0.1:8000/kurs/`
 
-### Canl? ortam (�rnek)
+### Canlı Ortam (Örnek Kullanım)
 Gunicorn ile:
 ```bash
 gunicorn --bind 0.0.0.0:8000 --workers 2 ozal_online.wsgi:application
 ```
-�ncesinde `DEBUG=False`, `SECRET_KEY` ve `ALLOWED_HOSTS` ortam de?i?kenlerini mutlaka ayarlay?n.
+öncesinde `DEBUG=False`, `SECRET_KEY` ve `ALLOWED_HOSTS` ortam değişkenlerini mutlaka ayarlayın.
 
 ---
 
-## Ortam Ayarlar? (Ortam De?i?kenleri)
+## Ortam Değişkenleri (.env)
 
-Gizli bilgileri do?rudan payla?madan, kullan?lan de?i?kenler ve ama�lar? a?a??dad?r. Ger�ek de?erleri yaln?zca `.env` dosyas?nda veya sunucu ortam?nda tutun; `.env` dosyas?n? Git deposuna eklemeyin.
+GAşağıdaki tablo, projede kullanılan temel yapılandırma değişkenlerini açıklamaktadır. Gerçek değerleri yalnızca .env dosyasında veya sunucunun ortam değişkenlerinde saklayın. .env dosyasını asla Git deposuna (commit) eklemeyin.
 
-| De?i?ken | Zorunlu | A�?klama |
+| Değişken | Zorunlu | Açıklama |
 |----------|--------|----------|
-| `SECRET_KEY` | Canl? ortamda evet | Django gizli anahtar?; uzun ve rastgele olmal?. |
-| `DEBUG` | Hay?r | `True` (geli?tirme) / `False` (canl? ortam). |
-| `ALLOWED_HOSTS` | Hay?r | Virg�lle ayr?lm?? sunucu ad? listesi (�r. `localhost,127.0.0.1`). |
-| `EMAIL_HOST` | Hay?r | SMTP sunucusu (�r. `smtp.gmail.com`). Site Ayarlar?'ndan da verilebilir. |
-| `EMAIL_PORT` | Hay?r | SMTP portu (�r. `587`). |
-| `EMAIL_USE_TLS` | Hay?r | `True` / `False`. |
-| `EMAIL_HOST_USER` | Hay?r | SMTP kullan?c? ad? (e-posta). |
-| `EMAIL_HOST_PASSWORD` | Hay?r | SMTP ?ifresi; g�venli yerde tutulmal?. |
-| `DEFAULT_FROM_EMAIL` | Hay?r | G�nderen e-posta adresi. |
-| `REDIS_URL` | Hay?r | ?ste?e ba?l? Redis (�r. `redis://127.0.0.1:6379/0`). Verilmezse LocMemCache kullan?l?r. |
-| `ALLOW_BYPASS_CODE` | Hay?r | Sadece test i�in; canl? ortamda kullan?lmamal?. |
+| `SECRET_KEY` | Canlı ortamda evet | Django gizli anahtarı; uzun ve rastgele olmalı. |
+| `DEBUG` | Hayır | `True` (geliştirme) / `False` (canlı ortam). |
+| `ALLOWED_HOSTS` | Hayır | Virgülle ayrılmış sunucu adı listesi (ör. `localhost,127.0.0.1`). |
+| `EMAIL_HOST` | Hayır | SMTP sunucusu (ör. `smtp.gmail.com`). Site Ayarları'ndan da verilebilir. |
+| `EMAIL_PORT` | Hayır | SMTP portu (ör. `587`). |
+| `EMAIL_USE_TLS` | Hayır  | `True` / `False`. |
+| `EMAIL_HOST_USER` | Hayır | SMTP kullanıcı adı (e-posta). |
+| `EMAIL_HOST_PASSWORD` | Hayır  | SMTP şifresi; güvenli yerde tutulmal?. |
+| `DEFAULT_FROM_EMAIL` | Hayır  | Gönderen e-posta adresi. |
+| `REDIS_URL` | Hayır  | istege baglı Redis (ör. `redis://127.0.0.1:6379/0`). Verilmezse LocMemCache kullanılır. |
+| `ALLOW_BYPASS_CODE` | Hayır  | Sadece test için; canlı ortamda kullanılmamalı. |
 
-**Not:** E-posta ayarlar? panelden (Site Ayarlar?) da yap?labildi?i i�in ortam de?i?kenleri zorunlu de?ildir. Google Meet i�in OAuth veya Hizmet Hesab? bilgileri y�netim paneli ve Site Ayarlar? �zerinden yap?land?r?l?r; kimlik bilgileri (credentials.json, token.pickle vb.) proje dizininde tutulur ve Git deposuna eklenmemelidir.
-
+**Not:**  Google Meet için gerekli OAuth veya Hizmet Hesabı (Service Account) kimlik bilgileri yönetim paneli üzerinden yapılandırılır. İndirilen kimlik dosyaları (credentials.json, token.pickle vb.) proje dizininde güvenli bir şekilde saklanmalı ve .gitignore dosyasına eklenerek Git'e gönderilmesi engellenmelidir.
 ---
 
-## Proje Yap?s? (�zet)
+## Proje Yapısı (Özet)
 
 ```
 online-egitim-projesi/
 ??? manage.py
 ??? requirements.txt
-??? .env.example          # �rnek ortam de?i?kenleri (.env olarak kopyalan?r)
-??? accounts/             # Kullan?c?, giri?, roller, �?renci profili
-??? courses/              # Ders, kay?t, materyal, s?nav, �dev, duyuru, Google Takvim API
-??? ozal_online/          # Ana proje: ayarlar, panel, medya, ara katman, site ayarlar?
-??? templates/            # Genel ?ablonlar
-??? static/               # Statik dosyalar
-??? media/                # Y�klenen dosyalar (DEBUG a�?kken kullan?l?r)
+??? .env.example          # Örnek değişkenler (Geliştirici tarafından .env yapılır)
+??? accounts/             # Kullanıcı modelleri, giriş işlemleri, roller, öğrenci profili
+??? courses/              # Ders işleyişi, kayıt, materyal, sınav, ödev, duyuru, Google API
+??? ozal_online/          # Ana proje dizini: temel ayarlar, URL rotaları, site ayarları
+??? templates/            # Genel HTML şablonları
+??? static/               # CSS, JS ve resim gibi statik dosyalar
+??? media/                # Kullanıcılar tarafından yüklenen dosyalar
 ```
 
 ---
 
-## Lisans ve Katk?
+## Lisans ve Katkı
 
-Bu proje kurumsal ve akademik kullan?m i�in geli?tirilmi?tir. De?i?iklik ve geni?letmeler proje sahibiyle uyum i�inde yap?lmal?d?r.
+Bu proje kurumsal ve akademik kullanım için geliştirilmiştir. Kaynak kodları üzerinde yapılacak değişiklikler ve yeni geliştirmeler, proje sahibiyle uyum içinde gerçekleştirilmelidir.
